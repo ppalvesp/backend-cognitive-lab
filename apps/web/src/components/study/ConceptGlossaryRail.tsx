@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Bot,
@@ -64,10 +64,50 @@ export function ConceptGlossaryRail({
   className?: string;
 }) {
   const [open, setOpen] = useState(!defaultCollapsed);
+  const railRef = useRef<HTMLElement | null>(null);
 
   const entries: IndexedGlossaryItem[] =
     indexedItems ??
     (items ?? []).map((item, colorIndex) => ({ item, colorIndex }));
+
+  // Auto-scroll matching card into view when user clicks a highlighted token in the code
+  useEffect(() => {
+    if (!activeTerm) return;
+    const belongsHere = entries.some((e) => e.item.term === activeTerm);
+    if (!belongsHere) return;
+
+    const railEl = railRef.current;
+    if (!railEl || railEl.getBoundingClientRect().width === 0) return;
+
+    if (!open) {
+      setOpen(true);
+    }
+
+    const timer = window.setTimeout(() => {
+      const escaped = CSS.escape(activeTerm);
+      const cardEl = railEl.querySelector<HTMLElement>(
+        `[data-glossary-card="${escaped}"]`
+      );
+      const scrollArea = railEl.querySelector<HTMLElement>(
+        "[data-glossary-scroll-area]"
+      );
+      if (cardEl && scrollArea) {
+        const areaRect = scrollArea.getBoundingClientRect();
+        const cardRect = cardEl.getBoundingClientRect();
+        const outOfView =
+          cardRect.top < areaRect.top + 8 ||
+          cardRect.bottom > areaRect.bottom - 8;
+        if (outOfView) {
+          cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+      onLayoutChange?.();
+      window.setTimeout(() => onLayoutChange?.(), 220);
+      window.setTimeout(() => onLayoutChange?.(), 400);
+    }, 30);
+
+    return () => window.clearTimeout(timer);
+  }, [activeTerm, entries, open, onLayoutChange]);
 
   if (entries.length === 0) return null;
 
@@ -206,6 +246,7 @@ export function ConceptGlossaryRail({
 
   return (
     <aside
+      ref={railRef}
       aria-label={label}
       data-testid={railTestId}
       className={`${railWidthClass} ${className}`.trim()}

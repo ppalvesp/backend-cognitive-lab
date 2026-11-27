@@ -180,6 +180,16 @@ export async function fetchCurrentUser(token: string): Promise<UserProfile> {
   return parseOrThrow<UserProfile>(res);
 }
 
+export async function resetCurrentUserProfile(
+  token?: string | null
+): Promise<UserProfile> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/me/reset`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  return parseOrThrow<UserProfile>(res);
+}
+
 export async function fetchRoadmapGraph(
   token?: string | null,
   signal?: AbortSignal

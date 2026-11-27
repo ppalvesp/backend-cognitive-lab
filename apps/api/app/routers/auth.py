@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db_session
@@ -12,6 +12,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.models.progress import AttemptLog, StudyTimeLog, UserCardState
 from app.models.user import User
 from app.schemas.auth import (
     AuthTokenResponse,
@@ -187,3 +188,30 @@ async def update_onboarding_level(
         phase_0_unlocked=current_user.experience_level == "zero",
         guidance_message=message,
     )
+
+
+@router.post(
+    "/me/reset",
+    response_model=UserRead,
+    summary="Reset learner progress, FSRS states, study calendar logs, and experience level",
+)
+async def reset_current_user_profile(
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> UserRead:
+    await session.execute(
+        delete(AttemptLog).where(AttemptLog.user_id == current_user.id)
+    )
+    await session.execute(
+        delete(UserCardState).where(UserCardState.user_id == current_user.id)
+    )
+    await session.execute(
+        delete(StudyTimeLog).where(StudyTimeLog.user_id == current_user.id)
+    )
+
+    current_user.experience_level = "zero"
+    current_user.onboarding_completed = False
+
+    await session.commit()
+    await session.refresh(current_user)
+    return UserRead.model_validate(current_user)

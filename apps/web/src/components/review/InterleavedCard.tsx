@@ -20,6 +20,7 @@ import {
   submitReviewGrade,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import {
   enqueueOfflineReviewGrade,
   loadCachedReviewQueue,
@@ -175,50 +176,92 @@ export function InterleavedCard() {
 
   const currentItem = queueData?.items[currentIndex] ?? null;
 
-  const handleGrade = async (rating: FSRSRating) => {
-    if (!currentItem || !confidence) return;
-    setGrading(true);
-    setError(null);
-    setOfflineFeedbackMsg(null);
+  const handleGrade = useCallback(
+    async (rating: FSRSRating) => {
+      if (!currentItem || !confidence) return;
+      setGrading(true);
+      setError(null);
+      setOfflineFeedbackMsg(null);
 
-    const answerPayload = scratchNote ? { note: scratchNote } : {};
-    try {
-      const activeToken = token ?? (await quickStartSession());
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        throw new Error("offline");
+      const answerPayload = scratchNote ? { note: scratchNote } : {};
+      try {
+        const activeToken = token ?? (await quickStartSession());
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          throw new Error("offline");
+        }
+        const res = await submitReviewGrade({
+          token: activeToken,
+          unitId: currentItem.unit_id,
+          rating,
+          confidenceLevel: confidence,
+          userAnswer: answerPayload,
+        });
+        setLastGrade(res);
+      } catch {
+        await enqueueOfflineReviewGrade({
+          unitId: currentItem.unit_id,
+          nodeSlug: currentItem.node_slug,
+          rating,
+          confidenceLevel: confidence,
+          userAnswer: answerPayload,
+          deviceType: detectDeviceType(),
+        });
+        await refreshPendingCount();
+        setLastGrade(null);
+        setOfflineFeedbackMsg(
+          rating === 1 && confidence === "high"
+            ? "Alerta de Ilusão de Competência salvo offline no IndexedDB (sincronizará ao reconectar)."
+            : `Avaliação de '${currentItem.node_title}' salva no IndexedDB para sincronização automática.`
+        );
+      } finally {
+        setCurrentIndex((prev) => prev + 1);
+        setConfidence(null);
+        setRevealed(false);
+        setScratchNote("");
+        setGrading(false);
       }
-      const res = await submitReviewGrade({
-        token: activeToken,
-        unitId: currentItem.unit_id,
-        rating,
-        confidenceLevel: confidence,
-        userAnswer: answerPayload,
-      });
-      setLastGrade(res);
-    } catch {
-      await enqueueOfflineReviewGrade({
-        unitId: currentItem.unit_id,
-        nodeSlug: currentItem.node_slug,
-        rating,
-        confidenceLevel: confidence,
-        userAnswer: answerPayload,
-        deviceType: detectDeviceType(),
-      });
-      await refreshPendingCount();
-      setLastGrade(null);
-      setOfflineFeedbackMsg(
-        rating === 1 && confidence === "high"
-          ? "Alerta de Ilusão de Competência salvo offline no IndexedDB (sincronizará ao reconectar)."
-          : `Avaliação de '${currentItem.node_title}' salva no IndexedDB para sincronização automática.`
-      );
-    } finally {
-      setCurrentIndex((prev) => prev + 1);
-      setConfidence(null);
-      setRevealed(false);
-      setScratchNote("");
-      setGrading(false);
-    }
-  };
+    },
+    [
+      currentItem,
+      confidence,
+      scratchNote,
+      token,
+      quickStartSession,
+      refreshPendingCount,
+    ]
+  );
+
+  // Keyboard shortcuts: 1/2/3 confidence, Space to reveal, 1/2/3/4 FSRS rating
+  useEffect(() => {
+    if (!currentItem || loading) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (shouldIgnoreKeyboardShortcut(e)) return;
+
+      if (!revealed) {
+        if (e.key === "1") {
+          e.preventDefault();
+          setConfidence("low");
+        } else if (e.key === "2") {
+          e.preventDefault();
+          setConfidence("medium");
+        } else if (e.key === "3") {
+          e.preventDefault();
+          setConfidence("high");
+        } else if (e.key === " " && confidence) {
+          e.preventDefault();
+          setRevealed(true);
+        }
+        return;
+      }
+
+      if (!grading && (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4")) {
+        e.preventDefault();
+        void handleGrade(Number(e.key) as FSRSRating);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentItem, loading, revealed, confidence, grading, handleGrade]);
 
   if (!token) {
     return <AuthPromptBanner contextLabel="sua fila diária de revisão FSRS" />;
@@ -226,10 +269,10 @@ export function InterleavedCard() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-3.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 font-semibold text-cyan-300">
-            <Layers className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-accent/25 bg-accent/10 px-2.5 py-1 font-medium text-indigo-200">
+            <Layers className="h-3.5 w-3.5 text-accent" />
             {queueData
               ? `Interleaving: ${queueData.distinct_nodes_count} nós misturados`
               : "Carregando fila..."}
@@ -322,31 +365,31 @@ export function InterleavedCard() {
           return (
             <article
               data-testid="interleaved-review-card"
-              className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 shadow-xl space-y-5"
+              className="surface-elevated space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-indigo-500/20 px-2.5 py-0.5 font-semibold text-indigo-200">
+                  <span className="rounded-md border border-accent/25 bg-accent/10 px-2.5 py-0.5 font-medium text-indigo-200">
                     Fase {currentItem.phase} · {currentItem.node_title}
                   </span>
                   {currentItem.priority_reason === "illusion_of_competence" && (
-                    <span className="rounded-md bg-rose-500/20 px-2 py-0.5 font-semibold text-rose-300">
+                    <span className="rounded-md border border-rose-400/30 bg-rose-400/10 px-2 py-0.5 font-medium text-rose-200">
                       Prioridade Alta
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-slate-400">
+                <span className="num text-slate-400">
                   Card {currentIndex + 1} de {queueData?.items.length ?? 1}
                 </span>
               </div>
 
               <div className="space-y-3">
-                <p className="text-sm sm:text-base font-semibold leading-relaxed text-white whitespace-pre-line">
+                <p className="whitespace-pre-line text-sm font-semibold leading-relaxed text-slate-50 sm:text-base">
                   {qa.prompt}
                 </p>
 
                 {qa.codeSnippet && (
-                  <pre className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs text-slate-200">
+                  <pre className="code-comfort overflow-x-auto rounded-xl border border-line-strong bg-canvas p-4 font-mono leading-7 text-slate-200">
                     <code>{qa.codeSnippet}</code>
                   </pre>
                 )}
@@ -358,7 +401,7 @@ export function InterleavedCard() {
                   value={scratchNote}
                   onChange={(e) => setScratchNote(e.target.value)}
                   placeholder="Rascunho mental opcional antes de revelar..."
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-line-strong bg-canvas p-3 text-xs text-slate-200 placeholder:text-slate-600 focus:border-accent focus:outline-none"
                 />
               )}
 
@@ -366,6 +409,7 @@ export function InterleavedCard() {
                 value={confidence}
                 onChange={setConfidence}
                 disabled={revealed}
+                showShortcuts
               />
 
               {!revealed ? (
@@ -374,12 +418,19 @@ export function InterleavedCard() {
                   disabled={!confidence}
                   data-testid="reveal-answer-btn"
                   onClick={() => setRevealed(true)}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow hover:bg-indigo-500 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-40"
                 >
                   <Eye className="h-4 w-4" />
-                  {confidence
-                    ? "Revelar Gabarito"
-                    : "Selecione sua Confiança acima para Revelar"}
+                  <span>
+                    {confidence
+                      ? "Revelar Gabarito"
+                      : "Selecione sua Confiança acima para Revelar"}
+                  </span>
+                  {confidence && (
+                    <kbd className="hidden rounded border border-white/25 bg-black/25 px-1.5 py-0.5 font-mono text-[10px] text-indigo-100 sm:inline-block">
+                      Espaço
+                    </kbd>
+                  )}
                 </button>
               ) : (
                 <div className="space-y-4 pt-1">
@@ -405,8 +456,11 @@ export function InterleavedCard() {
                           disabled={grading}
                           data-testid={`fsrs-rate-${btn.rating}`}
                           onClick={() => void handleGrade(btn.rating)}
-                          className={`rounded-xl border py-3 px-2 text-center transition cursor-pointer disabled:opacity-50 ${btn.style}`}
+                          className={`relative rounded-xl border py-3 px-2 text-center transition cursor-pointer disabled:opacity-50 ${btn.style}`}
                         >
+                          <kbd className="absolute right-2 top-1.5 hidden rounded border border-current/25 bg-black/20 px-1 py-0.5 font-mono text-[9px] opacity-75 sm:inline-block">
+                            {btn.rating}
+                          </kbd>
                           <div className="text-sm font-bold">{btn.label}</div>
                           <div className="text-[10px] opacity-80">{btn.sub}</div>
                         </button>

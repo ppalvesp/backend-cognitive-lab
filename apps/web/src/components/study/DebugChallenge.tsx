@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertOctagon,
   Bug,
@@ -18,6 +18,7 @@ import {
 } from "@/components/study/glossary-utils";
 import { submitStudyAttempt } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import type {
   AttemptSubmissionResponse,
   ConceptGlossaryItem,
@@ -55,13 +56,32 @@ export function DebugChallenge({
     () => computePrimaryTokenMatches(fixedLines, glossaryItems),
     [fixedLines, glossaryItems]
   );
-  const options = (unit.content_json.options as DebugOption[]) ?? [];
+  const options = useMemo(
+    () => (unit.content_json.options as DebugOption[]) ?? [],
+    [unit.content_json.options]
+  );
 
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [confidence, setConfidence] = useState<ConfidenceLevel>("medium");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<AttemptSubmissionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Keyboard shortcuts: A/B/C/D selects diagnosis option
+  useEffect(() => {
+    if (result || options.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (shouldIgnoreKeyboardShortcut(e)) return;
+      const lower = e.key.toLowerCase();
+      if (!["a", "b", "c", "d"].includes(lower)) return;
+      const match = options.find((o) => o.id.toLowerCase() === lower);
+      if (!match) return;
+      e.preventDefault();
+      setSelectedOption(match.id);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [result, options]);
 
   const handleSubmit = async () => {
     setSubmitting(true);
@@ -93,9 +113,9 @@ export function DebugChallenge({
 
   return (
     <div className="space-y-5" data-testid="stage-debug-challenge">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 space-y-5">
+      <div className="surface-elevated space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-0.5 text-xs font-semibold text-rose-300">
+          <span className="text-xs font-medium text-rose-300">
             Etapa 5 de 5 · Debug Challenge (Incidente Real)
           </span>
         </div>
@@ -116,7 +136,7 @@ export function DebugChallenge({
         </div>
 
         <div className="rounded-xl border border-line-strong bg-canvas p-4">
-          <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-8 text-slate-200">
+          <pre className="code-comfort whitespace-pre-wrap break-words font-mono leading-8 text-slate-200">
             {buggyLines.map((line, i) => (
               <div key={i} className="flex items-start">
                 <span className="w-6 shrink-0 select-none pr-2.5 text-right text-slate-600">
@@ -151,19 +171,19 @@ export function DebugChallenge({
                 disabled={Boolean(result)}
                 data-testid={`debug-opt-${opt.id}`}
                 onClick={() => setSelectedOption(opt.id)}
-                className={`w-full text-left rounded-xl border p-3.5 text-xs sm:text-sm transition cursor-pointer ${
+                className={`w-full rounded-xl border p-3.5 text-left text-xs transition-colors sm:text-sm ${
                   showCorrect
-                    ? "border-emerald-500/70 bg-emerald-950/40 text-emerald-100"
+                    ? "border-emerald-400/60 bg-emerald-400/12 text-emerald-100"
                     : showWrong
-                      ? "border-rose-500/70 bg-rose-950/40 text-rose-100"
+                      ? "border-rose-400/60 bg-rose-400/12 text-rose-100"
                       : chosen
-                        ? "border-indigo-500 bg-indigo-500/20 text-white"
-                        : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700"
+                        ? "border-accent bg-accent/15 text-slate-50"
+                        : "border-line bg-canvas/70 text-slate-300 hover:border-line-strong hover:bg-canvas"
                 }`}
               >
-                <span className="font-mono font-bold uppercase mr-2 text-indigo-300">
-                  {opt.id})
-                </span>
+                <kbd className="mr-2.5 inline-flex h-5 w-5 items-center justify-center rounded border border-line-strong bg-surface font-mono text-[11px] font-bold uppercase text-indigo-300">
+                  {opt.id}
+                </kbd>
                 {opt.diagnosis}
               </button>
             );
@@ -266,7 +286,7 @@ export function DebugChallenge({
               <Link
                 href="/review"
                 data-testid="finish-cycle-go-review"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 px-4 py-2.5 text-xs font-bold text-white shadow"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent-strong px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500"
               >
                 <Repeat className="h-4 w-4" />
                 Ir para Fila Intercalada (/review)
@@ -276,15 +296,17 @@ export function DebugChallenge({
         )}
 
         {!result && (
-          <button
-            type="button"
-            disabled={!selectedOption || submitting}
-            data-testid="submit-debug-btn"
-            onClick={handleSubmit}
-            className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-xs sm:text-sm font-bold text-white hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
-          >
-            {submitting ? "Validando causa-raiz..." : "Confirmar Diagnóstico"}
-          </button>
+          <div className="border-t border-line pt-5">
+            <button
+              type="button"
+              disabled={!selectedOption || submitting}
+              data-testid="submit-debug-btn"
+              onClick={handleSubmit}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-45"
+            >
+              {submitting ? "Validando causa-raiz..." : "Confirmar Diagnóstico"}
+            </button>
+          </div>
         )}
       </div>
     </div>

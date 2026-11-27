@@ -1,13 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
+  Code2,
+  Eye,
+  EyeOff,
   HelpCircle,
-  Laptop,
-  Smartphone,
+  Sparkles,
 } from "lucide-react";
 import { ConfidenceMeter } from "@/components/review/ConfidenceMeter";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
@@ -23,11 +25,60 @@ import type {
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => (
-    <div className="h-[260px] animate-pulse rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs font-mono text-slate-500">
+    <div className="h-[240px] animate-pulse rounded-xl border border-line bg-canvas p-4 font-mono text-xs text-slate-500">
       Inicializando Monaco Editor...
     </div>
   ),
 });
+
+interface LineSegment {
+  type: "text" | "blank";
+  value: string;
+  blank?: FadedBlank;
+  blankIndex?: number;
+}
+
+function tokenizeLineWithBlanks(
+  line: string,
+  blanks: FadedBlank[]
+): LineSegment[] {
+  if (!line || blanks.length === 0) {
+    return [{ type: "text", value: line || " " }];
+  }
+
+  let segments: LineSegment[] = [{ type: "text", value: line }];
+
+  blanks.forEach((blank, bIdx) => {
+    if (!blank.placeholder) return;
+    const nextSegments: LineSegment[] = [];
+
+    for (const seg of segments) {
+      if (seg.type !== "text" || !seg.value.includes(blank.placeholder)) {
+        nextSegments.push(seg);
+        continue;
+      }
+
+      const parts = seg.value.split(blank.placeholder);
+      parts.forEach((part, pIdx) => {
+        if (part) {
+          nextSegments.push({ type: "text", value: part });
+        }
+        if (pIdx < parts.length - 1) {
+          nextSegments.push({
+            type: "blank",
+            value: blank.placeholder,
+            blank,
+            blankIndex: bIdx,
+          });
+        }
+      });
+    }
+
+    segments = nextSegments;
+  });
+
+  return segments.length > 0 ? segments : [{ type: "text", value: " " }];
+}
 
 export function FadedEditor({
   unit,
@@ -46,18 +97,24 @@ export function FadedEditor({
   );
 
   const [blankValues, setBlankValues] = useState<Record<string, string>>({});
+  const [showMonacoPreview, setShowMonacoPreview] = useState(false);
   const [confidence, setConfidence] = useState<ConfidenceLevel>("medium");
-  const [isDesktop, setIsDesktop] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<AttemptSubmissionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const checkViewport = () => setIsDesktop(window.innerWidth >= 1024);
-    checkViewport();
-    window.addEventListener("resize", checkViewport);
-    return () => window.removeEventListener("resize", checkViewport);
-  }, []);
+  const codeLines = useMemo(() => starterCode.split("\n"), [starterCode]);
+
+  const parsedLines = useMemo(
+    () => codeLines.map((line) => tokenizeLineWithBlanks(line, blanks)),
+    [codeLines, blanks]
+  );
+
+  const unmatchedBlanks = useMemo(() => {
+    return blanks.filter(
+      (b) => !b.placeholder || !starterCode.includes(b.placeholder)
+    );
+  }, [blanks, starterCode]);
 
   const synthesizedCode = useMemo(() => {
     let output = starterCode;
@@ -70,9 +127,10 @@ export function FadedEditor({
     return output;
   }, [starterCode, blanks, blankValues]);
 
-  const allFilled =
-    blanks.length > 0 &&
-    blanks.every((b) => Boolean(blankValues[b.id]?.trim()));
+  const filledCount = blanks.filter((b) =>
+    Boolean(blankValues[b.id]?.trim())
+  ).length;
+  const allFilled = blanks.length > 0 && filledCount === blanks.length;
 
   const handleSubmit = async () => {
     setSubmitting(true);
@@ -107,86 +165,178 @@ export function FadedEditor({
 
   return (
     <div className="space-y-5" data-testid="stage-faded-example">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 space-y-5">
+      <div className="surface-elevated space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-xs font-semibold text-amber-300">
-            Etapa 3 de 5 · Faded Example (Completar Lacunas)
+          <span className="text-xs font-medium text-accent">
+            Etapa 3 de 5 · Faded Example (Lacunas Direto no Código)
           </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-400">
-            {isDesktop ? (
-              <>
-                <Laptop className="h-3.5 w-3.5 text-indigo-400" />
-                Monaco Editor (Desktop)
-              </>
-            ) : (
-              <>
-                <Smartphone className="h-3.5 w-3.5 text-cyan-400" />
-                Editor Otimizado (Mobile)
-              </>
-            )}
-          </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="num rounded-full border border-line bg-canvas/70 px-2.5 py-0.5 text-[11px] text-slate-300">
+              {filledCount}/{blanks.length} preenchidas
+            </span>
+            <button
+              type="button"
+              data-testid="toggle-faded-monaco-btn"
+              onClick={() => setShowMonacoPreview((v) => !v)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-canvas/70 px-2.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-line-strong hover:text-white"
+            >
+              {showMonacoPreview ? (
+                <>
+                  <EyeOff className="h-3 w-3 text-accent" />
+                  Ocultar Monaco
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3 w-3 text-accent" />
+                  Ver no Monaco Editor
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
-        <div>
-          <h2 className="text-lg font-bold text-white sm:text-xl">{title}</h2>
-          <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-300">
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold tracking-tight text-slate-50 sm:text-2xl">
+            {title}
+          </h2>
+          <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
             {instructions}
           </p>
         </div>
 
         <ScienceTipCard scienceRef={unit.science_ref} />
 
-        {isDesktop ? (
-          <div
-            data-testid="monaco-editor-container"
-            className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950"
-          >
-            <MonacoEditor
-              height="270px"
-              language="python"
-              theme="vs-dark"
-              value={synthesizedCode}
-              options={{
-                readOnly: true,
-                minimap: { enabled: false },
-                fontSize: 13,
-                lineNumbers: "on",
-                scrollBeyondLastLine: false,
-                padding: { top: 12, bottom: 12 },
-              }}
-            />
+        {/* ── Bloco de Código com Lacunas Editáveis Inline (Zero Split-Attention) ── */}
+        <div
+          data-testid="inline-faded-code-editor"
+          className="rounded-xl border border-line-strong bg-canvas p-4 sm:p-5"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5 text-xs font-mono text-slate-400">
+            <span className="inline-flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-accent" />
+              <span>faded_practice.py</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-sans text-[11px] text-slate-400">
+              <Sparkles className="h-3 w-3 text-accent" />
+              Digite direto nas lacunas · use{" "}
+              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                Tab
+              </kbd>{" "}
+              para avançar
+            </span>
           </div>
-        ) : (
-          <div
-            data-testid="mobile-code-textarea-container"
-            className="space-y-2"
-          >
-            <label className="block text-xs font-mono text-slate-400">
-              Pré-visualização do Código Python (Mobile):
-            </label>
-            <textarea
-              readOnly
-              value={synthesizedCode}
-              rows={10}
-              aria-label="Código Python com lacunas"
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-200 focus:outline-none"
-            />
-          </div>
-        )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {blanks.map((blank, idx) => {
-            const fb = blankFeedback.find((b) => b.blank_id === blank.id);
-            return (
+          <div className="code-comfort space-y-0.5 font-mono leading-9 text-slate-100">
+            {parsedLines.map((segments, lineIdx) => {
+              const lineBlanks = segments
+                .filter((s) => s.type === "blank" && s.blank)
+                .map((s) => ({
+                  blank: s.blank!,
+                  idx: s.blankIndex ?? 0,
+                  fb: blankFeedback.find((f) => f.blank_id === s.blank!.id),
+                }));
+
+              return (
+                <div key={lineIdx} className="space-y-1">
+                  <div className="flex items-baseline rounded px-1.5 hover:bg-white/[0.02]">
+                    <span className="w-7 shrink-0 select-none pr-3 text-right text-xs text-slate-600">
+                      {lineIdx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 whitespace-pre-wrap break-words">
+                      {segments.map((seg, sIdx) => {
+                        if (seg.type === "text") {
+                          return <span key={sIdx}>{seg.value}</span>;
+                        }
+                        const blank = seg.blank!;
+                        const bIdx = seg.blankIndex ?? 0;
+                        const val = blankValues[blank.id] ?? "";
+                        const fb = blankFeedback.find(
+                          (b) => b.blank_id === blank.id
+                        );
+                        const charWidth = Math.max(
+                          9,
+                          Math.min(34, (val.length || 9) + 3)
+                        );
+
+                        return (
+                          <span
+                            key={`${blank.id}-${sIdx}`}
+                            className="mx-0.5 inline-flex items-center align-baseline"
+                          >
+                            <input
+                              type="text"
+                              autoCapitalize="none"
+                              autoCorrect="off"
+                              spellCheck={false}
+                              aria-label={`Lacuna ${bIdx + 1}`}
+                              data-testid={`faded-input-${blank.id}`}
+                              value={val}
+                              onChange={(e) =>
+                                setBlankValues((prev) => ({
+                                  ...prev,
+                                  [blank.id]: e.target.value,
+                                }))
+                              }
+                              placeholder={`lacuna_${bIdx + 1}`}
+                              style={{ width: `${charWidth}ch` }}
+                              className={`inline-block rounded-md border px-2 py-0.5 font-mono text-[0.95em] leading-6 transition-all focus:outline-none focus:ring-2 ${
+                                fb
+                                  ? fb.is_correct
+                                    ? "border-emerald-400/70 bg-emerald-400/15 text-emerald-100 focus:ring-emerald-400/30"
+                                    : "border-amber-400/70 bg-amber-400/15 text-amber-100 focus:ring-amber-400/30"
+                                  : val.trim()
+                                    ? "border-accent bg-accent/20 text-white focus:ring-accent/35"
+                                    : "border-accent/45 bg-accent/10 text-indigo-100 placeholder:text-indigo-300/50 focus:border-accent focus:bg-accent/20 focus:ring-accent/35"
+                              }`}
+                            />
+                            {fb?.is_correct && (
+                              <CheckCircle2
+                                aria-label="Correto"
+                                className="ml-1 inline h-3.5 w-3.5 shrink-0 text-emerald-400"
+                              />
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Feedback / Dica contextual logo abaixo da própria linha */}
+                  {lineBlanks.some((lb) => lb.fb && !lb.fb.is_correct) && (
+                    <div className="ml-8 space-y-1 pb-1">
+                      {lineBlanks
+                        .filter((lb) => lb.fb && !lb.fb.is_correct)
+                        .map((lb) => (
+                          <div
+                            key={lb.blank.id}
+                            className="inline-flex items-start gap-1.5 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-1 font-sans text-xs text-amber-200"
+                          >
+                            <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                            <span>
+                              <strong>Lacuna {lb.idx + 1}:</strong>{" "}
+                              {lb.fb?.hint ?? "Revise o exemplo anterior."}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Fallback caso algum seed tenha placeholder fora do starter_code */}
+        {unmatchedBlanks.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {unmatchedBlanks.map((blank, idx) => (
               <div
                 key={blank.id}
-                className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 space-y-2"
+                className="space-y-1.5 rounded-xl border border-line bg-canvas/70 p-3.5"
               >
-                <label className="flex items-center justify-between text-xs font-semibold text-slate-200">
-                  <span>Lacuna {idx + 1}</span>
-                  <code className="text-[11px] text-indigo-300">
-                    {blank.placeholder}
-                  </code>
+                <label className="text-xs font-medium text-slate-300">
+                  Lacuna complementar {idx + 1} ({blank.placeholder})
                 </label>
                 <input
                   type="text"
@@ -201,47 +351,51 @@ export function FadedEditor({
                       [blank.id]: e.target.value,
                     }))
                   }
-                  placeholder="Digite o trecho exato..."
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 font-mono text-xs text-white focus:border-accent focus:outline-none"
                 />
-                {fb && (
-                  <div
-                    className={`text-[11px] leading-relaxed ${
-                      fb.is_correct ? "text-emerald-400" : "text-amber-300"
-                    }`}
-                  >
-                    {fb.is_correct ? (
-                      <span className="inline-flex items-center gap-1 font-semibold">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Correto!
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-start gap-1">
-                        <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>Dica: {fb.hint}</span>
-                      </span>
-                    )}
-                  </div>
-                )}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pré-visualização opcional completa no Monaco Editor */}
+        {showMonacoPreview && (
+          <div
+            data-testid="monaco-editor-container"
+            className="overflow-hidden rounded-xl border border-line-strong bg-canvas"
+          >
+            <MonacoEditor
+              height="240px"
+              language="python"
+              theme="vs-dark"
+              value={synthesizedCode}
+              options={{
+                readOnly: true,
+                minimap: { enabled: false },
+                fontSize: 13,
+                lineNumbers: "on",
+                scrollBeyondLastLine: false,
+                padding: { top: 12, bottom: 12 },
+              }}
+            />
+          </div>
+        )}
 
         <ConfidenceMeter value={confidence} onChange={setConfidence} />
 
         {error && (
-          <p className="rounded-lg bg-rose-950/40 p-3 text-xs text-rose-200">
+          <p className="rounded-xl border border-rose-400/25 bg-rose-400/10 p-3 text-xs text-rose-200">
             {error}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           <button
             type="button"
             disabled={!allFilled || submitting}
             data-testid="submit-faded-btn"
             onClick={handleSubmit}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-45"
           >
             {submitting ? "Verificando..." : "Validar Lacunas de Código"}
           </button>
@@ -251,7 +405,7 @@ export function FadedEditor({
               type="button"
               data-testid="advance-to-blind-summary-btn"
               onClick={onAdvance}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-emerald-500 cursor-pointer"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-400/15 px-5 text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-400/25"
             >
               Avançar para Resumo Cego ({Math.round(result.score * 100)}%)
               <ArrowRight className="h-4 w-4" />

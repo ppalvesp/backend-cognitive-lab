@@ -18,6 +18,7 @@ import {
   submitStudyAttempt,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import type {
   AttemptSubmissionResponse,
   ConfidenceLevel,
@@ -74,6 +75,7 @@ export function PretestGate({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<AttemptSubmissionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
 
   // Shuffle option order on client mount so correct answers are never stuck on letter B
   useEffect(() => {
@@ -84,7 +86,38 @@ export function PretestGate({
     setAnswers({});
     setAnchors({});
     setResult(null);
+    setActiveQuestionIdx(0);
   }, [unit.id, unit.content_json.questions]);
+
+  // Keyboard shortcuts: A/B/C/D selects option for active question
+  useEffect(() => {
+    if (result || questions.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (shouldIgnoreKeyboardShortcut(e)) return;
+      const upper = e.key.toUpperCase();
+      const optIdx = DISPLAY_LETTERS.indexOf(upper);
+      if (optIdx === -1) return;
+
+      const safeIdx = Math.min(activeQuestionIdx, questions.length - 1);
+      const q = questions[safeIdx];
+      const chosenOpt = q?.options[optIdx];
+      if (!q || !chosenOpt) return;
+
+      e.preventDefault();
+      setAnswers((prev) => {
+        const next = { ...prev, [q.id]: chosenOpt.id };
+        const nextUnanswered = questions.findIndex(
+          (item, i) => i > safeIdx && !next[item.id]
+        );
+        if (nextUnanswered !== -1) {
+          setActiveQuestionIdx(nextUnanswered);
+        }
+        return next;
+      });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [result, questions, activeQuestionIdx]);
 
   const allAnswered =
     questions.length > 0 && questions.every((q) => Boolean(answers[q.id]));
@@ -174,10 +207,10 @@ export function PretestGate({
 
   return (
     <div className="space-y-5" data-testid="stage-pretest">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 space-y-4">
+      <div className="surface-elevated space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-0.5 text-xs font-semibold text-cyan-300">
+            <span className="text-xs font-medium text-accent">
               Etapa 1 de 5 · Portão de Pré-teste
             </span>
             {variantMeta && (
@@ -236,7 +269,7 @@ export function PretestGate({
             return (
               <div
                 key={q.id}
-                className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3"
+                className="space-y-3 rounded-xl border border-line bg-canvas/70 p-4 sm:p-5"
               >
                 <div className="flex flex-col gap-2.5">
                   <p className="text-sm font-semibold text-slate-100">
@@ -298,22 +331,23 @@ export function PretestGate({
                         type="button"
                         disabled={Boolean(result)}
                         data-testid={`pretest-opt-${q.id}-${opt.id}`}
-                        onClick={() =>
-                          setAnswers((prev) => ({ ...prev, [q.id]: opt.id }))
-                        }
-                        className={`w-full text-left rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
+                        onClick={() => {
+                          setActiveQuestionIdx(idx);
+                          setAnswers((prev) => ({ ...prev, [q.id]: opt.id }));
+                        }}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors sm:text-sm ${
                           isCorrectOpt
-                            ? "border-emerald-500/70 bg-emerald-950/40 text-emerald-100"
+                            ? "border-emerald-400/60 bg-emerald-400/12 text-emerald-100"
                             : isWrongChosen
-                              ? "border-rose-500/70 bg-rose-950/40 text-rose-100"
+                              ? "border-rose-400/60 bg-rose-400/12 text-rose-100"
                               : chosen
-                                ? "border-indigo-500 bg-indigo-500/20 text-white"
-                                : "border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700"
+                                ? "border-accent bg-accent/15 text-slate-50"
+                                : "border-line bg-surface/80 text-slate-300 hover:border-line-strong hover:bg-surface"
                         }`}
                       >
-                        <span className="font-mono font-bold uppercase mr-2 text-indigo-300">
-                          {displayLetter})
-                        </span>
+                        <kbd className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded border border-line-strong bg-canvas font-mono text-[11px] font-bold uppercase text-indigo-300">
+                          {displayLetter}
+                        </kbd>
                         {opt.text}
                       </button>
                     );
@@ -361,14 +395,14 @@ export function PretestGate({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           {!result ? (
             <button
               type="button"
               disabled={!allAnswered || submitting}
               data-testid="submit-pretest-btn"
               onClick={handleSubmit}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-45"
             >
               {submitting
                 ? "Registrando diagnóstico..."
@@ -379,11 +413,11 @@ export function PretestGate({
             <div className="flex flex-wrap items-center justify-between w-full gap-3">
               <div className="text-xs text-slate-300">
                 Pontuação diagnóstica:{" "}
-                <strong className="text-emerald-400">
+                <strong className="num text-emerald-300">
                   {Math.round(result.score * 100)}%
                 </strong>
                 {result.calibration_alert === "illusion_of_competence" && (
-                  <span className="ml-2 rounded bg-rose-500/20 px-2 py-0.5 text-rose-300">
+                  <span className="ml-2 rounded-full border border-rose-400/30 bg-rose-400/10 px-2.5 py-0.5 text-rose-200">
                     Alerta: Ilusão de Competência
                   </span>
                 )}
@@ -392,7 +426,7 @@ export function PretestGate({
                 type="button"
                 data-testid="advance-to-worked-btn"
                 onClick={onAdvance}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-emerald-500 cursor-pointer"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-400/15 px-5 text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-400/25"
               >
                 Avançar para Worked Example
                 <ArrowRight className="h-4 w-4" />

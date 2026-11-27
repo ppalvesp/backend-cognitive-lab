@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
 import { AuthProvider } from "@/lib/auth-context";
+import { ReadingComfortProvider } from "@/lib/reading-comfort";
 import "./globals.css";
 
 const inter = Inter({
@@ -53,9 +54,11 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-dvh bg-canvas font-sans text-slate-200 antialiased selection:bg-accent/30 selection:text-white">
-        <AuthProvider>
-          <PwaProvider>{children}</PwaProvider>
-        </AuthProvider>
+        <ReadingComfortProvider>
+          <AuthProvider>
+            <PwaProvider>{children}</PwaProvider>
+          </AuthProvider>
+        </ReadingComfortProvider>
       </body>
     </html>
   );

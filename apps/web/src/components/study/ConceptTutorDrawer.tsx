@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpenCheck,
   Bot,
   Cpu,
   ExternalLink,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
   Send,
   ShieldCheck,
   Sparkles,
@@ -135,7 +138,10 @@ export function ConceptTutorDrawer({
 }) {
   const { token } = useAuth();
   const [status, setStatus] = useState<TutorRuntimeStatusResponse | null>(null);
-  const [messages, setMessages] = useState<RichChatMessage[]>([]);
+  const [expanded, setExpanded] = useState(false);
+  const [messagesByScope, setMessagesByScope] = useState<
+    Record<string, RichChatMessage[]>
+  >({});
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState(false);
@@ -143,6 +149,20 @@ export function ConceptTutorDrawer({
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
   const focusTerm = focusItem?.term ?? null;
+  const scopeKey = `${nodeSlug}::${focusTerm ?? "__general__"}`;
+  const messages = useMemo(
+    () => messagesByScope[scopeKey] ?? [],
+    [messagesByScope, scopeKey]
+  );
+
+  const setScopedMessages = (
+    updater: (prev: RichChatMessage[]) => RichChatMessage[]
+  ) => {
+    setMessagesByScope((all) => ({
+      ...all,
+      [scopeKey]: updater(all[scopeKey] ?? []),
+    }));
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -155,27 +175,29 @@ export function ConceptTutorDrawer({
     return () => controller.abort();
   }, [open]);
 
-  // Reset conversation context when switching focused concept card
+  // Update default suggestions when switching scope (preserving existing chat messages!)
   useEffect(() => {
-    if (!open) return;
     const label = focusItem?.term ?? "esta etapa";
-    setMessages([]);
     setError(null);
-    if (initialDraft) {
-      setInputValue(initialDraft);
-    }
     setSuggestions([
       `Me explique \`${label}\` do zero com outra analogia do dia a dia.`,
       `Mostre um exemplo mínimo de 3 linhas usando \`${label}\`.`,
       `O que acontece na prática se eu tirar ou errar \`${label}\`?`,
     ]);
-  }, [open, focusItem?.term, initialDraft]);
+  }, [scopeKey, focusItem?.term]);
+
+  useEffect(() => {
+    if (open && initialDraft) {
+      setInputValue(initialDraft);
+    }
+  }, [open, initialDraft]);
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
   if (!open) {
+    const savedCount = messages.filter((m) => m.role === "assistant").length;
     return (
       <button
         type="button"
@@ -190,6 +212,14 @@ export function ConceptTutorDrawer({
         </span>
         <Bot className="h-4 w-4" />
         <span>Tutor IA</span>
+        {savedCount > 0 && (
+          <span
+            data-testid="floating-tutor-saved-count"
+            className="num rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]"
+          >
+            {savedCount}
+          </span>
+        )}
       </button>
     );
   }
@@ -209,7 +239,7 @@ export function ConceptTutorDrawer({
       content: trimmed,
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    setScopedMessages((prev) => [...prev, userMsg]);
     setInputValue("");
     setLoading(true);
     setError(null);
@@ -234,7 +264,7 @@ export function ConceptTutorDrawer({
         mcpToolsUsed: res.mcp_tools_used,
         socraticMode: res.socratic_mode,
       };
-      setMessages((prev) => [...prev, assistantMsg]);
+      setScopedMessages((prev) => [...prev, assistantMsg]);
       if (res.follow_up_suggestions.length > 0) {
         setSuggestions(res.follow_up_suggestions);
       }
@@ -251,7 +281,12 @@ export function ConceptTutorDrawer({
 
   return (
     <div
-      className="fixed bottom-20 right-3 z-50 flex h-[min(580px,78dvh)] w-[min(430px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/70 lg:bottom-5 lg:right-5"
+      data-expanded={expanded ? "true" : "false"}
+      className={`fixed bottom-20 right-3 z-50 flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/70 transition-[width,height] duration-200 lg:bottom-5 lg:right-5 ${
+        expanded
+          ? "h-[min(760px,86dvh)] w-[min(640px,calc(100vw-1.5rem))]"
+          : "h-[min(580px,78dvh)] w-[min(430px,calc(100vw-1.5rem))]"
+      }`}
       role="dialog"
       aria-modal="false"
       aria-label="Tutor IA com RAG e MCP"
@@ -312,15 +347,46 @@ export function ConceptTutorDrawer({
             )}
           </div>
 
-          <button
-            type="button"
-            aria-label="Fechar tutor"
-            data-testid="close-tutor-drawer-btn"
-            onClick={onClose}
-            className="rounded-xl border border-line p-2 text-slate-400 transition-colors hover:border-line-strong hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                aria-label="Limpar conversa atual"
+                title="Limpar conversa"
+                data-testid="clear-tutor-chat-btn"
+                onClick={() => setScopedMessages(() => [])}
+                className="rounded-xl border border-line p-2 text-slate-400 transition-colors hover:border-line-strong hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={
+                expanded ? "Compactar janela do tutor" : "Expandir janela do tutor"
+              }
+              title={expanded ? "Modo compacto" : "Expandir janela"}
+              data-testid="toggle-tutor-size-btn"
+              onClick={() => setExpanded((v) => !v)}
+              className="hidden rounded-xl border border-line p-2 text-slate-400 transition-colors hover:border-line-strong hover:text-white sm:inline-flex"
+            >
+              {expanded ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label="Minimizar tutor"
+              title="Minimizar (mantém conversa salva)"
+              data-testid="close-tutor-drawer-btn"
+              onClick={onClose}
+              className="rounded-xl border border-line p-2 text-slate-400 transition-colors hover:border-line-strong hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* ── Conversation Area ──────────────────────────────────────────── */}

@@ -9,21 +9,31 @@ import {
   CalendarDays,
   CloudUpload,
   Home,
+  Info,
   Map as MapIcon,
+  Moon,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Repeat,
+  Search,
   Sprout,
+  Sun,
   UserCheck,
   Wifi,
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 import { OnboardingDiagnosticModal } from "@/components/onboarding/OnboardingDiagnosticModal";
 import { usePwaStatus } from "@/components/pwa/PwaProvider";
+import { FocusStudyTimer } from "@/components/study/FocusStudyTimer";
 import { useAuth } from "@/lib/auth-context";
+import {
+  useReadingComfort,
+  type CodeFontScale,
+} from "@/lib/reading-comfort";
 import type { ExperienceLevel } from "@/lib/types";
 
 const SIDEBAR_KEY = "bcl_sidebar_collapsed_v1";
@@ -51,16 +61,21 @@ export function AppShell({
   children,
   focusMode = false,
   focusLabel,
+  focusNodeSlug,
 }: {
   children: React.ReactNode;
   focusMode?: boolean;
   focusLabel?: string;
+  focusNodeSlug?: string;
 }) {
   const pathname = usePathname();
   const { user, openOnboarding } = useAuth();
   const { pendingSyncCount, syncOfflineGrades, isSyncing } = usePwaStatus();
+  const { codeFontScale, setCodeFontScale, warmNight, toggleWarmNight } =
+    useReadingComfort();
   const [isOnline, setIsOnline] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -109,14 +124,15 @@ export function AppShell({
     { href: "/calendar", label: "Calendário", icon: CalendarDays },
     { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
     { href: "/profile", label: "Perfil e nível", icon: UserCheck },
+    { href: "/about", label: "Sobre", icon: Info },
   ];
 
   const mobileNav: NavItem[] = [
-    { href: "/", label: "Início", icon: Home },
+    { href: "/", label: "Hoje", icon: Home },
     { href: "/roadmap", label: "Mapa", icon: MapIcon },
     { href: `/study/${studySlug}`, label: "Estudo", icon: BookOpenCheck },
+    { href: "/review", label: "Revisão", icon: Repeat },
     { href: "/calendar", label: "Calendário", icon: CalendarDays },
-    { href: "/dashboard", label: "Painel", icon: BarChart3 },
   ];
 
   const sidebarPad = focusMode
@@ -261,6 +277,84 @@ export function AppShell({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                data-testid="command-palette-trigger"
+                title="Abrir Paleta de Comandos (Ctrl + K)"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-slate-400 transition-colors hover:border-line-strong hover:text-slate-100"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">Ir para...</span>
+                <kbd className="hidden rounded border border-line-strong bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:inline-block">
+                  Ctrl K
+                </kbd>
+              </button>
+
+              {focusMode && <FocusStudyTimer nodeSlug={focusNodeSlug} />}
+
+              {focusMode && (
+                <div
+                  data-testid="code-font-scale-controls"
+                  className="hidden h-9 items-center gap-0.5 rounded-lg border border-line bg-surface px-1 md:inline-flex"
+                  title="Tamanho da fonte do código"
+                >
+                  {(
+                    [
+                      { key: "sm", label: "A-" },
+                      { key: "md", label: "A" },
+                      { key: "lg", label: "A+" },
+                    ] as { key: CodeFontScale; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      data-testid={`code-font-size-${opt.key}`}
+                      onClick={() => setCodeFontScale(opt.key)}
+                      className={`h-7 rounded-md px-2 font-mono text-[11px] font-medium transition-colors ${
+                        codeFontScale === opt.key
+                          ? "bg-accent/20 text-indigo-100"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={toggleWarmNight}
+                data-testid="toggle-warm-night-btn"
+                title={
+                  warmNight
+                    ? "Voltar ao tema escuro padrão"
+                    : "Ativar Modo Luz Noturna (tons quentes)"
+                }
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+                  warmNight
+                    ? "border-amber-400/35 bg-amber-400/12 text-amber-200"
+                    : "border-line text-slate-400 hover:border-line-strong hover:text-slate-100"
+                }`}
+              >
+                {warmNight ? (
+                  <Sun className="h-3.5 w-3.5" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {!focusMode && (
+                <Link
+                  href="/dashboard"
+                  title="Dashboard de Retenção"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-slate-400 transition-colors hover:border-line-strong hover:text-slate-100 lg:hidden"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </Link>
+              )}
+
               {pendingSyncCount > 0 && (
                 <button
                   type="button"
@@ -342,6 +436,11 @@ export function AppShell({
       </div>
 
       <OnboardingDiagnosticModal />
+      <CommandPalette
+        open={paletteOpen}
+        onOpen={() => setPaletteOpen(true)}
+        onClose={() => setPaletteOpen(false)}
+      />
 
       {/* ── Bottom bar (mobile) ───────────────────────────────────────── */}
       {!focusMode && (

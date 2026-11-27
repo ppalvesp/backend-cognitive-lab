@@ -65,6 +65,21 @@
 }
 
 @layer base {
+  :root {
+    --code-font-size: 14.5px;
+  }
+
+  /* Modo Luz Noturna (Warm Dark) — reduz brilho azulado em sessões longas */
+  html[data-theme="warm-dark"] {
+    --color-canvas: #12110f;
+    --color-surface: #1a1815;
+    --color-overlay: #24211d;
+    --color-line: rgba(255, 244, 224, 0.09);
+    --color-line-strong: rgba(255, 244, 224, 0.16);
+    --color-slate-900: #1a1815;
+    --color-slate-950: #12110f;
+  }
+
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
@@ -117,6 +132,12 @@
   }
   .pb-safe {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .code-comfort {
+    font-size: var(--code-font-size, 14.5px);
+  }
+  .surface-elevated {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 }
 

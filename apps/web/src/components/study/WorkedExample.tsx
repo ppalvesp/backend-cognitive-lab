@@ -124,7 +124,7 @@ export function WorkedExample({
           </div>
           <pre
             data-testid="worked-code-block"
-            className="font-mono text-[13px] leading-8 text-slate-100"
+            className="code-comfort font-mono leading-8 text-slate-100"
           >
             {codeLines.map((line, i) => {
               const lineMatches = tokenMatchesByLine.get(i) ?? [];

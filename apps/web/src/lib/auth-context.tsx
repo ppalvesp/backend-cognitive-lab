@@ -12,6 +12,7 @@ import {
   fetchCurrentUser,
   loginLearner,
   registerLearner,
+  resetCurrentUserProfile,
   updateOnboardingLevel,
 } from "@/lib/api";
 import type {
@@ -45,6 +46,7 @@ interface AuthContextValue {
   configureExperienceLevel: (
     level: ExperienceLevel
   ) => Promise<UserOnboardingResponse>;
+  resetProfile: () => Promise<UserProfile>;
   logout: () => void;
 }
 
@@ -167,6 +169,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [persistSession]
   );
 
+  const resetProfile = useCallback(async (): Promise<UserProfile> => {
+    const resetUser = await resetCurrentUserProfile(token);
+    try {
+      window.localStorage.removeItem("bcl_last_study_v1");
+    } catch {
+      // Ignore storage errors
+    }
+    persistSession("local-single-user", resetUser);
+    return resetUser;
+  }, [persistSession, token]);
+
   const openOnboarding = useCallback(() => setIsOnboardingOpen(true), []);
   const closeOnboarding = useCallback(() => setIsOnboardingOpen(false), []);
 
@@ -182,6 +195,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       quickStartSession,
       configureExperienceLevel,
+      resetProfile,
       logout,
     }),
     [
@@ -195,6 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       quickStartSession,
       configureExperienceLevel,
+      resetProfile,
       logout,
     ]
   );
