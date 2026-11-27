@@ -1,0 +1,58 @@
+[
+  {
+    "authors": "Richland, L. E., Kornell, N., & Kao, L. S.",
+    "year": 2009,
+    "title": "The Pretesting Effect: Do Unsuccessful Retrieval Attempts Enhance Learning?",
+    "principle_tag": "pretesting_effect",
+    "summary": "Tentar responder perguntas conceituais sobre um tópico antes mesmo de estudar a teoria ativa redes semânticas relacionadas e direciona a atenção para as lacunas críticas quando o conteúdo é apresentado, superando significativamente a leitura direta mesmo quando o aluno erra as respostas iniciais.",
+    "ui_tip": "Errar no Pré-teste faz parte do protocolo: o esforço de formular uma hipótese prepara seu cérebro para absorver a explicação técnica com muito mais profundidade."
+  },
+  {
+    "authors": "Sweller, J.",
+    "year": 1988,
+    "title": "Cognitive Load Theory, Learning Difficulty, and Instructional Design",
+    "principle_tag": "cognitive_load_faded_examples",
+    "summary": "Resolver problemas complexos do zero no início da aprendizagem sobrecarrega a memória de trabalho com busca cega. A transição estruturada de Exemplos Resolvidos (Worked Examples) para Exemplos com Lacunas (Faded Examples) e só então desafios abertos otimiza a construção de esquemas técnicos duradouros.",
+    "ui_tip": "Estude primeiro o código anotado linha a linha antes de preencher as lacunas: entender a estrutura reduz a carga cognitiva irrelevante e acelera a fluência."
+  },
+  {
+    "authors": "Chi, M. T. H., De Leeuw, N., Chiu, M.-H., & LaVancher, C.",
+    "year": 1994,
+    "title": "Eliciting Self-Explanations Improves Understanding",
+    "principle_tag": "self_explanation",
+    "summary": "Explicar um mecanismo com as próprias palavras respondendo a perguntas do tipo 'por quê?' força a integração do novo conhecimento com modelos mentais prévios e expõe imediatamente contradições ou pontos vagos que a simples releitura mascara.",
+    "ui_tip": "No Resumo Cego, evite decorar definições: explique a relação de causa e efeito como se estivesse revisando um incidente com outro engenheiro."
+  },
+  {
+    "authors": "Roediger, H. L., & Karpicke, J. D.",
+    "year": 2006,
+    "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+    "principle_tag": "retrieval_practice",
+    "summary": "Recuperar ativamente informações da memória fortalece os caminhos de acesso neural muito mais do que reestudar o material repetidamente, consolidando a retenção de longo prazo e a transferência para novos cenários de resolução de problemas.",
+    "ui_tip": "Resista a consultar suas anotações antes de responder: o esforço de puxar o conceito da memória é exatamente o que fortalece a retenção."
+  },
+  {
+    "authors": "Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D.",
+    "year": 2006,
+    "title": "Distributed Practice in Verbal Recall Tasks: A Review and Quantitative Synthesis",
+    "principle_tag": "spaced_repetition",
+    "summary": "Distribuir sessões de recuperação ao longo do tempo — especialmente perto do ponto ótimo em que o esquecimento começa a ocorrer — produz retenção drasticamente superior ao estudo concentrado (cramming) com o mesmo tempo total investido.",
+    "ui_tip": "Revisar um card exatamente quando ele começa a parecer 'enferrujado' gera o maior ganho de estabilidade no agendador FSRS."
+  },
+  {
+    "authors": "Rohrer, D., & Taylor, K.",
+    "year": 2007,
+    "title": "The Shuffling of Mathematics Problems Improves Learning",
+    "principle_tag": "interleaving",
+    "summary": "Misturar problemas de categorias diferentes na mesma sessão (ex.: SQL, HTTP e Autenticação) parece mais difícil no curto prazo do que treinar blocos repetitivos, mas ensina o cérebro a diagnosticar qual estratégia aplicar em cada contexto real.",
+    "ui_tip": "Sua fila diária mistura tópicos de propósito: identificar qual conceito cada problema exige treina o diagnóstico real de engenharia."
+  },
+  {
+    "authors": "Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T.",
+    "year": 2013,
+    "title": "Improving Students' Learning With Effective Learning Techniques",
+    "principle_tag": "metacognitive_calibration",
+    "summary": "Estudantes frequentemente confundem familiaridade visual (fluência de leitura) com domínio real. Registrar explicitamente o nível de confiança antes de ver o gabarito calibra o julgamento metacognitivo e corrige ilusões de competência.",
+    "ui_tip": "Marque sua confiança com honestidade antes de ver a resposta: descobrir onde você tinha certeza mas errou é o atalho mais rápido para eliminar pontos cegos."
+  }
+]

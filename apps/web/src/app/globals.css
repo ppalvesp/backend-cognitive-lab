@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas,
+    monospace;
+}
+
+@theme {
+  /* ── Elevação por camadas (dark-first, sem preto puro) ─────────────── */
+  --color-canvas: #0b0f17;
+  --color-surface: #111827;
+  --color-overlay: #1e293b;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+
+  /* ── Acento principal único + estados semânticos ───────────────────── */
+  --color-accent: #818cf8;
+  --color-accent-strong: #6366f1;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-review: #38bdf8;
+  --color-danger: #f87171;
+
+  /* ── Texto: sem branco estourado ───────────────────────────────────── */
+  --color-white: #eef1f7;
+  --color-slate-50: #eef1f7;
+  --color-slate-100: #e3e6ee;
+  --color-slate-200: #cdd2dd;
+  --color-slate-300: #b0b6c4;
+  --color-slate-400: #8f97a8;
+  --color-slate-500: #7a8294;
+  --color-slate-600: #566073;
+
+  /* ── Slate recalibrado para a hierarquia de elevação ───────────────── */
+  --color-slate-700: rgba(255, 255, 255, 0.14);
+  --color-slate-800: rgba(255, 255, 255, 0.08);
+  --color-slate-900: #111827;
+  --color-slate-950: #0b0f17;
+
+  /* ── Cyan e violet convergem para o acento índigo (cor única) ──────── */
+  --color-cyan-50: #eef2ff;
+  --color-cyan-100: #e0e7ff;
+  --color-cyan-200: #c7d2fe;
+  --color-cyan-300: #a5b4fc;
+  --color-cyan-400: #818cf8;
+  --color-cyan-500: #6366f1;
+  --color-cyan-600: #4f46e5;
+  --color-cyan-700: #4338ca;
+  --color-cyan-800: #3730a3;
+  --color-cyan-900: #312e81;
+  --color-cyan-950: #1e1b4b;
+  --color-violet-50: #eef2ff;
+  --color-violet-100: #e0e7ff;
+  --color-violet-200: #c7d2fe;
+  --color-violet-300: #a5b4fc;
+  --color-violet-400: #818cf8;
+  --color-violet-500: #6366f1;
+  --color-violet-600: #4f46e5;
+  --color-violet-700: #4338ca;
+  --color-violet-800: #3730a3;
+  --color-violet-900: #312e81;
+  --color-violet-950: #1e1b4b;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: #d7dbe5;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  [role="button"],
+  [role="radio"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-accent) 75%, transparent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    border: 2px solid var(--color-canvas);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+@layer utilities {
+  /* Métricas e comandos com algarismos tabulares alinhados */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* ── React Flow integrado ao tema escuro ─────────────────────────────── */
+.react-flow {
+  background: var(--color-canvas);
+}
+.react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+  fill: #cdd2dd;
+  color: #cdd2dd;
+}
+.react-flow__controls-button:hover {
+  background: var(--color-overlay);
+}
+.react-flow__minimap {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

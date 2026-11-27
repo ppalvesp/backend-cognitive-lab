@@ -1,0 +1,2285 @@
+{
+  "nodes": [
+    {
+      "slug": "web-real-life",
+      "title": "0.1 Como a Web Funciona na Vida Real",
+      "phase": 0,
+      "description": "Entenda Cliente, Servidor e Banco de Dados sem jargão técnico, usando a analogia de um restaurante e de aplicativos do seu celular.",
+      "prerequisites": [],
+      "is_core": true,
+      "position_x": -320,
+      "position_y": 140
+    },
+    {
+      "slug": "programming-logic-basics",
+      "title": "0.2 Lógica de Programação sem Medo",
+      "phase": 0,
+      "description": "Como computadores guardam informações (variáveis), tomam decisões ('se / senão') e repetem tarefas passo a passo antes de decorar qualquer sintaxe.",
+      "prerequisites": [
+        "web-real-life"
+      ],
+      "is_core": true,
+      "position_x": -320,
+      "position_y": 340
+    },
+    {
+      "slug": "developer-ecosystem",
+      "title": "0.3 O Ecossistema do Desenvolvedor",
+      "phase": 0,
+      "description": "O que são arquivos de código, Terminal, linguagens como Python, Git e onde exatamente o Backend se encaixa no mapa de um sistema real.",
+      "prerequisites": [
+        "programming-logic-basics"
+      ],
+      "is_core": true,
+      "position_x": -320,
+      "position_y": 540
+    },
+    {
+      "slug": "internet-basics",
+      "title": "Como a Internet Funciona",
+      "phase": 1,
+      "description": "Arquitetura de pacotes IP, modelo TCP/UDP, portas, sockets, NAT, loopback vs. interfaces de rede e ciclo de uma conexão cliente-servidor.",
+      "prerequisites": [],
+      "is_core": true,
+      "position_x": 100,
+      "position_y": 100
+    },
+    {
+      "slug": "http-https",
+      "title": "Protocolo HTTP/HTTPS",
+      "phase": 1,
+      "description": "Semântica de métodos, idempotência, códigos de status, cabeçalhos, keep-alive, negociação TLS e evolução HTTP/1.1, HTTP/2 e HTTP/3.",
+      "prerequisites": [
+        "internet-basics"
+      ],
+      "is_core": true,
+      "position_x": 100,
+      "position_y": 240
+    },
+    {
+      "slug": "dns-and-hosting",
+      "title": "DNS e Modelos de Hospedagem",
+      "phase": 1,
+      "description": "Resolução hierárquica DNS, registros A, AAAA, CNAME e TXT, propagação/TTL, VPS, PaaS, Serverless e roteamento até o processo backend.",
+      "prerequisites": [
+        "internet-basics"
+      ],
+      "is_core": true,
+      "position_x": 100,
+      "position_y": 380
+    },
+    {
+      "slug": "frontend-essentials",
+      "title": "Noções Essenciais de Frontend",
+      "phase": 1,
+      "description": "HTML semântico, CSS básico, execução JS no navegador, Fetch API, cookies, Web Storage e impacto de CORS/latência na experiência.",
+      "prerequisites": [
+        "http-https"
+      ],
+      "is_core": false,
+      "position_x": 100,
+      "position_y": 520
+    },
+    {
+      "slug": "python-backend-core",
+      "title": "Python Moderno para Backend",
+      "phase": 1,
+      "description": "Python 3.12+, type hints estritos, gerenciamento de memória, concorrência com asyncio/event loop, I/O não-bloqueante e ambientes virtuais.",
+      "prerequisites": [
+        "internet-basics"
+      ],
+      "is_core": true,
+      "position_x": 100,
+      "position_y": 660
+    },
+    {
+      "slug": "git-and-github",
+      "title": "Git e Fluxos no GitHub",
+      "phase": 1,
+      "description": "Grafo de commits, branches, merge vs. rebase, resolução de conflitos, Pull Requests atômicos, tags semânticas e revisão de código.",
+      "prerequisites": [
+        "internet-basics"
+      ],
+      "is_core": true,
+      "position_x": 100,
+      "position_y": 800
+    },
+    {
+      "slug": "postgresql-fundamentals",
+      "title": "PostgreSQL e Fundamentos Relacionais",
+      "phase": 2,
+      "description": "Arquitetura do PostgreSQL, tipos nativos (UUID, TIMESTAMPTZ, JSONB), constraints de integridade, joins e plano de execução básico.",
+      "prerequisites": [
+        "python-backend-core"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 100
+    },
+    {
+      "slug": "data-modeling-normalization",
+      "title": "Modelagem e Normalização de Dados",
+      "phase": 2,
+      "description": "Relacionamentos 1:N e N:N, formas normais (1NF a 3NF), integridade referencial e quando aplicar desnormalização controlada.",
+      "prerequisites": [
+        "postgresql-fundamentals"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 230
+    },
+    {
+      "slug": "transactions-and-acid",
+      "title": "Transações, Concorrência e ACID",
+      "phase": 2,
+      "description": "Atomicidade, Consistência, Isolamento e Durabilidade, MVCC no PostgreSQL, níveis de isolamento, deadlocks e `SELECT FOR UPDATE`.",
+      "prerequisites": [
+        "data-modeling-normalization"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 360
+    },
+    {
+      "slug": "indexes-and-n-plus-one",
+      "title": "Índices, ORMs e Problema N+1",
+      "phase": 2,
+      "description": "Índices B-Tree e GIN, `EXPLAIN ANALYZE`, cardinalidade, uso assíncrono do SQLAlchemy 2.0 e eliminação de queries N+1 com `selectinload`.",
+      "prerequisites": [
+        "transactions-and-acid"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 490
+    },
+    {
+      "slug": "rest-apis-and-openapi",
+      "title": "APIs RESTful e Contratos OpenAPI",
+      "phase": 2,
+      "description": "Modelagem de recursos, paginação baseada em cursor, filtragem, tratamento padronizado de erros (RFC 9457), versionamento e OpenAPI 3.1.",
+      "prerequisites": [
+        "http-https",
+        "python-backend-core"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 620
+    },
+    {
+      "slug": "authentication-jwt-oauth",
+      "title": "Autenticação: JWT, Sessões e OAuth 2.0",
+      "phase": 2,
+      "description": "Autenticação stateful vs. stateless, assinatura e rotação de JWT/Refresh Tokens, Cookies `HttpOnly`/`SameSite` e fluxo OAuth 2.0 + OIDC.",
+      "prerequisites": [
+        "rest-apis-and-openapi"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 750
+    },
+    {
+      "slug": "web-security-owasp",
+      "title": "Hashing, CORS e OWASP Top 10",
+      "phase": 2,
+      "description": "Armazenamento de senhas com bcrypt/Argon2id, política de mesma origem e CORS, prevenção de SQL Injection, XSS, CSRF, SSRF e Broken Access Control.",
+      "prerequisites": [
+        "authentication-jwt-oauth",
+        "postgresql-fundamentals"
+      ],
+      "is_core": true,
+      "position_x": 520,
+      "position_y": 880
+    },
+    {
+      "slug": "automated-testing",
+      "title": "Testes Unitários, Integração e Funcionais",
+      "phase": 3,
+      "description": "Pirâmide e troféu de testes, `pytest` assíncrono, isolamento transacional em banco real, contratos de API e armadilhas de excesso de mocks.",
+      "prerequisites": [
+        "rest-apis-and-openapi",
+        "indexes-and-n-plus-one"
+      ],
+      "is_core": true,
+      "position_x": 940,
+      "position_y": 140
+    },
+    {
+      "slug": "caching-and-nosql",
+      "title": "Caching com Redis e Bancos NoSQL",
+      "phase": 3,
+      "description": "Padrões Cache-Aside e Write-Through, invalidação, TTL com jitter contra cache stampede, estruturas Redis e quando escolher MongoDB/Key-Value.",
+      "prerequisites": [
+        "indexes-and-n-plus-one"
+      ],
+      "is_core": true,
+      "position_x": 940,
+      "position_y": 290
+    },
+    {
+      "slug": "docker-and-containers",
+      "title": "Docker e Containerização em Produção",
+      "phase": 3,
+      "description": "Isolamento de processos, imagens enxutas multi-stage, execução sem root, redes e volumes no Docker Compose e sinais de encerramento gracioso.",
+      "prerequisites": [
+        "git-and-github",
+        "python-backend-core"
+      ],
+      "is_core": true,
+      "position_x": 940,
+      "position_y": 440
+    },
+    {
+      "slug": "ci-cd-pipelines",
+      "title": "CI/CD e Deploys Confiáveis",
+      "phase": 3,
+      "description": "Pipelines automatizados de lint, tipagem, testes e build, migrações expand-contract sem downtime, variáveis secretas e rollback seguro.",
+      "prerequisites": [
+        "automated-testing",
+        "docker-and-containers"
+      ],
+      "is_core": true,
+      "position_x": 940,
+      "position_y": 590
+    },
+    {
+      "slug": "reverse-proxy-observability",
+      "title": "Nginx/Caddy e Observabilidade",
+      "phase": 3,
+      "description": "Reverse proxy, terminação TLS, compressão, balanceamento L7 e os 3 pilares da observabilidade: logs estruturados, métricas (RED) e tracing.",
+      "prerequisites": [
+        "dns-and-hosting",
+        "ci-cd-pipelines"
+      ],
+      "is_core": true,
+      "position_x": 940,
+      "position_y": 740
+    },
+    {
+      "slug": "monolith-vs-microservices",
+      "title": "Monolito Modular vs. Microsserviços & 12-Factor",
+      "phase": 4,
+      "description": "Fronteiras de domínio, metodologia Twelve-Factor App, trade-offs operacionais de sistemas distribuídos e comunicação síncrona vs. assíncrona.",
+      "prerequisites": [
+        "ci-cd-pipelines",
+        "web-security-owasp"
+      ],
+      "is_core": true,
+      "position_x": 1360,
+      "position_y": 140
+    },
+    {
+      "slug": "async-messaging-brokers",
+      "title": "Message Brokers: RabbitMQ e Kafka",
+      "phase": 4,
+      "description": "Filas de trabalho vs. logs de eventos distribuídos, garantias at-least-once, Dead Letter Queues, Outbox Pattern e consumidores idempotentes.",
+      "prerequisites": [
+        "monolith-vs-microservices",
+        "caching-and-nosql"
+      ],
+      "is_core": true,
+      "position_x": 1360,
+      "position_y": 290
+    },
+    {
+      "slug": "realtime-websockets-sse",
+      "title": "Tempo Real: WebSockets e Server-Sent Events",
+      "phase": 4,
+      "description": "Comunicação bidirecional com WebSockets vs. streaming unidirecional HTTP via SSE, heartbeats, reconexão e fan-out horizontal com Pub/Sub.",
+      "prerequisites": [
+        "rest-apis-and-openapi",
+        "caching-and-nosql"
+      ],
+      "is_core": false,
+      "position_x": 1360,
+      "position_y": 440
+    },
+    {
+      "slug": "distributed-data-cap",
+      "title": "Replicação, Sharding e Teorema CAP",
+      "phase": 4,
+      "description": "Replicação líder-seguidor, lag de leitura, particionamento/sharding por chave, consistent hashing e escolhas reais entre consistência e disponibilidade.",
+      "prerequisites": [
+        "indexes-and-n-plus-one",
+        "monolith-vs-microservices"
+      ],
+      "is_core": true,
+      "position_x": 1360,
+      "position_y": 590
+    },
+    {
+      "slug": "resilience-patterns",
+      "title": "Circuit Breaker, Throttling e Degradação Graciosa",
+      "phase": 4,
+      "description": "Timeouts explícitos, retries com backoff exponencial e jitter, Rate Limiting (Token Bucket), Circuit Breaker, Bulkhead e Graceful Degradation.",
+      "prerequisites": [
+        "async-messaging-brokers",
+        "reverse-proxy-observability"
+      ],
+      "is_core": true,
+      "position_x": 1360,
+      "position_y": 740
+    },
+    {
+      "slug": "llm-engineering-structured-outputs",
+      "title": "LLMs em Produção, Streaming e Structured Outputs",
+      "phase": 5,
+      "description": "Integração de provedores via API, controle de latência/custo por tokens, SSE streaming e validação determinística com JSON Schema / Pydantic.",
+      "prerequisites": [
+        "rest-apis-and-openapi",
+        "realtime-websockets-sse"
+      ],
+      "is_core": true,
+      "position_x": 1780,
+      "position_y": 240
+    },
+    {
+      "slug": "embeddings-pgvector-rag",
+      "title": "Embeddings, Vetores (pgvector) e RAG",
+      "phase": 5,
+      "description": "Representação vetorial semântica, similaridade de cosseno, índices HNSW no `pgvector`, chunking híbrido, reranking e avaliação de pipelines RAG.",
+      "prerequisites": [
+        "llm-engineering-structured-outputs",
+        "postgresql-fundamentals"
+      ],
+      "is_core": true,
+      "position_x": 1780,
+      "position_y": 440
+    },
+    {
+      "slug": "tool-calling-agents-mcp",
+      "title": "Function Calling, Agentes e MCP",
+      "phase": 5,
+      "description": "Execução segura de ferramentas (Tool Calling), orquestração determinística vs. loops agênticos, guardrails contra prompt injection e servidores MCP.",
+      "prerequisites": [
+        "embeddings-pgvector-rag",
+        "resilience-patterns"
+      ],
+      "is_core": false,
+      "position_x": 1780,
+      "position_y": 640
+    }
+  ],
+  "learning_units": {
+    "web-real-life": [
+      {
+        "unit_type": "pretest",
+        "order_index": 1,
+        "content_json": {
+          "title": "Pré-teste de Intuição: O Restaurante por Trás do Aplicativo",
+          "instructions": "Nenhuma experiência prévia necessária! Use apenas sua intuição do dia a dia. Se travar em alguma pergunta, clique em 'Não tenho base nisso ainda — me dê uma analogia'.",
+          "questions": [
+            {
+              "id": "p0_web_q1",
+              "prompt": "Quando você abre um app de delivery no celular, escolhe um lanche e toca em 'Fazer Pedido', qual papel a tela do seu celular está cumprindo nessa conversa?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Ela prepara a comida sozinha e guarda o estoque de todos os restaurantes da cidade dentro do seu bolso."
+                },
+                {
+                  "id": "b",
+                  "text": "Ela funciona como o cardápio na mesa do cliente: mostra as opções e envia o seu pedido para a cozinha do restaurante preparar."
+                },
+                {
+                  "id": "c",
+                  "text": "Ela apaga os pedidos de todas as outras pessoas da cidade para abrir espaço."
+                },
+                {
+                  "id": "d",
+                  "text": "Ela desliga a internet assim que você escolhe o item."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Exatamente! O celular ou navegador é o **Cliente**: ele apresenta a interface visual (o cardápio) e faz pedidos para um computador central (**Servidor**), em vez de guardar tudo sozinho.",
+              "anchor_analogy": "Pense em quando você senta à mesa de uma pizzaria: o cardápio impresso na sua mão serve para você escolher e pedir ao garçom, mas o forno e os ingredientes ficam lá dentro da cozinha.",
+              "anchor_guiding_question": "Nessa cena da pizzaria, qual opção descreve a tela na sua mão como quem mostra as escolhas e envia o pedido para outro lugar preparar?"
+            },
+            {
+              "id": "p0_web_q2",
+              "prompt": "Em um aplicativo de banco, por que a regra 'verificar se há saldo suficiente antes de aprovar um Pix' precisa acontecer no computador central do banco (Servidor) e NÃO apenas na tela do seu celular?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Porque a tela do celular não consegue mostrar números."
+                },
+                {
+                  "id": "b",
+                  "text": "Porque se a checagem ficasse só no aparelho do cliente, alguém mal-intencionado poderia adulterar o próprio aplicativo para fingir que tem R$ 1 milhão."
+                },
+                {
+                  "id": "c",
+                  "text": "Porque celulares só funcionam durante o dia."
+                },
+                {
+                  "id": "d",
+                  "text": "Porque o banco precisa imprimir um papel físico para cada clique."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Perfeito! O **Servidor Backend** é o guardião das regras de negócio e da segurança: nunca confiamos cegamente no que vem do aparelho do usuário sem conferir nos bastidores.",
+              "anchor_analogy": "Imagine um caixa de supermercado: você pode até somar as compras na calculadora do seu celular, mas na hora de sair com os produtos é o sistema oficial do caixa da loja que confere os preços reais e o pagamento.",
+              "anchor_guiding_question": "O que aconteceria na loja se o segurança deixasse qualquer cliente digitar o próprio saldo ou preço no próprio celular sem conferência central?"
+            },
+            {
+              "id": "p0_web_q3",
+              "prompt": "Se faltar luz no prédio onde fica o computador do sistema e ele precisar reiniciar, onde os cadastros e pedidos já feitos precisam estar anotados para não sumirem?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Apenas na memória temporária de rascunho que apaga quando desliga."
+                },
+                {
+                  "id": "b",
+                  "text": "Em um Banco de Dados permanente (como um livro-caixa salvo em disco seguro), que preserva tudo mesmo após desligar."
+                },
+                {
+                  "id": "c",
+                  "text": "Na bateria do mouse do programador."
+                },
+                {
+                  "id": "d",
+                  "text": "Em nenhum lugar: todo site começa do zero toda manhã."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Isso mesmo! O **Banco de Dados** é a memória permanente e organizada do sistema (como um arquivo de aço/caderno oficial), garantindo que contas, mensagens e pedidos continuem lá quando o servidor reinicia.",
+              "anchor_analogy": "Compare lembrar um número de cabeça enquanto conversa (se alguém te interromper, você esquece) com anotar esse número à caneta em uma agenda guardada na gaveta.",
+              "anchor_guiding_question": "Qual opção equivale a essa agenda permanente que mantém os registros salvos mesmo se a energia cair?"
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "pretesting_effect",
+          "unlocks_theory": true
+        }
+      },
+      {
+        "unit_type": "worked_example",
+        "order_index": 2,
+        "content_json": {
+          "title": "Worked Example: Os 3 Atores da Web (Cliente, Servidor e Banco)",
+          "concise_theory": "Quase todo aplicativo moderno funciona como um **restaurante bem organizado** dividido em 3 papéis:\n1. **Cliente (Frontend / App):** A mesa e o cardápio onde a pessoa toca e vê informações.\n2. **Servidor (Backend):** A cozinha que recebe o pedido, aplica as regras ('tem estoque? o cupom vale?') e prepara a resposta.\n3. **Banco de Dados:** A despensa e o livro-caixa onde produtos, usuários e pedidos ficam guardados de forma permanente.",
+          "problem_statement": "Veja em código Python super legível como o Servidor (cozinha) recebe um pedido vindo do Cliente, consulta o estoque no Banco de Dados e devolve uma resposta clara.",
+          "language": "python",
+          "code": "# Simulação didática do trabalho do Backend (a 'cozinha' do app)\nestoque_no_banco = {\"hamburguer\": 3, \"suco\": 0}\n\ndef processar_pedido_do_cliente(item_pedido: str) -> dict:\n    quantidade_disponivel = estoque_no_banco.get(item_pedido, 0)\n    if quantidade_disponivel > 0:\n        estoque_no_banco[item_pedido] = quantidade_disponivel - 1\n        return {\"status\": \"aprovado\", \"mensagem\": f\"Seu {item_pedido} está sendo preparado!\"}\n    return {\"status\": \"indisponivel\", \"mensagem\": f\"Ops, {item_pedido} acabou no estoque.\"}",
+          "line_annotations": [
+            {
+              "lines": "2",
+              "note": "Representa os dados guardados no **Banco de Dados**: temos 3 hambúrgueres e 0 sucos."
+            },
+            {
+              "lines": "4-5",
+              "note": "A função `processar_pedido_do_cliente` é o **Servidor Backend**: ela recebe o nome do item pedido pelo **Cliente** e consulta quantos existem."
+            },
+            {
+              "lines": "6-8",
+              "note": "Regra de negócio na cozinha: se houver pelo menos 1 unidade, diminui o estoque e devolve resposta positiva."
+            },
+            {
+              "lines": "9",
+              "note": "Se não houver estoque, devolve um aviso amigável para a tela do celular mostrar ao usuário."
+            }
+          ],
+          "key_invariants": [
+            "Cliente pede e exibe; Servidor decide e protege as regras; Banco de Dados guarda para não perder.",
+            "Quem estuda Backend aprende justamente a construir essa 'cozinha inteligente' e organizar o 'estoque de dados'."
+          ],
+          "concept_glossary": [
+            {
+              "term": "#",
+              "title": "Comentário no código",
+              "match": "#",
+              "explanation": "Tudo que começa com `#` é uma anotação para humanos lerem. O computador ignora essa linha na hora de executar.",
+              "analogy": "Como um post-it colado na folha de receita."
+            },
+            {
+              "term": "{ \"chave\": valor }",
+              "title": "Dicionário (dict)",
+              "match": "estoque_no_banco",
+              "explanation": "Estrutura que guarda pares de etiqueta (chave) e valor — aqui, o nome do produto ligado à quantidade em estoque.",
+              "analogy": "Como uma ficha de estoque: 'hamburguer -> 3'."
+            },
+            {
+              "term": "def",
+              "title": "Criar uma função (define)",
+              "match": "def ",
+              "explanation": "A palavra `def` cria uma receita reutilizável com nome (função) que recebe dados entre parênteses e executa os passos abaixo dela.",
+              "analogy": "É o título de uma receita que a cozinha sabe preparar sempre que chamada."
+            },
+            {
+              "term": ": str / -> dict",
+              "title": "Etiquetas de tipo",
+              "match": "-> dict",
+              "explanation": "Apenas avisam qual tipo de dado entra e sai: `str` significa texto (string) e `dict` significa dicionário.",
+              "analogy": "Como escrever 'entra texto, sai ficha preenchida' na capa da pasta."
+            },
+            {
+              "term": ".get(chave, 0)",
+              "title": "Busca segura na ficha",
+              "match": ".get(",
+              "explanation": "Procura a chave dentro do dicionário e, se ela não existir, devolve `0` em vez de travar o programa com erro.",
+              "analogy": "Perguntar no estoque e, se o item não estiver na lista, considerar quantidade zero."
+            },
+            {
+              "term": "if / > / >=",
+              "title": "Decisão ('se') e comparações",
+              "match": "if ",
+              "explanation": "`if` significa 'se'. O código só entra nas linhas recuadas abaixo se a comparação for verdadeira (`>` maior que; `>=` maior ou igual).",
+              "analogy": "Se houver ingredientes suficientes, prepare; senão, avise que acabou."
+            },
+            {
+              "term": "return",
+              "title": "Devolver a resposta",
+              "match": "return ",
+              "explanation": "Encerra a função imediatamente e entrega o resultado de volta para quem fez o pedido (o Cliente).",
+              "analogy": "O momento em que a cozinha entrega o prato pronto ao garçom."
+            },
+            {
+              "term": "f\"... {variavel}\"",
+              "title": "Texto dinâmico (f-string)",
+              "match": "f\"",
+              "explanation": "O `f` antes das aspas avisa o Python para trocar o que está dentro de `{...}` pelo valor guardado naquela variável.",
+              "analogy": "Como um formulário pronto 'Olá, [NOME]!' preenchido automaticamente."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "worked"
+        }
+      },
+      {
+        "unit_type": "faded_example",
+        "order_index": 3,
+        "content_json": {
+          "title": "Faded Example: Completando o Fluxo do Pedido",
+          "instructions": "Sem medo! Preencha as 3 palavras que faltam observando o exemplo anterior para consultar o saldo, aprovar e devolver o resultado.",
+          "language": "python",
+          "starter_code": "saldos_no_banco = {\"maria\": 100}\n\ndef transferir_pix(nome_cliente: str, valor: int) -> dict:\n    # Lacuna 1: busca o saldo guardado para nome_cliente\n    saldo_atual = saldos_no_banco.get(___BLANK_1___, 0)\n    # Lacuna 2: compara se saldo_atual é maior ou igual (>=) ao valor\n    if saldo_atual ___BLANK_2___ valor:\n        saldos_no_banco[nome_cliente] = saldo_atual - valor\n        # Lacuna 3: palavra do Python que devolve a resposta ao cliente\n        ___BLANK_3___ {\"ok\": True, \"novo_saldo\": saldos_no_banco[nome_cliente]}\n    return {\"ok\": False, \"erro\": \"Saldo insuficiente\"}",
+          "solution_code": "saldos_no_banco = {\"maria\": 100}\n\ndef transferir_pix(nome_cliente: str, valor: int) -> dict:\n    saldo_atual = saldos_no_banco.get(nome_cliente, 0)\n    if saldo_atual >= valor:\n        saldos_no_banco[nome_cliente] = saldo_atual - valor\n        return {\"ok\": True, \"novo_saldo\": saldos_no_banco[nome_cliente]}\n    return {\"ok\": False, \"erro\": \"Saldo insuficiente\"}",
+          "blanks": [
+            {
+              "id": "blank_1",
+              "placeholder": "___BLANK_1___",
+              "expected_answers": [
+                "nome_cliente"
+              ],
+              "hint": "Use exatamente o nome da informação recebida na linha `def transferir_pix(nome_cliente: ...)`."
+            },
+            {
+              "id": "blank_2",
+              "placeholder": "___BLANK_2___",
+              "expected_answers": [
+                ">="
+              ],
+              "hint": "Símbolo matemático de 'maior ou igual': `>=`."
+            },
+            {
+              "id": "blank_3",
+              "placeholder": "___BLANK_3___",
+              "expected_answers": [
+                "return"
+              ],
+              "hint": "Palavra em inglês usada na última linha para 'retornar/devolver' a resposta: `return`."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "faded",
+          "passing_score": 0.66
+        }
+      },
+      {
+        "unit_type": "blind_summary",
+        "order_index": 4,
+        "content_json": {
+          "title": "Resumo Cego: Explicando Cliente, Servidor e Banco para um Amigo",
+          "elaborative_prompt": "Imagine explicar para um amigo que nunca programou: **por que** um aplicativo no celular precisa conversar com um **Servidor (Backend)** e um **Banco de Dados**, e qual é o papel de cada um dos três?",
+          "reference_summary": "O Cliente (celular ou navegador) é a vitrine onde a pessoa vê as opções e faz pedidos. O Servidor Backend funciona como a cozinha/cérebro central que aplica as regras com segurança para ninguém burlar o sistema. Já o Banco de Dados é o arquivo permanente onde cadastros, saldos e pedidos ficam salvos para não se perderem e poderem ser acessados de qualquer aparelho.",
+          "min_words": 16
+        },
+        "rubric_json": {
+          "principle_tag": "self_explanation",
+          "minimum_passing_score": 0.65,
+          "required_concepts": [
+            {
+              "concept_id": "client_role",
+              "label": "Papel do Cliente (tela/celular que mostra e faz o pedido)",
+              "keywords": [
+                "cliente",
+                "celular",
+                "tela",
+                "navegador",
+                "cardapio",
+                "mostra",
+                "pede",
+                "pedido"
+              ],
+              "weight": 0.33,
+              "description": "Contar que o cliente/celular é a tela onde o usuário interage e envia o pedido."
+            },
+            {
+              "concept_id": "server_backend_role",
+              "label": "Papel do Servidor Backend (cozinha/cérebro que valida regras)",
+              "keywords": [
+                "servidor",
+                "backend",
+                "cozinha",
+                "regra",
+                "valida",
+                "processa",
+                "segur",
+                "confere"
+              ],
+              "weight": 0.34,
+              "description": "Explicar que o servidor/backend confere as regras de negócio nos bastidores."
+            },
+            {
+              "concept_id": "database_persistence_role",
+              "label": "Papel do Banco de Dados (memória permanente onde tudo fica salvo)",
+              "keywords": [
+                "banco",
+                "guarda",
+                "salva",
+                "permanente",
+                "estoque",
+                "dados",
+                "perder",
+                "memoria"
+              ],
+              "weight": 0.33,
+              "description": "Mencionar que o banco de dados guarda as informações de forma duradoura."
+            }
+          ],
+          "common_misconceptions": [
+            "Achar que todas as senhas e saldos de todos os clientes ficam baixados dentro do celular de cada pessoa."
+          ]
+        }
+      },
+      {
+        "unit_type": "debug_challenge",
+        "order_index": 5,
+        "content_json": {
+          "title": "Desafio de Intuição: O Pedido que Sumiu ao Reiniciar",
+          "incident_context": "Uma cafeteria criou seu primeiro sistema de fidelidade. Durante o dia funcionou bem, mas à noite o computador do servidor reiniciou para atualizar e todos os pontos acumulados pelos clientes voltaram para zero!",
+          "symptom_logs": "INFO servidor: Reiniciando... Pontos carregados = {} (vazio!)",
+          "language": "python",
+          "buggy_code": "# Guardado apenas em uma lista temporária na memória RAM do programa\npontos_temporarios = {}\n\ndef adicionar_ponto(cliente: str) -> int:\n    pontos_temporarios[cliente] = pontos_temporarios.get(cliente, 0) + 1\n    # Ops! Nada foi gravado no Banco de Dados antes de devolver!\n    return pontos_temporarios[cliente]",
+          "options": [
+            {
+              "id": "a",
+              "diagnosis": "Os clientes clicaram rápido demais na tela do celular."
+            },
+            {
+              "id": "b",
+              "diagnosis": "Os pontos ficaram apenas na memória temporária do programa (`pontos_temporarios`) sem serem salvos em um Banco de Dados permanente em disco."
+            },
+            {
+              "id": "c",
+              "diagnosis": "O nome `adicionar_ponto` está em português e computadores só guardam números em inglês."
+            },
+            {
+              "id": "d",
+              "diagnosis": "Faltou aumentar o brilho do monitor do servidor."
+            }
+          ],
+          "correct_option_id": "b",
+          "fix_explanation": "Variáveis comuns dentro do programa vivem na memória RAM (um rascunho ultrarrápido que apaga quando o programa fecha). Tudo que precisa sobreviver a reinicializações deve ser gravado em um **Banco de Dados** (como o PostgreSQL que usamos nesta plataforma!).",
+          "fixed_code": "def adicionar_ponto(cliente: str, banco_de_dados) -> int:\n    novo_total = banco_de_dados.buscar_pontos(cliente) + 1\n    banco_de_dados.salvar_permanente(cliente, novo_total)\n    return novo_total",
+          "concept_glossary": [
+            {
+              "term": "{}",
+              "title": "Dicionário vazio",
+              "match": "{}",
+              "explanation": "Chaves vazias {} criam um dicionário zerado na memória (RAM), sem nenhum registro salvo ainda.",
+              "analogy": "Uma ficha de estoque novinha em branco que some se o computador reiniciar."
+            },
+            {
+              "term": "-> int",
+              "title": "Retorna número inteiro",
+              "match": "-> int",
+              "explanation": "A setinha -> int avisa que essa função devolve um número inteiro (int, como 1, 2, 10) — igual ao -> dict, mas aqui o resultado é um número.",
+              "analogy": "Etiqueta na saída da cozinha dizendo: desta porta sai um número inteiro de pontos."
+            },
+            {
+              "term": "[cliente]",
+              "title": "Acesso por chave no dict",
+              "match": "[cliente]",
+              "explanation": "Usar colchetes após um dicionário (pontos_temporarios[cliente]) abre a gaveta daquele cliente específico para ler ou gravar um novo valor.",
+              "analogy": "Puxar a gaveta com o nome da pessoa na estante e atualizar o papel lá dentro."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "retrieval_practice",
+          "passing_score": 1.0
+        }
+      }
+    ],
+    "programming-logic-basics": [
+      {
+        "unit_type": "pretest",
+        "order_index": 1,
+        "content_json": {
+          "title": "Pré-teste de Intuição: Pensando Passo a Passo como um Programa",
+          "instructions": "Programar nada mais é do que dar instruções claras como uma receita. Responda usando lógica do dia a dia!",
+          "questions": [
+            {
+              "id": "p0_logic_q1",
+              "prompt": "Em programação usamos 'variáveis', como `idade = 25`. Na vida real, com o que uma variável mais se parece?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Com uma caixa com etiqueta colada por fora ('idade'), onde guardamos um valor lá dentro e podemos consultar ou trocar depois."
+                },
+                {
+                  "id": "b",
+                  "text": "Com um cadeado quebrado que nunca pode ser lido."
+                },
+                {
+                  "id": "c",
+                  "text": "Com um vírus de computador."
+                },
+                {
+                  "id": "d",
+                  "text": "Com o cabo de energia ligado na tomada."
+                }
+              ],
+              "correct_option_id": "a",
+              "explanation": "Perfeito! Uma **variável** é simplesmente um nome legível (etiqueta) apontando para um valor guardado na memória para usarmos nas próximas linhas.",
+              "anchor_analogy": "Pense em potes de cozinha com etiquetas escritas 'Açúcar' e 'Café': você olha para a etiqueta para saber qual ingrediente pegar na receita, mesmo que a quantidade lá dentro mude.",
+              "anchor_guiding_question": "Qual das opções descreve essa ideia de um recipiente identificado por um nome onde guardamos um valor?"
+            },
+            {
+              "id": "p0_logic_q2",
+              "prompt": "Uma catraca de cinema segue a regra: 'SE a pessoa tiver ingresso válido, libere a entrada; SENÃO, mostre luz vermelha'. Se chegar alguém SEM ingresso, o que a catraca faz?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Libera a entrada E mostra luz vermelha ao mesmo tempo."
+                },
+                {
+                  "id": "b",
+                  "text": "Pula o caminho do 'SE' (porque a condição é falsa) e executa apenas o caminho do 'SENÃO': mostra luz vermelha."
+                },
+                {
+                  "id": "c",
+                  "text": "Fica indecisa e trava para sempre."
+                },
+                {
+                  "id": "d",
+                  "text": "Inventa uma terceira regra sozinha."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Exato! Estruturas condicionais (`if / else` — 'se / senão') escolhem um único caminho dependendo de a pergunta ser Verdadeira (`True`) ou Falsa (`False`).",
+              "anchor_analogy": "É igual olhar pela janela antes de sair: 'SE estiver chovendo, pego guarda-chuva; SENÃO, saio sem ele'. Em um dia de sol aberto, você segue apenas o segundo caminho.",
+              "anchor_guiding_question": "Quando a pergunta do 'SE' dá falso, qual parte da instrução é seguida?"
+            },
+            {
+              "id": "p0_logic_q3",
+              "prompt": "Você precisa enviar o mesmo e-mail de boas-vindas para 500 novos alunos cadastrados. Como um programador instrui o computador a fazer isso sem escrever 500 linhas iguais?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Copiando e colando o código 500 vezes manualmente."
+                },
+                {
+                  "id": "b",
+                  "text": "Usando um laço de repetição ('PARA CADA aluno na lista, envie o e-mail'), escrevendo a regra uma única vez."
+                },
+                {
+                  "id": "c",
+                  "text": "Pedindo para o computador enviar só para o primeiro e torcer pelo resto."
+                },
+                {
+                  "id": "d",
+                  "text": "Comprando 500 computadores diferentes."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Isso! Laços de repetição (`for` — 'para cada') percorrem coleções/listas de dados aplicando a mesma lógica automaticamente para 5, 500 ou 5 milhões de itens.",
+              "anchor_analogy": "Pense no professor fazendo chamada: ele não inventa uma regra nova para cada carteira; ele segue um único hábito: 'para cada nome da lista de presença, chame o nome e marque se respondeu'.",
+              "anchor_guiding_question": "Qual opção traduz essa regra única repetida automaticamente sobre cada item de uma lista?"
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "pretesting_effect",
+          "unlocks_theory": true
+        }
+      },
+      {
+        "unit_type": "worked_example",
+        "order_index": 2,
+        "content_json": {
+          "title": "Worked Example: Os 3 Tijolos de Qualquer Código (Variável, Decisão e Lista)",
+          "concise_theory": "Não importa a linguagem: 90% da lógica no Backend combina apenas **3 blocos mentais**:\n1. **Variáveis e Tipos:** guardar textos (`\"Ana\"`), números (`42`), verdadeiro/falso (`True`/`False`), listas (`[...]`) e dicionários (`{\"chave\": valor}`).\n2. **Decisões (`if` / `else`):** seguir um caminho se uma condição for verdadeira.\n3. **Repetições (`for`):** aplicar a mesma ação para cada item de uma lista.",
+          "problem_statement": "Percorrer uma lista de pedidos do dia e separar apenas os pedidos acima de R$ 50 que ganham frete grátis.",
+          "language": "python",
+          "code": "def calcular_fretes(pedidos: list[dict]) -> list[str]:\n    mensagens = []\n    for pedido in pedidos:\n        cliente = pedido[\"cliente\"]\n        valor = pedido[\"valor\"]\n        if valor >= 50:\n            mensagens.append(f\"{cliente}: Frete Grátis!\")\n        else:\n            mensagens.append(f\"{cliente}: Frete R$ 10\")\n    return mensagens",
+          "line_annotations": [
+            {
+              "lines": "2",
+              "note": "Criamos uma lista vazia `mensagens` onde vamos guardar o resultado de cada cliente."
+            },
+            {
+              "lines": "3-5",
+              "note": "`for pedido in pedidos:` pega um pedido por vez da lista e guarda nome e valor em variáveis claras."
+            },
+            {
+              "lines": "6-9",
+              "note": "`if valor >= 50:` decide: 50 ou mais ganha frete grátis; caso contrário (`else:`), cobra R$ 10."
+            },
+            {
+              "lines": "10",
+              "note": "Depois de olhar todos os itens, `return mensagens` entrega a lista pronta."
+            }
+          ],
+          "key_invariants": [
+            "Computadores são literais: `> 50` exclui o número 50 exato, enquanto `>= 50` inclui o 50!",
+            "Em Python, os espaços no começo da linha (indentação) mostram quais linhas pertencem a cada `for` ou `if`."
+          ],
+          "concept_glossary": [
+            {
+              "term": "[] / list",
+              "title": "Lista de itens",
+              "match": "[]",
+              "explanation": "Colchetes `[]` criam uma lista ordenada que guarda vários elementos em sequência (aqui começa vazia para ir recebendo mensagens).",
+              "analogy": "Como uma folha em branco onde você vai anotando itens um abaixo do outro."
+            },
+            {
+              "term": "for ... in ...",
+              "title": "Repetição ('para cada')",
+              "match": "for ",
+              "explanation": "Percorre uma lista pegando um item por vez e executando o bloco de código abaixo para cada elemento.",
+              "analogy": "Fazer a chamada lendo cada nome da lista de presença."
+            },
+            {
+              "term": "if / else",
+              "title": "Se / Senão",
+              "match": "else:",
+              "explanation": "`if` executa quando a condição é verdadeira; `else` ('senão') executa o caminho alternativo quando a condição é falsa.",
+              "analogy": "Se o pedido atingir R$ 50, frete grátis; senão, cobra R$ 10."
+            },
+            {
+              "term": ">= vs >",
+              "title": "Maior ou igual vs. Maior que",
+              "match": ">=",
+              "explanation": "`>= 50` inclui o valor 50 exato; `> 50` só aceita 51 em diante. Esquecer o `=` gera bugs famosos de fronteira.",
+              "analogy": "Entrada para 'a partir de 18 anos' precisa incluir quem tem exatamente 18."
+            },
+            {
+              "term": ".append(...)",
+              "title": "Adicionar no final da lista",
+              "match": ".append(",
+              "explanation": "Coloca um novo item no fim de uma lista existente sem apagar o que já estava lá.",
+              "analogy": "Escrever mais um item na última linha da lista de compras."
+            },
+            {
+              "term": "bool (True / False)",
+              "title": "Verdadeiro ou Falso",
+              "match": "if valor",
+              "explanation": "Toda comparação como `valor >= 50` produz um resultado booleano (`True` para verdadeiro ou `False` para falso) que guia o `if`.",
+              "analogy": "Um interruptor ligado (True) ou desligado (False)."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "worked"
+        }
+      },
+      {
+        "unit_type": "faded_example",
+        "order_index": 3,
+        "content_json": {
+          "title": "Faded Example: Filtrando Alunos Aprovados",
+          "instructions": "Complete os 3 pedacinhos da lógica para percorrer a lista de notas e marcar aprovado quem tirou nota 7 ou mais.",
+          "language": "python",
+          "starter_code": "def classificar_notas(notas: list[int]) -> list[str]:\n    resultado = []\n    # Lacuna 1: palavra 'para cada' nota dentro de notas\n    ___BLANK_1___ nota in notas:\n        # Lacuna 2: condição 'se' nota for maior ou igual a 7\n        ___BLANK_2___ nota >= 7:\n            resultado.append(\"Aprovado\")\n        # Lacuna 3: caso contrário ('senão')\n        ___BLANK_3___:\n            resultado.append(\"Em recuperação\")\n    return resultado",
+          "solution_code": "def classificar_notas(notas: list[int]) -> list[str]:\n    resultado = []\n    for nota in notas:\n        if nota >= 7:\n            resultado.append(\"Aprovado\")\n        else:\n            resultado.append(\"Em recuperação\")\n    return resultado",
+          "blanks": [
+            {
+              "id": "blank_1",
+              "placeholder": "___BLANK_1___",
+              "expected_answers": [
+                "for"
+              ],
+              "hint": "Palavra do Python que percorre item por item de uma lista: `for`."
+            },
+            {
+              "id": "blank_2",
+              "placeholder": "___BLANK_2___",
+              "expected_answers": [
+                "if"
+              ],
+              "hint": "Palavra do Python que significa 'se': `if`."
+            },
+            {
+              "id": "blank_3",
+              "placeholder": "___BLANK_3___",
+              "expected_answers": [
+                "else"
+              ],
+              "hint": "Palavra do Python que significa 'senão' (sem dois-pontos, pois o `:` já está no código): `else`."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "faded",
+          "passing_score": 0.66
+        }
+      },
+      {
+        "unit_type": "blind_summary",
+        "order_index": 4,
+        "content_json": {
+          "title": "Resumo Cego: Variáveis, Decisões e Repetições",
+          "elaborative_prompt": "Com suas próprias palavras e sem decorar termos difíceis: **para que servem** variáveis, condições (`if/else`) e repetições (`for`), e **por que** precisamos ser tão exatos ao escrever uma condição como `>= 18`?",
+          "reference_summary": "Variáveis dão nomes para guardar informações na memória; condições (`if/else`) permitem tomar decisões diferentes dependendo dos dados; e repetições (`for`) processam listas inteiras sem repetir código. Precisamos ser exatos (como `>= 18` em vez de `> 18`) porque o computador segue a regra ao pé da letra sem adivinhar casos de fronteira.",
+          "min_words": 16
+        },
+        "rubric_json": {
+          "principle_tag": "self_explanation",
+          "minimum_passing_score": 0.65,
+          "required_concepts": [
+            {
+              "concept_id": "variables_store_data",
+              "label": "Variáveis guardam e nomeiam dados",
+              "keywords": [
+                "variave",
+                "guarda",
+                "caixa",
+                "nome",
+                "valor",
+                "informac",
+                "dado"
+              ],
+              "weight": 0.33,
+              "description": "Explicar que variáveis guardam informações com um nome."
+            },
+            {
+              "concept_id": "conditionals_and_loops",
+              "label": "Decisões (se/senão) e repetições em listas",
+              "keywords": [
+                "decis",
+                "condic",
+                "if",
+                "se",
+                "senao",
+                "repet",
+                "for",
+                "lista"
+              ],
+              "weight": 0.34,
+              "description": "Explicar como decisões escolhem caminhos e laços repetem tarefas."
+            },
+            {
+              "concept_id": "literal_precision_boundary",
+              "label": "Precisão literal do computador em casos limite",
+              "keywords": [
+                "literal",
+                "exat",
+                "adivinh",
+                "18",
+                "igual",
+                ">=",
+                "regra",
+                "fronteira"
+              ],
+              "weight": 0.33,
+              "description": "Contar por que o computador não adivinha intenções e exige condições exatas."
+            }
+          ],
+          "common_misconceptions": [
+            "Achar que é preciso ser gênio em matemática avançada para programar lógica condicional."
+          ]
+        }
+      },
+      {
+        "unit_type": "debug_challenge",
+        "order_index": 5,
+        "content_json": {
+          "title": "Desafio de Debug: O Bug da Maioridade Exata",
+          "incident_context": "Um site de ingressos liberava cadastro apenas para maiores de 18 anos. Porém, clientes que completaram **exatamente 18 anos hoje** reclamaram no suporte que foram bloqueados como menores de idade!",
+          "symptom_logs": " Reclamação #402: Cliente com idade = 18 recebeu 'Acesso negado para menores'.",
+          "language": "python",
+          "buggy_code": "def pode_comprar_ingresso(idade: int) -> bool:\n    # Bug sutil quando idade é exatamente 18!\n    if idade > 18:\n        return True\n    return False",
+          "options": [
+            {
+              "id": "a",
+              "diagnosis": "O código usou `>` (estritamente maior que 18, que só aceita 19 em diante) em vez de `>=` (maior ou igual a 18)."
+            },
+            {
+              "id": "b",
+              "diagnosis": "O número 18 não existe em Python."
+            },
+            {
+              "id": "c",
+              "diagnosis": "A palavra `True` deveria estar escrita toda em minúsculas."
+            },
+            {
+              "id": "d",
+              "diagnosis": "Faltou reiniciar o roteador Wi-Fi do cliente."
+            }
+          ],
+          "correct_option_id": "a",
+          "fix_explanation": "Esse é um dos bugs mais famosos do mundo real (*off-by-one / boundary bug*)! `18 > 18` é Falso (`False`), mas `18 >= 18` é Verdadeiro (`True`). Testar sempre o número exato da borda evita dores de cabeça.",
+          "fixed_code": "def pode_comprar_ingresso(idade: int) -> bool:\n    return idade >= 18",
+          "concept_glossary": [
+            {
+              "term": ": int / -> bool",
+              "title": "Entrada inteira, saída booleana",
+              "match": "-> bool",
+              "explanation": ": int avisa que idade entra como número inteiro e -> bool avisa que a função devolve True (verdadeiro) ou False (falso).",
+              "analogy": "Entra a idade na portaria, sai apenas um sinal verde (True) ou vermelho (False)."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "retrieval_practice",
+          "passing_score": 1.0
+        }
+      }
+    ],
+    "developer-ecosystem": [
+      {
+        "unit_type": "pretest",
+        "order_index": 1,
+        "content_json": {
+          "title": "Pré-teste de Intuição: As Ferramentas de Trabalho de Quem Programa",
+          "instructions": "Vamos desmistificar aquela tela preta e os nomes que os programadores usam no dia a dia!",
+          "questions": [
+            {
+              "id": "p0_eco_q1",
+              "prompt": "Aquela janela escura chamada 'Terminal' (onde digitamos comandos de texto em vez de clicar em pastas com o mouse) serve principalmente para quê?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Apenas para cenas de filmes de hackers; ninguém usa em empresas reais."
+                },
+                {
+                  "id": "b",
+                  "text": "Dar instruções diretas, rápidas e automatizáveis ao computador (como ligar o servidor, rodar testes ou instalar ferramentas)."
+                },
+                {
+                  "id": "c",
+                  "text": "Editar fotos e vídeos coloridos."
+                },
+                {
+                  "id": "d",
+                  "text": "Deixar o computador mais lento de propósito."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Exato! O **Terminal** é só uma conversa direta por texto com o sistema operacional: com uma linha como `pytest`, você manda o computador rodar centenas de verificações em 1 segundo!",
+              "anchor_analogy": "Clicar com o mouse em pastas é como apontar itens na vitrine um por um; usar o Terminal é mandar uma mensagem direta de texto dizendo 'separe 10 caixas, confira todas e me avise quando terminar'.",
+              "anchor_guiding_question": "Com essa comparação, qual alternativa mostra por que profissionais gostam tanto de dar comandos por texto?"
+            },
+            {
+              "id": "p0_eco_q2",
+              "prompt": "Por que programadores usam o **Git** (e o GitHub) em vez de salvar pastas chamadas `projeto_final_v2_agora_vai_definitivo`?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Porque o Git funciona como uma máquina do tempo organizada: registra cada mudança com autor e motivo, permitindo trabalhar em equipe e voltar atrás se algo quebrar."
+                },
+                {
+                  "id": "b",
+                  "text": "Porque o sistema operacional proíbe criar mais de duas pastas."
+                },
+                {
+                  "id": "c",
+                  "text": "Porque o Git traduz código automaticamente para qualquer idioma falado."
+                },
+                {
+                  "id": "d",
+                  "text": "Porque sem Git o teclado para de funcionar."
+                }
+              ],
+              "correct_option_id": "a",
+              "explanation": "Perfeito! O **Git** tira o medo de errar: cada *commit* é um ponto de salvamento seguro (igual *checkpoint* de videogame) ao qual você pode retornar quando quiser.",
+              "anchor_analogy": "Pense nos checkpoints de um videogame combinados com o histórico de edições do Google Docs, onde várias pessoas escrevem juntas sabendo quem mudou cada linha e podendo desfazer erros sem perder o jogo inteiro.",
+              "anchor_guiding_question": "Qual alternativa descreve essa máquina do tempo de versões seguras em equipe?"
+            },
+            {
+              "id": "p0_eco_q3",
+              "prompt": "Quando duas aplicações diferentes (por exemplo, um celular Android em Kotlin e o servidor da loja em Python) conversam pela internet, em qual formato universal de texto estruturado elas costumam trocar dados?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Arquivos de áudio MP3."
+                },
+                {
+                  "id": "b",
+                  "text": "JSON — um texto simples e organizado em pares de chave e valor, como `{\"produto\": \"Livro\", \"preco\": 45}`."
+                },
+                {
+                  "id": "c",
+                  "text": "Planilhas impressas em papel e escaneadas."
+                },
+                {
+                  "id": "d",
+                  "text": "Elas nunca conseguem conversar se usarem linguagens diferentes."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Isso mesmo! O **JSON** funciona como um 'idioma comum' leve e legível tanto por humanos quanto por qualquer linguagem de programação (Python, JavaScript, Go, Java).",
+              "anchor_analogy": "Imagine dois profissionais de países diferentes preenchendo uma etiqueta padronizada com campos claros (`Nome: ...`, `Valor: ...`) que ambos conseguem ler instantaneamente, independentemente do idioma nativo de cada um.",
+              "anchor_guiding_question": "Qual opção mostra esse formato de texto estruturado em chaves e valores usado como língua comum entre sistemas?"
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "pretesting_effect",
+          "unlocks_theory": true
+        }
+      },
+      {
+        "unit_type": "worked_example",
+        "order_index": 2,
+        "content_json": {
+          "title": "Worked Example: Sua Primeira Rota de API Backend do Começo ao Fim",
+          "concise_theory": "Agora todas as peças se encaixam no mapa do desenvolvedor:\n- **Editor de Código (IDE):** onde escrevemos arquivos `.py`.\n- **Python + FastAPI:** linguagem e biblioteca que transformam funções simples em rotas de um servidor Web.\n- **Terminal:** onde rodamos `uvicorn` para ligar o servidor.\n- **JSON:** o formato de dicionário que nossa função devolve para qualquer celular ou site ler.",
+          "problem_statement": "Veja como apenas 7 linhas de Python criam um endpoint real `/boas-vindas` que responde JSON para o navegador ou celular.",
+          "language": "python",
+          "code": "from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get(\"/boas-vindas\")\ndef saudar_iniciante(nome: str = \"Estudante\") -> dict:\n    return {\n        \"mensagem\": f\"Olá, {nome}! Seu primeiro Backend está vivo!\",\n        \"pronto_para_fase_1\": True,\n    }",
+          "line_annotations": [
+            {
+              "lines": "1-3",
+              "note": "Importamos o `FastAPI` e criamos a aplicação `app` que vai gerenciar os pedidos que chegam."
+            },
+            {
+              "lines": "5-6",
+              "note": "`@app.get(\"/boas-vindas\")` avisa: quando alguém acessar o endereço `/boas-vindas`, execute a função `saudar_iniciante`."
+            },
+            {
+              "lines": "7-10",
+              "note": "Devolvemos um dicionário Python que o FastAPI transforma automaticamente em **JSON** na rede!"
+            }
+          ],
+          "key_invariants": [
+            "O código mora em um arquivo `.py` salvo no disco; quem executa esse arquivo é o interpretador Python chamado pelo Terminal.",
+            "Com essa fundação mental pronta, os termos técnicos da Fase 1 (TCP, HTTP e DNS) vão fazer sentido imediato!"
+          ],
+          "concept_glossary": [
+            {
+              "term": "from ... import ...",
+              "title": "Importar ferramenta pronta",
+              "match": "import ",
+              "explanation": "Traz código já construído e testado por outros desenvolvedores (uma biblioteca) para dentro do seu arquivo `.py`.",
+              "analogy": "Pegar uma batedeira pronta da prateleira em vez de fabricar o motor do zero."
+            },
+            {
+              "term": "app = FastAPI()",
+              "title": "Criar o servidor web",
+              "match": "FastAPI()",
+              "explanation": "Inicializa a aplicação Backend que ficará ouvindo requisições vindas de navegadores e celulares.",
+              "analogy": "Abrir as portas da cozinha pronta para receber pedidos."
+            },
+            {
+              "term": "@app.get(\"/rota\")",
+              "title": "Decorador de endereço (Rota)",
+              "match": "@app.get",
+              "explanation": "O símbolo `@` conecta um endereço da web (como `/boas-vindas`) à função logo abaixo dele quando alguém faz um pedido de leitura (`GET`).",
+              "analogy": "Uma placa na porta dizendo: 'pedidos para /boas-vindas são atendidos por esta função'."
+            },
+            {
+              "term": "nome: str = \"Estudante\"",
+              "title": "Valor padrão de parâmetro",
+              "match": "= \"Estudante\"",
+              "explanation": "Se quem chamou a rota não informar um `nome`, o Python usa automaticamente `\"Estudante\"` sem dar erro.",
+              "analogy": "Um campo pré-preenchido que você só troca se quiser."
+            },
+            {
+              "term": "JSON",
+              "title": "Idioma universal da API",
+              "match": "return {",
+              "explanation": "O dicionário devolvido no `return` é convertido automaticamente em texto JSON para qualquer celular ou site conseguir ler.",
+              "analogy": "Uma etiqueta padronizada que qualquer linguagem entende."
+            },
+            {
+              "term": "--reload",
+              "title": "Recarga automática no Terminal",
+              "match": "FastAPI",
+              "explanation": "No terminal, rodar `uvicorn ... --reload` faz o servidor reiniciar sozinho toda vez que você salva (`Ctrl+S`) o arquivo no editor.",
+              "analogy": "Atualizar o cardápio automaticamente assim que você salva a alteração."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "worked"
+        }
+      },
+      {
+        "unit_type": "faded_example",
+        "order_index": 3,
+        "content_json": {
+          "title": "Faded Example: Ligando Seu Primeiro Endpoint `/status`",
+          "instructions": "Complete as 3 lacunas para criar uma função em FastAPI que responde que o servidor está online.",
+          "language": "python",
+          "starter_code": "from fastapi import FastAPI\n\napp = FastAPI()\n\n# Lacuna 1: endereço '/status' no método GET\n@app.get(\"___BLANK_1___\")\n# Lacuna 2: palavra do Python que cria ('define') uma função\n___BLANK_2___ verificar_sistema() -> dict:\n    # Lacuna 3: devolve o dicionário JSON com status online\n    ___BLANK_3___ {\"servidor\": \"online\", \"fase_zero\": \"concluida\"}",
+          "solution_code": "from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get(\"/status\")\ndef verificar_sistema() -> dict:\n    return {\"servidor\": \"online\", \"fase_zero\": \"concluida\"}",
+          "blanks": [
+            {
+              "id": "blank_1",
+              "placeholder": "___BLANK_1___",
+              "expected_answers": [
+                "/status"
+              ],
+              "hint": "Caminho da rota começando com barra: `/status`."
+            },
+            {
+              "id": "blank_2",
+              "placeholder": "___BLANK_2___",
+              "expected_answers": [
+                "def"
+              ],
+              "hint": "Abreviação de *define* usada em Python para criar funções: `def`."
+            },
+            {
+              "id": "blank_3",
+              "placeholder": "___BLANK_3___",
+              "expected_answers": [
+                "return"
+              ],
+              "hint": "Comando que devolve o dicionário como resposta: `return`."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "faded",
+          "passing_score": 0.66
+        }
+      },
+      {
+        "unit_type": "blind_summary",
+        "order_index": 4,
+        "content_json": {
+          "title": "Resumo Cego: O Mapa Completo das Ferramentas",
+          "elaborative_prompt": "Conte com suas palavras: como o **Editor de Código**, o **Terminal**, o **Git** e o **JSON** trabalham juntos no dia a dia de quem constrói um Backend?",
+          "reference_summary": "Escrevemos as instruções nos arquivos usando o Editor de Código, usamos o Git como histórico seguro de versões para não ter medo de errar, damos comandos no Terminal para rodar o servidor e os testes, e usamos JSON como formato universal para o Backend trocar informações com qualquer site ou aplicativo.",
+          "min_words": 16
+        },
+        "rubric_json": {
+          "principle_tag": "self_explanation",
+          "minimum_passing_score": 0.65,
+          "required_concepts": [
+            {
+              "concept_id": "editor_and_terminal",
+              "label": "Editor escreve o código e Terminal executa comandos/servidor",
+              "keywords": [
+                "editor",
+                "arquivo",
+                "codigo",
+                "terminal",
+                "comand",
+                "roda",
+                "executa",
+                "servidor"
+              ],
+              "weight": 0.35,
+              "description": "Explicar que editamos o código em arquivos e usamos o terminal para rodá-lo."
+            },
+            {
+              "concept_id": "git_safety_history",
+              "label": "Git guarda versões seguras (histórico / checkpoints)",
+              "keywords": [
+                "git",
+                "vers",
+                "historic",
+                "voltar",
+                "salvar",
+                "checkpoint",
+                "equipe"
+              ],
+              "weight": 0.3,
+              "description": "Mencionar o papel do Git em salvar versões e permitir voltar atrás."
+            },
+            {
+              "concept_id": "json_data_exchange",
+              "label": "JSON como formato comum de troca de dados na API",
+              "keywords": [
+                "json",
+                "formato",
+                "troca",
+                "dados",
+                "comunic",
+                "resposta",
+                "chave"
+              ],
+              "weight": 0.35,
+              "description": "Explicar que JSON é o texto estruturado usado para trocar dados entre app e backend."
+            }
+          ],
+          "common_misconceptions": [
+            "Confundir Git (ferramenta de controle de versão no computador) com uma linguagem de programação."
+          ]
+        }
+      },
+      {
+        "unit_type": "debug_challenge",
+        "order_index": 5,
+        "content_json": {
+          "title": "Desafio de Debug: 'Mudei o Texto e Nada Mudou no Navegador!'",
+          "incident_context": "Todo iniciante passa por isso na primeira semana: você abriu `app.py`, trocou a mensagem `\"Olá\"` por `\"Bem-vindo!\"`, mas ao recarregar o navegador ele continua mostrando `\"Olá\"`!",
+          "symptom_logs": " Aba do editor mostra bolinha branca ao lado de `app.py ●` (alterações não salvas) e servidor foi iniciado sem `--reload`.",
+          "language": "python",
+          "buggy_code": "# No editor (ainda NÃO salvo no disco com Ctrl+S):\n@app.get(\"/\")\ndef home():\n    return {\"msg\": \"Bem-vindo!\"}\n\n# No terminal: uvicorn foi ligado 10 minutos atrás lendo a versão antiga em disco",
+          "options": [
+            {
+              "id": "a",
+              "diagnosis": "O navegador quebrou para sempre e precisa ser reinstalado."
+            },
+            {
+              "id": "b",
+              "diagnosis": "O arquivo editado ainda não foi salvo no disco (`Ctrl+S`) e/ou o servidor no Terminal foi iniciado sem recarregamento automático (`--reload`), continuando com o código antigo na memória."
+            },
+            {
+              "id": "c",
+              "diagnosis": "O Python não aceita pontos de exclamação em textos."
+            },
+            {
+              "id": "d",
+              "diagnosis": "É obrigatório apagar o banco de dados a cada mudança de texto."
+            }
+          ],
+          "correct_option_id": "b",
+          "fix_explanation": "O Python no Terminal lê o arquivo que está **salvo no disco**. Se você editar na tela sem salvar (`Ctrl+S`) ou rodar o servidor sem `--reload`, o processo antigo continua respondendo com a versão anterior!",
+          "fixed_code": "# 1. Salve o arquivo no editor (Ctrl+S)\n# 2. Rode no terminal com recarregamento automático durante o estudo:\n# uvicorn app.main:app --reload --port 8000"
+        },
+        "rubric_json": {
+          "principle_tag": "retrieval_practice",
+          "passing_score": 1.0
+        }
+      }
+    ],
+    "internet-basics": [
+      {
+        "unit_type": "pretest",
+        "order_index": 1,
+        "content_json": {
+          "title": "Pré-teste Diagnóstico: Rede, TCP/UDP e Sockets",
+          "instructions": "Responda sem consultar materiais externos. Sua tentativa inicial destrava a teoria e calibra sua atenção para os detalhes de transporte.",
+          "questions": [
+            {
+              "id": "ib_q1",
+              "prompt": "Um serviço Python sobe ouvindo em `127.0.0.1:8000` dentro de um container Docker, mas requisições vindas da máquina host falham com 'Connection reset/refused'. Qual é a causa de rede mais provável?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "A porta 8000 é reservada exclusivamente para tráfego UDP no kernel Linux."
+                },
+                {
+                  "id": "b",
+                  "text": "`127.0.0.1` vincula o socket apenas à interface de loopback interna do próprio container, ignorando pacotes que chegam pela interface bridge virtual."
+                },
+                {
+                  "id": "c",
+                  "text": "O protocolo TCP exige TLS ativo para aceitar conexões vindas de outra sub-rede."
+                },
+                {
+                  "id": "d",
+                  "text": "Endereços IPv4 começando com 127 sofrem bloqueio automático de DNS reverso."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "O endereço de loopback `127.0.0.1` aceita tráfego apenas da pilha de rede local daquele namespace (o próprio container). Para receber conexões externas roteadas pela bridge do Docker, o servidor deve fazer bind em `0.0.0.0`."
+            },
+            {
+              "id": "ib_q2",
+              "prompt": "Por que bancos de dados relacionais (como PostgreSQL) utilizam TCP em vez de UDP como protocolo de transporte padrão?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Porque o TCP garante entrega ordenada, controle de fluxo e retransmissão de segmentos perdidos antes de entregar o stream à aplicação."
+                },
+                {
+                  "id": "b",
+                  "text": "Porque o UDP criptografa automaticamente cada datagrama, aumentando demais o uso de CPU."
+                },
+                {
+                  "id": "c",
+                  "text": "Porque o TCP elimina completamente a necessidade de handshake inicial, reduzindo a latência para zero."
+                },
+                {
+                  "id": "d",
+                  "text": "Porque o protocolo IP não permite rotear pacotes UDP entre sub-redes distintas."
+                }
+              ],
+              "correct_option_id": "a",
+              "explanation": "Consultas e resultados transacionais não toleram perda silenciosa nem inversão de bytes. O TCP realiza o 3-way handshake (`SYN`, `SYN-ACK`, `ACK`) e garante fluxo ordenado e confiável."
+            },
+            {
+              "id": "ib_q3",
+              "prompt": "O que identifica unicamente uma conexão TCP ativa no sistema operacional de um servidor backend que atende milhares de clientes simultâneos na mesma porta `443`?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Apenas o número da porta local (`443`), limitando o servidor a um cliente por porta."
+                },
+                {
+                  "id": "b",
+                  "text": "O endereço MAC da placa de rede do cliente final na internet."
+                },
+                {
+                  "id": "c",
+                  "text": "A 4-tupla `(IP de origem, Porta efêmera de origem, IP de destino, Porta de destino)`."
+                },
+                {
+                  "id": "d",
+                  "text": "O cabeçalho `User-Agent` enviado no primeiro pacote IP."
+                }
+              ],
+              "correct_option_id": "c",
+              "explanation": "O kernel demultiplexa milhares de conexões concorrentes na porta 443 usando a 4-tupla `(src_ip, src_port, dst_ip, dst_port)`, permitindo um socket de escuta e múltiplos sockets conectados."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "pretesting_effect",
+          "unlocks_theory": true
+        }
+      },
+      {
+        "unit_type": "worked_example",
+        "order_index": 2,
+        "content_json": {
+          "title": "Worked Example: Inspecionando um Socket TCP com Timeouts Explícitos",
+          "concise_theory": "Toda chamada HTTP, query SQL ou comando Redis no backend viaja sobre **sockets**. Na camada de rede (IP), dados são fatiados em pacotes roteados salto a salto sem garantia de entrega. Na camada de transporte, o **TCP** estabelece estado via *3-way handshake* (`SYN` → `SYN-ACK` → `ACK`), numera bytes para ordenação e retransmite perdas. Em produção, um socket sem `timeout` explícito pode bloquear workers indefinidamente se o par remoto cair silenciosamente (half-open connection).",
+          "problem_statement": "Implementar um verificador TCP de conectividade (`probe_tcp_service`) para testar se o PostgreSQL (`5432`) está aceitando conexões, medindo o tempo do handshake e garantindo fechamento determinístico do descritor de arquivo.",
+          "language": "python",
+          "code": "import socket\nimport time\n\ndef probe_tcp_service(host: str, port: int, timeout_sec: float = 2.0) -> dict:\n    started = time.perf_counter()\n    # create_connection resolve DNS (IPv4/IPv6) e executa o 3-way handshake TCP\n    try:\n        with socket.create_connection((host, port), timeout=timeout_sec) as sock:\n            rtt_ms = round((time.perf_counter() - started) * 1000, 2)\n            local_ip, local_port = sock.getsockname()[:2]\n            remote_ip, remote_port = sock.getpeername()[:2]\n            return {\n                \"reachable\": True,\n                \"rtt_ms\": rtt_ms,\n                \"four_tuple\": f\"{local_ip}:{local_port} -> {remote_ip}:{remote_port}\",\n            }\n    except (TimeoutError, OSError) as exc:\n        return {\"reachable\": False, \"error\": exc.__class__.__name__}",
+          "line_annotations": [
+            {
+              "lines": "4-5",
+              "note": "Define `timeout_sec` explícito e inicia cronômetro monotônico (`perf_counter`) imune a ajustes de relógio do sistema."
+            },
+            {
+              "lines": "8",
+              "note": "`socket.create_connection` abstrai IPv4/IPv6, executa `SYN -> SYN-ACK -> ACK` e fecha o descritor automaticamente ao sair do bloco `with`."
+            },
+            {
+              "lines": "10-15",
+              "note": "Extrai a 4-tupla real negociada pelo kernel (`porta efêmera local -> IP:porta remota`), evidenciando como o SO separa conexões."
+            },
+            {
+              "lines": "16-17",
+              "note": "Captura `TimeoutError` (pacotes descartados por firewall) e `OSError`/`ConnectionRefusedError` (pacote `RST` imediato quando nenhum processo ouve na porta)."
+            }
+          ],
+          "key_invariants": [
+            "Bind em `127.0.0.1` isola o serviço na máquina/container local; `0.0.0.0` escuta em todas as interfaces IPv4.",
+            "`ConnectionRefusedError` chega rápido (o host respondeu `RST`); `TimeoutError` demora porque pacotes foram descartados sem resposta.",
+            "Sempre configure timeouts de conexão e leitura em clientes de rede no backend."
+          ],
+          "concept_glossary": [
+            {
+              "term": "with ... as sock:",
+              "title": "Gerenciador de contexto",
+              "match": "with ",
+              "explanation": "Garante que a conexão de rede (`sock`) seja fechada automaticamente ao sair do bloco, mesmo se ocorrer um erro no meio.",
+              "analogy": "Uma porta com mola automática que nunca fica aberta esquecida."
+            },
+            {
+              "term": "try / except",
+              "title": "Tratamento de falhas",
+              "match": "except ",
+              "explanation": "Tenta executar o código em `try`; se acontecer um erro de rede previsto (`TimeoutError`, `OSError`), cai em `except` em vez de derrubar o servidor.",
+              "analogy": "Um plano B pronto caso a ligação telefônica caia."
+            },
+            {
+              "term": "0.0.0.0 vs 127.0.0.1",
+              "title": "Interface de escuta",
+              "match": "host: str",
+              "explanation": "`127.0.0.1` (loopback) aceita apenas conexões da própria máquina/container; `0.0.0.0` escuta em todas as interfaces de rede disponíveis.",
+              "analogy": "Interfone interno do apartamento vs. campainha da portaria."
+            },
+            {
+              "term": "settimeout / sendall",
+              "title": "Limite de espera e envio completo",
+              "match": "timeout=",
+              "explanation": "`settimeout(s)` impede que o socket trave para sempre esperando dados; `sendall(bytes)` garante que todo o conteúdo seja transmitido.",
+              "analogy": "Definir tempo máximo na linha telefônica e confirmar que o recado inteiro foi dito."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "worked"
+        }
+      },
+      {
+        "unit_type": "faded_example",
+        "order_index": 3,
+        "content_json": {
+          "title": "Faded Example: Servidor TCP Minimalista Pronto para Container",
+          "instructions": "Complete as 3 lacunas críticas para que o servidor TCP aceite conexões externas dentro de um container Docker, reutilize a porta em restarts rápidos e não trave indefinidamente em clientes lentos.",
+          "language": "python",
+          "starter_code": "import socket\n\ndef run_echo_probe_server(port: int = 9000) -> None:\n    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:\n        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n        # Lacuna 1: bind em todas as interfaces IPv4 do container\n        server.bind((___BLANK_1___, port))\n        server.listen(128)\n        conn, client_addr = server.accept()\n        with conn:\n            # Lacuna 2: limite máximo de 3.0 segundos esperando dados do cliente\n            conn.___BLANK_2___(3.0)\n            payload = conn.recv(1024)\n            # Lacuna 3: envia todos os bytes de resposta garantindo entrega completa ao buffer TCP\n            conn.___BLANK_3___(b\"ACK:\" + payload)",
+          "solution_code": "import socket\n\ndef run_echo_probe_server(port: int = 9000) -> None:\n    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:\n        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n        server.bind((\"0.0.0.0\", port))\n        server.listen(128)\n        conn, client_addr = server.accept()\n        with conn:\n            conn.settimeout(3.0)\n            payload = conn.recv(1024)\n            conn.sendall(b\"ACK:\" + payload)",
+          "blanks": [
+            {
+              "id": "blank_1",
+              "placeholder": "___BLANK_1___",
+              "expected_answers": [
+                "\"0.0.0.0\"",
+                "'0.0.0.0'",
+                "0.0.0.0"
+              ],
+              "hint": "Endereço curinga IPv4 que aceita pacotes de qualquer interface do container (não apenas loopback)."
+            },
+            {
+              "id": "blank_2",
+              "placeholder": "___BLANK_2___",
+              "expected_answers": [
+                "settimeout"
+              ],
+              "hint": "Método do objeto `socket` em Python que configura o timeout de operações bloqueantes."
+            },
+            {
+              "id": "blank_3",
+              "placeholder": "___BLANK_3___",
+              "expected_answers": [
+                "sendall"
+              ],
+              "hint": "Diferente de `send()` (que pode enviar apenas parte do buffer), este método itera até transmitir todo o payload."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "faded",
+          "passing_score": 0.66
+        }
+      },
+      {
+        "unit_type": "blind_summary",
+        "order_index": 4,
+        "content_json": {
+          "title": "Resumo Cego: Handshake TCP, Interfaces e Diagnóstico de Falhas",
+          "elaborative_prompt": "Sem consultar a teoria, explique com suas próprias palavras: **por que** uma conexão para uma porta fechada costuma falhar em poucos milissegundos (`Connection Refused`), enquanto uma conexão bloqueada por firewall demora segundos (`Timeout`), e como o `bind` em `127.0.0.1` vs `0.0.0.0` afeta serviços em containers?",
+          "reference_summary": "Quando nenhum processo escuta na porta de destino mas o host está acessível, o kernel responde imediatamente ao pacote `SYN` inicial com um segmento `RST` (Reset), gerando `Connection Refused` em ~1 RTT. Já um firewall silencioso descarta (`DROP`) o `SYN` sem responder, forçando o cliente TCP a aguardar e retransmitir até estourar o timeout. Em containers, `127.0.0.1` escuta apenas na interface loopback interna do container, enquanto `0.0.0.0` escuta em todas as interfaces, incluindo a bridge virtual por onde chegam requisições externas.",
+          "min_words": 25
+        },
+        "rubric_json": {
+          "principle_tag": "self_explanation",
+          "minimum_passing_score": 0.7,
+          "required_concepts": [
+            {
+              "concept_id": "tcp_handshake_rst",
+              "label": "Handshake SYN e resposta imediata RST em porta fechada",
+              "keywords": [
+                "syn",
+                "rst",
+                "reset",
+                "refused",
+                "imediato",
+                "handshake"
+              ],
+              "weight": 0.35,
+              "description": "Explicar que porta fechada devolve sinal explícito (RST) ao SYN inicial."
+            },
+            {
+              "concept_id": "firewall_drop_timeout",
+              "label": "Descarte silencioso (DROP) gerando retransmissão e Timeout",
+              "keywords": [
+                "drop",
+                "descarta",
+                "silencioso",
+                "timeout",
+                "firewall",
+                "retransm"
+              ],
+              "weight": 0.35,
+              "description": "Explicar que ausência de resposta obriga espera até esgotar o tempo limite."
+            },
+            {
+              "concept_id": "loopback_vs_wildcard_bind",
+              "label": "Diferença entre loopback (127.0.0.1) e todas as interfaces (0.0.0.0)",
+              "keywords": [
+                "127.0.0.1",
+                "0.0.0.0",
+                "loopback",
+                "interface",
+                "container",
+                "bridge"
+              ],
+              "weight": 0.3,
+              "description": "Distinguir isolamento local de escuta aberta na interface do container."
+            }
+          ],
+          "common_misconceptions": [
+            "Achar que `0.0.0.0` é um IP roteável na internet em vez de um meta-endereço de bind local.",
+            "Confundir erro de resolução DNS com timeout de transporte TCP."
+          ]
+        }
+      },
+      {
+        "unit_type": "debug_challenge",
+        "order_index": 5,
+        "content_json": {
+          "title": "Desafio de Debug: Exaustão de Workers por Socket Sem Timeout",
+          "incident_context": "Em horário de pico, uma API de pagamentos começa a parar de responder até mesmo no endpoint `/health`, embora uso de CPU esteja em 2%. O serviço parceiro antifraude sofreu perda severa de pacotes na rede.",
+          "symptom_logs": "WARNING uvicorn.error: Maximum concurrency reached; 200/200 tasks awaiting antifraud_socket.recv()",
+          "language": "python",
+          "buggy_code": "import socket\n\ndef check_antifraud_score(order_payload: bytes) -> bytes:\n    # Bug em produção durante degradação de rede no parceiro\n    with socket.create_connection((\"antifraud.internal\", 7443)) as sock:\n        sock.sendall(order_payload)\n        return sock.recv(4096)",
+          "options": [
+            {
+              "id": "a",
+              "diagnosis": "O tamanho do buffer `4096` corrompe pacotes TCP maiores que 1500 bytes (MTU)."
+            },
+            {
+              "id": "b",
+              "diagnosis": "`create_connection` e `sock.recv` estão sem `timeout` explícito (bloqueio infinito em I/O síncrono), prendendo todas as threads/workers quando pacotes somem após o handshake."
+            },
+            {
+              "id": "c",
+              "diagnosis": "O uso do bloco `with` impede o envio do pacote `FIN` ao encerrar a função."
+            },
+            {
+              "id": "d",
+              "diagnosis": "A porta `7443` não suporta payloads binários em Python."
+            }
+          ],
+          "correct_option_id": "b",
+          "fix_explanation": "Por padrão, sockets Python têm `timeout=None` (bloqueio indefinido). Além de bloquear o event loop se chamado diretamente em código assíncrono, qualquer queda silenciosa do parceiro após o handshake mantém `recv()` pendurado por minutos/horas até exaurir o pool de workers.",
+          "fixed_code": "import socket\n\ndef check_antifraud_score(order_payload: bytes, timeout_sec: float = 1.5) -> bytes:\n    with socket.create_connection((\"antifraud.internal\", 7443), timeout=timeout_sec) as sock:\n        sock.settimeout(timeout_sec)\n        sock.sendall(order_payload)\n        return sock.recv(4096)",
+          "concept_glossary": [
+            {
+              "term": ": bytes / -> bytes",
+              "title": "Dados binários na rede",
+              "match": "-> bytes",
+              "explanation": "Sockets TCP enviam e recebem \bytes (sequência binária crua), não str diretamente.",
+              "analogy": "Um pacote lacrado de bits prontos para viajar pelo cabo de rede."
+            },
+            {
+              "term": "sock.recv(4096)",
+              "title": "Leitura bloqueante de socket",
+              "match": ".recv(",
+              "explanation": "Lê até 4096 bytes da resposta do servidor remoto. Sem settimeout, pode ficar travado indefinidamente se o parceiro parar de responder.",
+              "analogy": "Ficar na linha telefônica esperando o outro lado falar sem nunca desligar."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "retrieval_practice",
+          "passing_score": 1.0
+        }
+      }
+    ],
+    "http-https": [
+      {
+        "unit_type": "pretest",
+        "order_index": 1,
+        "content_json": {
+          "title": "Pré-teste Diagnóstico: Semântica HTTP, Idempotência e TLS",
+          "instructions": "Tente responder antes de revisar a teoria sobre métodos, códigos de status e segurança de transporte.",
+          "questions": [
+            {
+              "id": "http_q1",
+              "prompt": "Um gateway de API repete automaticamente requisições que sofrem timeout de rede. Qual método HTTP abaixo **NÃO** é idempotente pela especificação RFC 9110 e pode duplicar cobranças se repetido sem chave de idempotência?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "GET"
+                },
+                {
+                  "id": "b",
+                  "text": "PUT"
+                },
+                {
+                  "id": "c",
+                  "text": "DELETE"
+                },
+                {
+                  "id": "d",
+                  "text": "POST"
+                }
+              ],
+              "correct_option_id": "d",
+              "explanation": "`GET`, `PUT` e `DELETE` são definidos como idempotentes (múltiplas execuções idênticas produzem o mesmo estado final do recurso). `POST` não tem garantia nativa de idempotência e exige cabeçalhos como `Idempotency-Key` em operações críticas."
+            },
+            {
+              "id": "http_q2",
+              "prompt": "Em uma conexão `HTTPS` (`TLS 1.3`), um atacante interceptando o Wi-Fi público consegue ler a URL completa (`/api/v1/pacientes?cpf=123...`) e o cabeçalho `Authorization`?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Sim, o TLS criptografa apenas o corpo (`body`) JSON, deixando path, query string e headers em texto puro."
+                },
+                {
+                  "id": "b",
+                  "text": "Não: o handshake TLS ocorre antes do envio da requisição HTTP; método, path, query string, headers e body trafegam criptografados (expondo apenas IP/porta e SNI do domínio)."
+                },
+                {
+                  "id": "c",
+                  "text": "Sim, queries em `GET` nunca passam pelo túnel TLS."
+                },
+                {
+                  "id": "d",
+                  "text": "Depende exclusivamente de usar `POST` em vez de `GET`."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "O HTTP roda *dentro* do túnel TLS estabelecido após o handshake: linha de requisição, query params, headers e body são criptografados na rede (ainda assim, dados sensíveis não devem ir na URL porque vazam em logs de proxy/servidor e histórico do navegador!)."
+            },
+            {
+              "id": "http_q3",
+              "prompt": "Qual par de códigos HTTP diferencia semanticamente 'usuário não enviou credenciais válidas' de 'usuário está autenticado, mas não tem permissão para acessar este recurso'?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "400 Bad Request vs. 404 Not Found"
+                },
+                {
+                  "id": "b",
+                  "text": "401 Unauthorized vs. 403 Forbidden"
+                },
+                {
+                  "id": "c",
+                  "text": "403 Forbidden vs. 422 Unprocessable Content"
+                },
+                {
+                  "id": "d",
+                  "text": "500 Internal Server Error vs. 502 Bad Gateway"
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "`401 Unauthorized` indica falha ou ausência de autenticação (quem é você?); `403 Forbidden` indica falha de autorização para uma identidade já conhecida (sei quem você é, mas você não pode fazer isso)."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "pretesting_effect",
+          "unlocks_theory": true
+        }
+      },
+      {
+        "unit_type": "worked_example",
+        "order_index": 2,
+        "content_json": {
+          "title": "Worked Example: Endpoint Idempotente e Semântica Correta de Status HTTP",
+          "concise_theory": "O **HTTP** é um protocolo de aplicação *stateless* baseado em mensagens Request/Response. A engenharia de APIs confiáveis depende de três pilares: (1) **Semântica e Idempotência** (`GET`/`HEAD` são seguros; `PUT`/`DELETE` são idempotentes; `POST` exige `Idempotency-Key` para evitar efeitos colaterais duplicados em retries); (2) **Códigos de Status precisos** (`201` criação, `401` vs `403`, `409` conflito de estado, `422` validação, `429` rate limit, `502`/`503`/`504` falhas upstream); e (3) **HTTPS/TLS** cifrando toda a mensagem HTTP sobre o canal de transporte e reutilizando conexões (`keep-alive` e multiplexação HTTP/2).",
+          "problem_statement": "Construir em FastAPI um endpoint de criação de pagamento `POST /payments` que respeita `Idempotency-Key`, retorna `201 Created` + header `Location` na primeira execução e devolve o mesmo resultado sem duplicar cobrança em retries de rede.",
+          "language": "python",
+          "code": "from fastapi import APIRouter, Header, HTTPException, Response, status\n\nrouter = APIRouter()\nPROCESSED_KEYS: dict[str, dict] = {}\n\n@router.post(\"/payments\", status_code=status.HTTP_201_CREATED)\nasync def create_payment(\n    payload: dict,\n    response: Response,\n    idempotency_key: str = Header(min_length=8, alias=\"Idempotency-Key\"),\n) -> dict:\n    existing = PROCESSED_KEYS.get(idempotency_key)\n    if existing is not None:\n        if existing[\"amount_cents\"] != payload.get(\"amount_cents\"):\n            raise HTTPException(\n                status_code=status.HTTP_409_CONFLICT,\n                detail=\"Idempotency-Key reused with different payload.\",\n            )\n        response.status_code = status.HTTP_200_OK\n        return existing[\"record\"]\n\n    payment = {\"id\": f\"pay_{idempotency_key[:8]}\", \"amount_cents\": payload[\"amount_cents\"]}\n    PROCESSED_KEYS[idempotency_key] = {\"amount_cents\": payload[\"amount_cents\"], \"record\": payment}\n    response.headers[\"Location\"] = f\"/payments/{payment['id']}\"\n    return payment",
+          "line_annotations": [
+            {
+              "lines": "6-10",
+              "note": "Declara `201 Created` por padrão e exige o cabeçalho `Idempotency-Key` explicitamente no contrato HTTP."
+            },
+            {
+              "lines": "12-18",
+              "note": "Se a mesma chave for reutilizada com payload divergente, retorna `409 Conflict` para impedir corrupção silenciosa."
+            },
+            {
+              "lines": "19-20",
+              "note": "Em retry legítimo com a mesma chave e payload, devolve `200 OK` com o registro original sem cobrar duas vezes."
+            },
+            {
+              "lines": "24",
+              "note": "Preenche o cabeçalho padrão `Location` apontando para a URI canônica do recurso recém-criado."
+            }
+          ],
+          "key_invariants": [
+            "Reutilize `httpx.AsyncClient` em escopo de aplicação (lifespan) para aproveitar connection pooling e evitar novo handshake TLS a cada chamada externa.",
+            "Mesmo com HTTPS cifrando a URL no fio, nunca trafegue tokens ou CPFs em query strings — eles ficam gravados em access logs de proxies e servidores."
+          ],
+          "concept_glossary": [
+            {
+              "term": "async def / await",
+              "title": "Função assíncrona",
+              "match": "async def",
+              "explanation": "Permite que o servidor atenda outros clientes enquanto espera respostas de rede ou banco, sem ficar travado ocioso.",
+              "analogy": "Um garçom que anota o pedido da mesa 2 enquanto o prato da mesa 1 está no forno."
+            },
+            {
+              "term": "Header(...)",
+              "title": "Cabeçalho HTTP",
+              "match": "Header(",
+              "explanation": "Lê metadados enviados fora do corpo JSON da requisição (como `Authorization` ou `Idempotency-Key`).",
+              "analogy": "Os dados escritos na parte de fora do envelope (remetente, selo, protocolo)."
+            },
+            {
+              "term": "raise HTTPException",
+              "title": "Interromper com erro HTTP",
+              "match": "HTTPException",
+              "explanation": "Para a execução imediatamente e devolve um código de erro semântico (como `409 Conflict` ou `429 Too Many Requests`).",
+              "analogy": "Carimbar o pedido com o motivo exato da recusa."
+            },
+            {
+              "term": "raise_for_status()",
+              "title": "Validar resposta externa",
+              "match": "status_code",
+              "explanation": "No cliente `httpx`, lança erro automaticamente se a API parceira respondeu um código `4xx` ou `5xx` em vez de sucesso `2xx`.",
+              "analogy": "Conferir se o pacote chegou sem avaria antes de assinar o recebimento."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "worked"
+        }
+      },
+      {
+        "unit_type": "faded_example",
+        "order_index": 3,
+        "content_json": {
+          "title": "Faded Example: Cliente HTTP Assíncrono Reutilizando Pool TLS",
+          "instructions": "Preencha as 3 lacunas para implementar um cliente HTTP resiliente que envia cabeçalho Bearer, diferencia `429 Too Many Requests` usando `Retry-After` e propaga erros `4xx`/`5xx`.",
+          "language": "python",
+          "starter_code": "import httpx\n\nasync def fetch_partner_profile(client: httpx.AsyncClient, token: str, user_id: str) -> dict:\n    response = await client.get(\n        f\"https://api.partner.internal/v1/users/{user_id}\",\n        headers={\"___BLANK_1___\": f\"Bearer {token}\"},\n        timeout=3.0,\n    )\n    if response.status_code == ___BLANK_2___:\n        retry_after = int(response.headers.get(\"Retry-After\", \"5\"))\n        raise RuntimeError(f\"Rate limited; retry in {retry_after}s\")\n    response.___BLANK_3___()\n    return response.json()",
+          "solution_code": "import httpx\n\nasync def fetch_partner_profile(client: httpx.AsyncClient, token: str, user_id: str) -> dict:\n    response = await client.get(\n        f\"https://api.partner.internal/v1/users/{user_id}\",\n        headers={\"Authorization\": f\"Bearer {token}\"},\n        timeout=3.0,\n    )\n    if response.status_code == 429:\n        retry_after = int(response.headers.get(\"Retry-After\", \"5\"))\n        raise RuntimeError(f\"Rate limited; retry in {retry_after}s\")\n    response.raise_for_status()\n    return response.json()",
+          "blanks": [
+            {
+              "id": "blank_1",
+              "placeholder": "___BLANK_1___",
+              "expected_answers": [
+                "Authorization"
+              ],
+              "hint": "Cabeçalho HTTP padrão para envio de credenciais Bearer."
+            },
+            {
+              "id": "blank_2",
+              "placeholder": "___BLANK_2___",
+              "expected_answers": [
+                "429"
+              ],
+              "hint": "Código HTTP oficial para Too Many Requests (throttling / rate limiting)."
+            },
+            {
+              "id": "blank_3",
+              "placeholder": "___BLANK_3___",
+              "expected_answers": [
+                "raise_for_status"
+              ],
+              "hint": "Método do `httpx.Response` que lança `HTTPStatusError` para códigos 4xx e 5xx."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "faded",
+          "passing_score": 0.66
+        }
+      },
+      {
+        "unit_type": "blind_summary",
+        "order_index": 4,
+        "content_json": {
+          "title": "Resumo Cego: Idempotência em Retries e Proteção HTTPS",
+          "elaborative_prompt": "Explique com suas próprias palavras: **por que** retries automáticos em requisições `POST` são perigosos em sistemas distribuídos e como os mecanismos de idempotência + códigos HTTP resolvem isso? Inclua também por que ainda evitamos segredos na URL mesmo usando `HTTPS`.",
+          "reference_summary": "Em redes reais, uma resposta pode se perder após o servidor já ter processado o `POST`. Como `POST` não é idempotente por natureza, repetir a chamada cria registros ou cobranças duplicadas. Usar uma `Idempotency-Key` permite ao servidor reconhecer a repetição e devolver o resultado anterior (`200 OK`) ou `409 Conflict` se o payload mudou. Já no `HTTPS`, embora o TLS criptografe toda a requisição no transporte (incluindo path e query string), segredos na URL vazam em logs de servidores/proxies, ferramentas de APM, cabeçalho `Referer` e histórico do browser.",
+          "min_words": 25
+        },
+        "rubric_json": {
+          "principle_tag": "self_explanation",
+          "minimum_passing_score": 0.7,
+          "required_concepts": [
+            {
+              "concept_id": "post_non_idempotent_retry",
+              "label": "Risco de duplicação em retry de POST quando a resposta se perde",
+              "keywords": [
+                "idempot",
+                "post",
+                "duplic",
+                "retry",
+                "repet"
+              ],
+              "weight": 0.4,
+              "description": "Explicar que o servidor pode ter executado a ação antes da falha de retorno."
+            },
+            {
+              "concept_id": "idempotency_key_status",
+              "label": "Chave de idempotência e distinção por códigos HTTP (200/201/409)",
+              "keywords": [
+                "chave",
+                "key",
+                "409",
+                "201",
+                "200",
+                "status",
+                "conflito"
+              ],
+              "weight": 0.3,
+              "description": "Descrever deduplicação no servidor via chave única e status semânticos."
+            },
+            {
+              "concept_id": "https_url_logging_leak",
+              "label": "TLS cifra na rede, mas URLs vazam em logs/histórico",
+              "keywords": [
+                "tls",
+                "criptograf",
+                "log",
+                "histórico",
+                "proxy",
+                "url",
+                "query"
+              ],
+              "weight": 0.3,
+              "description": "Diferenciar criptografia em trânsito de exposição em logs e armazenamento."
+            }
+          ],
+          "common_misconceptions": [
+            "Acreditar que o HTTPS deixa a query string em texto puro nos pacotes TCP.",
+            "Usar status `200 OK` com `{\"error\": true}` quebrando clientes HTTP, caches e observabilidade."
+          ]
+        }
+      },
+      {
+        "unit_type": "debug_challenge",
+        "order_index": 5,
+        "content_json": {
+          "title": "Desafio de Debug: Latência P99 Explosiva por Handshake TLS Repetido",
+          "incident_context": "Um endpoint agregador consulta 8 vezes por requisição um microsserviço interno via HTTPS. A latência P99 subiu para 1.8s e as portas efêmeras do container estão se esgotando (`TIME_WAIT`), embora o microsserviço responda em 5ms.",
+          "symptom_logs": " httpx._trace: connect_tcp -> start_tls (8x per incoming request); netstat: 24,000 sockets in TIME_WAIT",
+          "language": "python",
+          "buggy_code": "import httpx\nfrom fastapi import APIRouter\n\nrouter = APIRouter()\n\nasync def get_item_price(item_id: str) -> dict:\n    # Chamado em loop/gather para cada item do carrinho\n    async with httpx.AsyncClient() as client:\n        resp = await client.get(f\"https://pricing.internal/items/{item_id}\", timeout=2.0)\n        resp.raise_for_status()\n        return resp.json()",
+          "options": [
+            {
+              "id": "a",
+              "diagnosis": "O protocolo HTTPS não permite reutilizar conexões TCP entre duas chamadas `GET`."
+            },
+            {
+              "id": "b",
+              "diagnosis": "Instanciar e fechar `httpx.AsyncClient()` dentro da função destrói o pool de conexões a cada chamada, forçando um novo handshake TCP + TLS completo por item."
+            },
+            {
+              "id": "c",
+              "diagnosis": "O `timeout=2.0` obriga o `httpx` a esperar 2 segundos antes de encerrar cada socket."
+            },
+            {
+              "id": "d",
+              "diagnosis": "`resp.json()` é síncrono e bloqueia a placa de rede por 200ms."
+            }
+          ],
+          "correct_option_id": "b",
+          "fix_explanation": "Criar um novo `AsyncClient` a cada chamada descarta `keep-alive` e sessões HTTP/2, pagando o custo de DNS + 3-way handshake TCP + negociação criptográfica TLS repetidamente e deixando milhares de sockets fechados em `TIME_WAIT`. Um cliente compartilhado no `lifespan` do FastAPI reutiliza conexões quentes.",
+          "fixed_code": "import httpx\nfrom fastapi import Request\n\n# No lifespan do FastAPI: app.state.http_client = httpx.AsyncClient(timeout=2.0)\nasync def get_item_price(request: Request, item_id: str) -> dict:\n    client: httpx.AsyncClient = request.app.state.http_client\n    resp = await client.get(f\"https://pricing.internal/items/{item_id}\")\n    resp.raise_for_status()\n    return resp.json()",
+          "concept_glossary": [
+            {
+              "term": "async with",
+              "title": "Contexto assíncrono",
+              "match": "async with",
+              "explanation": "Abre e fecha automaticamente um recurso assíncrono (como um pool de conexões HTTP). Criá-lo dentro de cada requisição desperdiça handshakes TCP/TLS.",
+              "analogy": "Abrir e fechar uma agência bancária inteira só para pagar um único boleto."
+            },
+            {
+              "term": "app.state",
+              "title": "Estado compartilhado da API",
+              "match": "app.state",
+              "explanation": "Espaço do FastAPI para guardar recursos reutilizáveis (como um único httpx.AsyncClient) durante todo o ciclo de vida do servidor.",
+              "analogy": "Uma central telefônica mantida ligada o dia todo para todos os atendentes."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "retrieval_practice",
+          "passing_score": 1.0
+        }
+      }
+    ],
+    "dns-and-hosting": [
+      {
+        "unit_type": "pretest",
+        "order_index": 1,
+        "content_json": {
+          "title": "Pré-teste Diagnóstico: Registros DNS, TTL e Arquitetura de Hospedagem",
+          "instructions": "Responda estas 3 questões antes de liberar o conteúdo para mapear sua intuição sobre DNS e deploy.",
+          "questions": [
+            {
+              "id": "dns_q1",
+              "prompt": "Você precisa apontar o domínio raiz (`apex`, ex.: `meusaas.com`) para o endereço IPv4 fixo de um Load Balancer (`203.0.113.10`), e o subdomínio `api.meusaas.com` para o hostname dinâmico `lb-prod.cloudprovider.net`. Quais registros DNS padrão devem ser usados respectivamente?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "`CNAME` no domínio raiz e `TXT` no subdomínio `api`."
+                },
+                {
+                  "id": "b",
+                  "text": "`A` no domínio raiz (`meusaas.com`) e `CNAME` no subdomínio (`api.meusaas.com`)."
+                },
+                {
+                  "id": "c",
+                  "text": "`MX` no domínio raiz e `AAAA` para o hostname `lb-prod.cloudprovider.net`."
+                },
+                {
+                  "id": "d",
+                  "text": "`NS` em ambos os casos apontando diretamente para o IP."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "O registro `A` mapeia um nome diretamente para um IPv4 (`AAAA` para IPv6). Já o `CNAME` cria um apelido para outro nome canônico — e pela RFC 1034 não pode coexistir com registros `SOA`/`NS` obrigatórios no domínio raiz (`apex`)."
+            },
+            {
+              "id": "dns_q2",
+              "prompt": "Antes de migrar o IP de produção de uma API crítica com impacto mínimo, por que engenheiros reduzem o `TTL` do registro DNS de `86400` (24h) para `60` (1 min) pelo menos um dia antes da janela de migração?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Porque servidores autoritativos rejeitam alterações em registros com TTL maior que 300 segundos."
+                },
+                {
+                  "id": "b",
+                  "text": "Para que resolvedores recursivos (ISPs, `1.1.1.1`, `8.8.8.8`) expirem o cache antigo de 24h antes da troca e passem a reconsultar em até 60s durante o cutover."
+                },
+                {
+                  "id": "c",
+                  "text": "Porque o TTL controla o timeout das conexões TCP abertas no Nginx."
+                },
+                {
+                  "id": "d",
+                  "text": "Para habilitar criptografia automática Let's Encrypt."
+                }
+              ],
+              "correct_option_id": "b",
+              "explanation": "Se você trocar o IP e baixar o TTL apenas na hora da migração, quem consultou o DNS 10 minutos antes continuará com o IP antigo em cache pelas próximas ~24 horas! Reduzir o TTL com antecedência garante cutover e rollback rápidos."
+            },
+            {
+              "id": "dns_q3",
+              "prompt": "Quando uma requisição chega em `https://api.exemplo.com:443`, como o DNS descobre que no servidor de hospedagem o Uvicorn roda internamente na porta `8000`?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Registros DNS `A` e `CNAME` não carregam número de porta; o cliente conecta na porta `443` do Reverse Proxy/Load Balancer, que encaminha internamente para `127.0.0.1:8000`."
+                },
+                {
+                  "id": "b",
+                  "text": "O registro `A` contém o formato `203.0.113.10:8000` nativamente."
+                },
+                {
+                  "id": "c",
+                  "text": "O navegador faz port-scanning automático da porta 80 até a 9000."
+                },
+                {
+                  "id": "d",
+                  "text": "O registro `TXT` informa ao navegador a porta interna do container."
+                }
+              ],
+              "correct_option_id": "a",
+              "explanation": "Registros `A`, `AAAA` e `CNAME` resolvem apenas endereços IP (sem porta). O navegador usa a porta padrão do esquema (`443` para `https`), batendo em um Reverse Proxy (Nginx/Caddy/ALB) que faz TLS termination e proxy reverso para a porta interna da aplicação."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "pretesting_effect",
+          "unlocks_theory": true
+        }
+      },
+      {
+        "unit_type": "worked_example",
+        "order_index": 2,
+        "content_json": {
+          "title": "Worked Example: Auditoria de Resolução DNS e Cadeia de Hospedagem",
+          "concise_theory": "O **DNS** traduz nomes legíveis em endereços IP através de uma hierarquia com cache distribuído governado por **TTL** (*Time To Live*): Cache do SO/App → Resolvedor Recursivo → Root (`.`) → TLD (`.com`) → Nameserver Autoritativo. Registros essenciais para backend: **`A`** (IPv4), **`AAAA`** (IPv6), **`CNAME`** (alias para outro domínio, vedado no apex), **`TXT`** (validação de domínio, SPF/DKIM). Na hospedagem (VPS, PaaS ou Containers), o DNS entrega apenas o IP público: um **Reverse Proxy / Load Balancer** recebe na porta `443`, termina o TLS, injeta `X-Forwarded-For` / `X-Forwarded-Proto` e repassa para o processo Python interno.",
+          "problem_statement": "Escrever um utilitário de diagnóstico pré-deploy usando `dnspython` que inspeciona registros `A`/`AAAA` e o `TTL` efetivo de um domínio para validar se o cutover de migração é seguro.",
+          "language": "python",
+          "code": "import dns.resolver\n\ndef audit_cutover_readiness(domain: str, max_safe_ttl: int = 300) -> dict:\n    resolver = dns.resolver.Resolver()\n    resolver.lifetime = 3.0\n    answer = resolver.resolve(domain, \"A\")\n    ttl_seconds = answer.rrset.ttl\n    ipv4_targets = sorted(record.address for record in answer)\n    return {\n        \"domain\": domain,\n        \"ipv4_targets\": ipv4_targets,\n        \"ttl_seconds\": ttl_seconds,\n        \"cutover_ready\": ttl_seconds <= max_safe_ttl and len(ipv4_targets) > 0,\n    }",
+          "line_annotations": [
+            {
+              "lines": "4-5",
+              "note": "Instancia o resolvedor com `lifetime = 3.0` segundos para evitar travamento caso um nameserver esteja inacessível."
+            },
+            {
+              "lines": "6-8",
+              "note": "Consulta registros `A` e extrai o `TTL` restante do `RRset` junto aos IPs retornados (útil também para detectar DNS Round-Robin)."
+            },
+            {
+              "lines": "13",
+              "note": "Valida automaticamente se o TTL já está baixo o suficiente (`<= 300s`) antes de autorizar a troca de IP em produção."
+            }
+          ],
+          "key_invariants": [
+            "Registros `A`, `AAAA` e `CNAME` nunca especificam portas HTTP; quem mapeia `:443 -> :8000` é o Reverse Proxy ou Load Balancer.",
+            "Cuidado com cache de DNS dentro de processos longos: conexões keep-alive ou caches internos podem continuar apontando para um IP antigo mesmo após o TTL expirar.",
+            "Ao rodar atrás de Reverse Proxy confiável, valide `X-Forwarded-Proto` e configure apenas IPs de proxies confiáveis para evitar falsificação de IP."
+          ],
+          "concept_glossary": [
+            {
+              "term": "TTL (Time To Live)",
+              "title": "Validade do cache DNS",
+              "match": "ttl",
+              "explanation": "Tempo em segundos que provedores de internet podem guardar em memória o IP de um domínio antes de perguntar novamente.",
+              "analogy": "A data de validade de um endereço anotado na agenda."
+            },
+            {
+              "term": "X-Forwarded-For",
+              "title": "IP real atrás do proxy",
+              "match": "ipv4_targets",
+              "explanation": "Cabeçalho inserido pelo Reverse Proxy informando o IP original do cliente antes de encaminhar a chamada para o container.",
+              "analogy": "A recepcionista avisando quem ligou originalmente antes de transferir o ramal."
+            },
+            {
+              "term": "X-Forwarded-Proto",
+              "title": "Protocolo original (https)",
+              "match": "domain",
+              "explanation": "Informa ao backend se o usuário conectou originalmente via `https` na borda, mesmo quando o proxy fala `http` internamente.",
+              "analogy": "Um carimbo indicando que a carta chegou lacrada até a portaria do prédio."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "worked"
+        }
+      },
+      {
+        "unit_type": "faded_example",
+        "order_index": 3,
+        "content_json": {
+          "title": "Faded Example: Extraindo IP Real e Esquema HTTPS Atrás de Reverse Proxy",
+          "instructions": "Complete as 3 lacunas no middleware/helper de hospedagem para identificar o IP real do cliente e saber se a requisição original chegou via HTTPS no Load Balancer.",
+          "language": "python",
+          "starter_code": "from fastapi import Request\n\ndef extract_edge_metadata(request: Request) -> dict[str, str | bool]:\n    # Lacuna 1: cabeçalho padrão com a cadeia de IPs encaminhados pelo proxy\n    forwarded_for = request.headers.get(\"___BLANK_1___\", \"\")\n    client_ip = (\n        forwarded_for.split(\",\")[0].strip()\n        if forwarded_for\n        else (request.client.host if request.client else \"unknown\")\n    )\n    # Lacuna 2: cabeçalho que informa o protocolo original antes do TLS termination\n    proto = request.headers.get(\"___BLANK_2___\", request.url.scheme)\n    return {\n        \"client_ip\": client_ip,\n        # Lacuna 3: verdadeiro apenas quando o cliente conectou com TLS na borda\n        \"is_secure\": proto.lower() == \"___BLANK_3___\",\n    }",
+          "solution_code": "from fastapi import Request\n\ndef extract_edge_metadata(request: Request) -> dict[str, str | bool]:\n    forwarded_for = request.headers.get(\"X-Forwarded-For\", \"\")\n    client_ip = (\n        forwarded_for.split(\",\")[0].strip()\n        if forwarded_for\n        else (request.client.host if request.client else \"unknown\")\n    )\n    proto = request.headers.get(\"X-Forwarded-Proto\", request.url.scheme)\n    return {\n        \"client_ip\": client_ip,\n        \"is_secure\": proto.lower() == \"https\",\n    }",
+          "blanks": [
+            {
+              "id": "blank_1",
+              "placeholder": "___BLANK_1___",
+              "expected_answers": [
+                "X-Forwarded-For",
+                "x-forwarded-for"
+              ],
+              "hint": "Cabeçalho HTTP padrão que lista o IP original do cliente seguido pelos proxies intermediários."
+            },
+            {
+              "id": "blank_2",
+              "placeholder": "___BLANK_2___",
+              "expected_answers": [
+                "X-Forwarded-Proto",
+                "x-forwarded-proto"
+              ],
+              "hint": "Cabeçalho injetado pelo Nginx/Load Balancer indicando `http` ou `https`."
+            },
+            {
+              "id": "blank_3",
+              "placeholder": "___BLANK_3___",
+              "expected_answers": [
+                "https"
+              ],
+              "hint": "Esquema seguro esperado na borda pública."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "cognitive_load_faded_examples",
+          "stage": "faded",
+          "passing_score": 0.66
+        }
+      },
+      {
+        "unit_type": "blind_summary",
+        "order_index": 4,
+        "content_json": {
+          "title": "Resumo Cego: Caminho Completo do Domínio até o Processo Backend",
+          "elaborative_prompt": "Explique do zero, sem consultar notas: **por que** o DNS sozinho não consegue entregar uma requisição diretamente na porta `8000` do seu servidor FastAPI quando o usuário acessa `https://api.seudominio.com`, qual é o papel de cada registro (`A`/`AAAA` vs `CNAME`) + `TTL`, e o que o Reverse Proxy faz na chegada do pacote?",
+          "reference_summary": "O DNS resolve apenas nomes para endereços IP — via registros `A` (IPv4), `AAAA` (IPv6) ou `CNAME` (apelido para outro hostname, proibido na raiz do domínio) — respeitando o cache definido pelo `TTL`. Como o DNS padrão não transporta portas HTTP, o navegador conecta na porta `443` do IP retornado. Nessa porta escuta um Reverse Proxy ou Load Balancer (como Nginx, Caddy ou ALB), que realiza a terminação TLS, adiciona cabeçalhos como `X-Forwarded-For` e `X-Forwarded-Proto` e encaminha a requisição HTTP internamente para `localhost:8000` ou para o IP privado do container FastAPI.",
+          "min_words": 25
+        },
+        "rubric_json": {
+          "principle_tag": "self_explanation",
+          "minimum_passing_score": 0.7,
+          "required_concepts": [
+            {
+              "concept_id": "dns_records_no_port",
+              "label": "Registros A/AAAA/CNAME resolvem IP sem porta",
+              "keywords": [
+                "ip",
+                "porta",
+                "cname",
+                "aaaa",
+                "registro",
+                "443"
+              ],
+              "weight": 0.35,
+              "description": "Explicar que o DNS devolve endereço IP e o cliente usa a porta 443 do HTTPS."
+            },
+            {
+              "concept_id": "ttl_caching_behavior",
+              "label": "Papel do TTL no cache de resolvedores e migrações",
+              "keywords": [
+                "ttl",
+                "cache",
+                "expir",
+                "recursiv",
+                "propag"
+              ],
+              "weight": 0.3,
+              "description": "Explicar como o TTL governa por quanto tempo a resolução fica em cache."
+            },
+            {
+              "concept_id": "reverse_proxy_tls_forwarding",
+              "label": "Reverse Proxy fazendo terminação TLS e encaminhamento para a porta interna",
+              "keywords": [
+                "proxy",
+                "nginx",
+                "caddy",
+                "load balancer",
+                "tls",
+                "8000",
+                "forwarded"
+              ],
+              "weight": 0.35,
+              "description": "Descrever a ponte entre a porta pública 443 e o processo interno da API."
+            }
+          ],
+          "common_misconceptions": [
+            "Tentar colocar `http://` ou `:8000` no valor de um registro DNS `A` ou `CNAME`.",
+            "Confiar cegamente em `X-Forwarded-For` quando a porta `8000` está exposta diretamente para a internet sem firewall."
+          ]
+        }
+      },
+      {
+        "unit_type": "debug_challenge",
+        "order_index": 5,
+        "content_json": {
+          "title": "Desafio de Debug: Loop Infinito de Redirecionamento HTTPS em Produção",
+          "incident_context": "Após colocar o FastAPI atrás do Cloudflare / Nginx com terminação TLS na borda (borda fala HTTPS na `443` com o usuário e HTTP na `8000` com o container), o site parou de abrir com erro `ERR_TOO_MANY_REDIRECTS` no navegador.",
+          "symptom_logs": "GET /roadmap -> 307 Temporary Redirect Location: https://api.seudominio.com/roadmap (repetido 20x)",
+          "language": "python",
+          "buggy_code": "from fastapi import FastAPI\nfrom fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware\n\napp = FastAPI()\n# Adicionado para forçar HTTPS em produção atrás do Nginx (que encaminha via http://app:8000)\napp.add_middleware(HTTPSRedirectMiddleware)",
+          "options": [
+            {
+              "id": "a",
+              "diagnosis": "O registro DNS `A` está apontando para `127.0.0.1` em vez do IP público."
+            },
+            {
+              "id": "b",
+              "diagnosis": "Como o Nginx termina o TLS e fala HTTP puro com o container sem que o Uvicorn processe `X-Forwarded-Proto` (`--proxy-headers`), o `HTTPSRedirectMiddleware` enxerga `scheme == 'http'` em toda requisição e redireciona para `https://` em loop infinito."
+            },
+            {
+              "id": "c",
+              "diagnosis": "O código `307` não é suportado por navegadores mobile."
+            },
+            {
+              "id": "d",
+              "diagnosis": "Falta um registro `TXT` autorizando o redirecionamento no provedor DNS."
+            }
+          ],
+          "correct_option_id": "b",
+          "fix_explanation": "Quando o TLS termina no Reverse Proxy, a conexão interna proxy → Uvicorn usa `http`. Sem habilitar `--proxy-headers` com `--forwarded-allow-ips` confiáveis (ou melhor ainda: fazer o redirect `80 -> 443` diretamente na camada do Nginx/Caddy), o FastAPI acha que o cliente está sempre em HTTP e devolve redirect eternamente.",
+          "fixed_code": "# 1. Redirecione 80 -> 443 diretamente no Nginx/Caddy na borda.\n# 2. Inicie o Uvicorn reconhecendo cabeçalhos do proxy interno confiável:\n# uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='172.16.0.0/12,127.0.0.1'",
+          "concept_glossary": [
+            {
+              "term": "HTTPSRedirectMiddleware",
+              "title": "Redirecionamento HTTP -> HTTPS",
+              "match": "HTTPSRedirectMiddleware",
+              "explanation": "Força redirecionamento 307 para HTTPS se a requisição chegar via HTTP. Atrás de um Reverse Proxy que termina TLS na borda, causa loop infinito ERR_TOO_MANY_REDIRECTS.",
+              "analogy": "Um porteiro interno que manda você voltar para a rua toda vez que entra pelo corredor interno."
+            }
+          ]
+        },
+        "rubric_json": {
+          "principle_tag": "retrieval_practice",
+          "passing_score": 1.0
+        }
+      }
+    ]
+  }
+}
