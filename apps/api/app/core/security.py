@@ -87,12 +87,36 @@ def decode_access_token(token: str) -> dict[str, Any]:
         ) from exc
 
 
+async def get_or_create_local_user(session: AsyncSession) -> User:
+    """Return the single local learner account for personal single-user mode."""
+    result = await session.execute(
+        select(User).where(User.email == settings.local_user_email)
+    )
+    user = result.scalar_one_or_none()
+    if user is not None:
+        return user
+
+    user = User(
+        email=settings.local_user_email,
+        password_hash=hash_password("local-single-user-mode"),
+        name=settings.local_user_name,
+        experience_level="zero",
+        onboarding_completed=True,
+    )
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return user
+
+
 async def get_optional_current_user(
     token: str | None = Depends(oauth2_scheme),
     session: AsyncSession = Depends(get_db_session),
 ) -> User | None:
-    """Return the authenticated User if a valid Bearer token is supplied, else None."""
+    """Return the Bearer-authenticated User, or the single local user when single_user_mode is active."""
     if not token:
+        if settings.single_user_mode:
+            return await get_or_create_local_user(session)
         return None
     payload = decode_access_token(token)
     try:
@@ -116,9 +140,11 @@ async def get_optional_current_user(
 
 
 async def get_current_user(
-    user: User | None = Depends(get_optional_current_user),
+    token: str | None = Depends(oauth2_scheme),
+    session: AsyncSession = Depends(get_db_session),
 ) -> User:
-    """Enforce authentication and return the active User."""
+    """Enforce authentication, or auto-resolve the single local user when single_user_mode is enabled."""
+    user = await get_optional_current_user(token=token, session=session)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -53,7 +53,7 @@ function authHeaders(token?: string | null): HeadersInit {
     Accept: "application/json",
     "Content-Type": "application/json",
   };
-  if (token) {
+  if (token && token !== "local-single-user") {
     headers.Authorization = `Bearer ${token}`;
   }
   return headers;

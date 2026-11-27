@@ -5,12 +5,10 @@ import { useState } from "react";
 import {
   ArrowRight,
   Compass,
-  LogOut,
+  GitBranch,
   Rocket,
   ShieldCheck,
   Sprout,
-  UserPlus,
-  Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
@@ -43,40 +41,11 @@ const LEVEL_CARDS: {
 ];
 
 export default function ProfilePage() {
-  const {
-    user,
-    login,
-    register,
-    quickStartSession,
-    configureExperienceLevel,
-    logout,
-  } = useAuth();
-  const [mode, setMode] = useState<"login" | "register">("register");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [registerLevel, setRegisterLevel] = useState<ExperienceLevel>("zero");
+  const { user, configureExperienceLevel } = useAuth();
   const [busy, setBusy] = useState(false);
   const [guidanceMsg, setGuidanceMsg] = useState<string | null>(null);
   const [recommendedSlug, setRecommendedSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      if (mode === "register") {
-        await register(name, email, password, registerLevel);
-      } else {
-        await login(email, password);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha na autenticação");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleLevelSwitch = async (level: ExperienceLevel) => {
     setBusy(true);
@@ -101,7 +70,8 @@ export default function ProfilePage() {
           </h1>
           <p className="mt-1 text-sm text-slate-400">
             Configure seu nível atual para adaptar o ponto de partida (incluindo
-            a Fase 0 para quem nunca programou) e o tom pedagógico da IA.
+            a Fase 0 para quem nunca programou), as metas do calendário e o tom
+            pedagógico do Tutor IA.
           </p>
         </div>
 
@@ -155,8 +125,14 @@ export default function ProfilePage() {
             })}
           </div>
 
+          {error && (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
+              {error}
+            </div>
+          )}
+
           {guidanceMsg && (
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-100">
               <span>{guidanceMsg}</span>
               {recommendedSlug && (
                 <Link
@@ -171,173 +147,36 @@ export default function ProfilePage() {
           )}
         </section>
 
-        {user ? (
-          <section className="space-y-5 rounded-2xl border border-emerald-500/30 bg-surface p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-                <ShieldCheck className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                  Sessão Autenticada · Nível: {user.experience_level}
-                </p>
-                <h2 className="text-lg font-bold text-white">{user.name}</h2>
-                <p className="text-xs font-mono text-slate-400">{user.email}</p>
-              </div>
+        <section className="space-y-3 rounded-2xl border border-line bg-surface p-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-950/60 cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-              Encerrar Sessão neste Dispositivo
-            </button>
-          </section>
-        ) : (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-4">
-              <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setMode("register")}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                    mode === "register"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  Criar Conta
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("login")}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                    mode === "login"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  Entrar
-                </button>
-              </div>
-
-              <button
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setError(null);
-                  try {
-                    await quickStartSession("zero");
-                  } catch (err) {
-                    setError(
-                      err instanceof Error ? err.message : "Erro ao criar conta"
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 cursor-pointer"
-              >
-                <Zap className="h-3.5 w-3.5" />
-                Conta Rápida (Modo Zero)
-              </button>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                Modo Pessoal Local · Sem Login
+              </p>
+              <h2 className="text-base font-bold text-white">
+                {user?.name ?? "Estudante Local"}
+              </h2>
+              <p className="text-xs text-slate-400">
+                Progresso, revisões FSRS e calendário salvos direto no PostgreSQL
+                local.
+              </p>
             </div>
+          </div>
 
-            {error && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "register" && (
-                <>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
-                      Nome
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      minLength={2}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Ex.: Ada Lovelace"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
-                      Ponto de partida inicial
-                    </label>
-                    <select
-                      value={registerLevel}
-                      onChange={(e) =>
-                        setRegisterLevel(e.target.value as ExperienceLevel)
-                      }
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                    >
-                      <option value="zero">
-                        Partindo do Zero Absoluto (Desbloqueia Fase 0)
-                      </option>
-                      <option value="beginner">
-                        Iniciante em Programação (Fase 1)
-                      </option>
-                      <option value="intermediate">
-                        Intermediário (Fases 1 a 5)
-                      </option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  E-mail
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@exemplo.dev"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Senha (mínimo 8 caracteres)
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-500 disabled:opacity-60 cursor-pointer"
-              >
-                <UserPlus className="h-4 w-4" />
-                {busy
-                  ? "Processando..."
-                  : mode === "register"
-                    ? "Registrar e Iniciar Estudo"
-                    : "Autenticar"}
-              </button>
-            </form>
-          </section>
-        )}
+          <p className="flex items-center gap-2 border-t border-line pt-3 text-xs text-slate-400">
+            <GitBranch className="h-3.5 w-3.5 text-accent shrink-0" />
+            <span>
+              Fluxo multiusuário com login/JWT preservado na branch{" "}
+              <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-indigo-200">
+                feature/multi-user-auth
+              </code>
+              .
+            </span>
+          </p>
+        </section>
       </div>
     </AppShell>
   );

@@ -59,9 +59,10 @@ async def test_register_duplicate_protection_login_and_me_flow(
     assert oauth_resp.status_code == 200
     assert oauth_resp.json()["token_type"] == "bearer"
 
-    # 6. Protected /me rejects unauthenticated or invalid tokens
-    unauth_me = await api_client.get("/api/v1/auth/me")
-    assert unauth_me.status_code == 401
+    # 6. Protected /me auto-resolves local user in single_user_mode, rejects malformed tokens
+    local_me = await api_client.get("/api/v1/auth/me")
+    assert local_me.status_code == 200
+    assert local_me.json()["email"] == "local@backendlab.dev"
 
     invalid_me = await api_client.get(
         "/api/v1/auth/me",

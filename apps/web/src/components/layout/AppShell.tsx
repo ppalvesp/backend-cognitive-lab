@@ -18,7 +18,6 @@ import {
   UserCheck,
   Wifi,
   WifiOff,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -58,10 +57,9 @@ export function AppShell({
   focusLabel?: string;
 }) {
   const pathname = usePathname();
-  const { user, quickStartSession, openOnboarding } = useAuth();
+  const { user, openOnboarding } = useAuth();
   const { pendingSyncCount, syncOfflineGrades, isSyncing } = usePwaStatus();
   const [isOnline, setIsOnline] = useState(true);
-  const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -94,17 +92,6 @@ export function AppShell({
       }
       return next;
     });
-  };
-
-  const handleQuickStart = async () => {
-    setIsBootstrapping(true);
-    try {
-      await quickStartSession();
-    } catch {
-      // handled gracefully when offline
-    } finally {
-      setIsBootstrapping(false);
-    }
   };
 
   const studySlug =
@@ -327,30 +314,17 @@ export function AppShell({
                 )}
               </span>
 
-              {user ? (
-                <Link
-                  href="/profile"
-                  data-testid="authenticated-user-pill"
-                  title={user.name}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-slate-200 transition-colors hover:border-line-strong"
-                >
-                  <UserCheck className="h-3.5 w-3.5 shrink-0 text-accent" />
-                  <span className="hidden max-w-[140px] truncate sm:inline">
-                    {user.name}
-                  </span>
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleQuickStart}
-                  disabled={isBootstrapping}
-                  data-testid="quick-start-auth-btn"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent-strong px-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-60"
-                >
-                  <Zap className="h-3.5 w-3.5 shrink-0" />
-                  <span>{isBootstrapping ? "..." : "Sessão Rápida"}</span>
-                </button>
-              )}
+              <Link
+                href="/profile"
+                data-testid="authenticated-user-pill"
+                title="Configurações de nível e estudo local"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-slate-200 transition-colors hover:border-line-strong"
+              >
+                <UserCheck className="h-3.5 w-3.5 shrink-0 text-accent" />
+                <span className="hidden max-w-[140px] truncate sm:inline">
+                  {user?.name ?? "Estudante Local"}
+                </span>
+              </Link>
             </div>
           </div>
         </header>

@@ -52,17 +52,17 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>("local-single-user");
   const [isLoading, setIsLoading] = useState(true);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
   const persistSession = useCallback(
     (nextToken: string, nextUser: UserProfile) => {
-      setToken(nextToken);
+      setToken(nextToken || "local-single-user");
       setUser(nextUser);
       try {
         const payload: StoredAuthSession = {
-          token: nextToken,
+          token: nextToken || "local-single-user",
           user: nextUser,
         };
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -74,8 +74,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    setToken(null);
-    setUser(null);
+    // In personal single-user mode, reload the local profile directly
+    setToken("local-single-user");
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -85,41 +85,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        setIsLoading(false);
-        return;
-      }
-      const parsed = JSON.parse(raw) as StoredAuthSession;
-      if (!parsed.token) {
-        setIsLoading(false);
-        return;
-      }
-      setToken(parsed.token);
-      setUser(parsed.user);
-
-      fetchCurrentUser(parsed.token)
-        .then((verifiedUser) => {
-          if (!active) return;
-          persistSession(parsed.token, verifiedUser);
-        })
-        .catch(() => {
-          if (!active) return;
-          if (typeof navigator !== "undefined" && navigator.onLine) {
-            logout();
+    // Automatically load the single local user profile from /api/v1/auth/me (no login required)
+    fetchCurrentUser("")
+      .then((localUser) => {
+        if (!active) return;
+        persistSession("local-single-user", localUser);
+      })
+      .catch(() => {
+        // Offline fallback from cached local profile if available
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw) as StoredAuthSession;
+            if (active && parsed.user) setUser(parsed.user);
           }
-        })
-        .finally(() => {
-          if (active) setIsLoading(false);
-        });
-    } catch {
-      setIsLoading(false);
-    }
+        } catch {
+          // ignore
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
     return () => {
       active = false;
     };
-  }, [logout, persistSession]);
+  }, [persistSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -149,37 +139,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const quickStartSession = useCallback(
-    async (experienceLevel: ExperienceLevel = "beginner"): Promise<string> => {
-      const stamp = Math.random().toString(36).slice(2, 8);
-      const email = `dev_${stamp}@backendlab.dev`;
-      const password = `LabSession!${stamp}2026`;
-      const res = await registerLearner({
-        name:
-          experienceLevel === "zero"
-            ? `Explorador Ponto Zero (${stamp.toUpperCase()})`
-            : `Engenheiro Backend (${stamp.toUpperCase()})`,
-        email,
-        password,
-        experience_level: experienceLevel,
-        onboarding_completed: true,
-      });
-      persistSession(res.access_token, res.user);
-      return res.access_token;
+    async (experienceLevel: ExperienceLevel = "zero"): Promise<string> => {
+      const localUser = await fetchCurrentUser("");
+      if (localUser.experience_level !== experienceLevel) {
+        const updated = await updateOnboardingLevel({
+          token: "",
+          experienceLevel,
+        });
+        persistSession("local-single-user", updated.user);
+      } else {
+        persistSession("local-single-user", localUser);
+      }
+      return "local-single-user";
     },
     [persistSession]
   );
 
   const configureExperienceLevel = useCallback(
     async (level: ExperienceLevel): Promise<UserOnboardingResponse> => {
-      const activeToken = token ?? (await quickStartSession(level));
       const updated = await updateOnboardingLevel({
-        token: activeToken,
+        token: "",
         experienceLevel: level,
       });
-      persistSession(activeToken, updated.user);
+      persistSession("local-single-user", updated.user);
       return updated;
     },
-    [token, quickStartSession, persistSession]
+    [persistSession]
   );
 
   const openOnboarding = useCallback(() => setIsOnboardingOpen(true), []);

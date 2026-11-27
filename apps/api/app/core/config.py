@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 1440
 
+    single_user_mode: bool = True
+    local_user_email: str = "local@backendlab.dev"
+    local_user_name: str = "Estudante Local"
+
     openrouter_api_key: str = ""
     openrouter_model: str = "google/gemini-2.5-flash"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
