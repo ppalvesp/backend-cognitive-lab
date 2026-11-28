@@ -1,14 +1,16 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules, copy_metadata
+from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata
 
 SPEC_DIR = Path(SPECPATH).resolve()
 SEEDS_DIR = SPEC_DIR / "app" / "seeds"
 
+crypto_datas, crypto_binaries, crypto_hiddenimports = collect_all("cryptography")
+
 datas = [
     (str(SEEDS_DIR / "*.json"), "app/seeds"),
-]
-for pkg in ("fastapi", "pydantic", "pydantic_settings", "uvicorn", "sqlalchemy", "aiosqlite", "mcp", "httpx", "email_validator"):
+] + crypto_datas
+for pkg in ("fastapi", "pydantic", "pydantic_settings", "uvicorn", "sqlalchemy", "aiosqlite", "mcp", "httpx", "email_validator", "cryptography"):
     try:
         datas += copy_metadata(pkg)
     except Exception:
@@ -24,13 +26,15 @@ hiddenimports = [
     "python_multipart",
     "email_validator",
     "mcp.server.mcpserver",
-]
+    "cryptography",
+    "cryptography.x509",
+] + crypto_hiddenimports
 hiddenimports += collect_submodules("app")
 
 a = Analysis(
     [str(SPEC_DIR / "desktop_entry.py")],
     pathex=[str(SPEC_DIR)],
-    binaries=[],
+    binaries=crypto_binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

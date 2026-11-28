@@ -60,13 +60,35 @@ jobs:
           cache: "pip"
           cache-dependency-path: "apps/api/requirements.txt"
 
-      - name: Build Python Sidecar Engine (bcl-engine.exe)
+      - name: Build & Smoke-Test Python Sidecar Engine (bcl-engine.exe)
         shell: pwsh
         working-directory: apps/api
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          pyinstaller bcl-engine.spec --noconfirm --clean
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+          .\.venv\Scripts\pyinstaller.exe bcl-engine.spec --noconfirm --clean
+
+          # Smoke-test compiled bcl-engine.exe in CI before publishing any release
+          $smokeDir = Join-Path $env:RUNNER_TEMP "bcl_ci_smoke"
+          $proc = Start-Process -FilePath ".\dist\bcl-engine\bcl-engine.exe" -ArgumentList "--host 127.0.0.1 --port 18991 --data-dir `"$smokeDir`"" -PassThru
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 40; $i++) {
+              Start-Sleep -Milliseconds 300
+              try {
+                $h = Invoke-RestMethod -Uri "http://127.0.0.1:18991/health" -TimeoutSec 2
+                if ($h.status -eq "ok") {
+                  Write-Host "CI Sidecar Smoke Test PASSED: $($h | ConvertTo-Json -Compress)"
+                  $ok = $true
+                  break
+                }
+              } catch {}
+            }
+            if (-not $ok) { throw "bcl-engine.exe failed CI health smoke test!" }
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
