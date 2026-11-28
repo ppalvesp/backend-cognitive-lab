@@ -85,7 +85,13 @@ jobs:
                 }
               } catch {}
             }
-            if (-not $ok) { throw "bcl-engine.exe failed CI health smoke test!" }
+            if (-not $ok) {
+              if (Test-Path "$smokeDir\logs\engine.log") {
+                Write-Host "=== engine.log ==="
+                Get-Content "$smokeDir\logs\engine.log"
+              }
+              throw "bcl-engine.exe failed CI health smoke test!"
+            }
           } finally {
             if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           }
