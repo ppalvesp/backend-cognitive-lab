@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db_session
@@ -11,6 +11,7 @@ from app.schemas.tutor import (
 )
 from app.services.rag_retriever import ensure_official_docs_seeded
 from app.services.rag_tutor import (
+    TutorUnavailableError,
     answer_tutor_question,
     inspect_tutor_runtime_status,
 )
@@ -40,11 +41,17 @@ async def chat_with_concept_tutor(
     current_user: User | None = Depends(get_optional_current_user),
 ) -> TutorChatResponse:
     level = current_user.experience_level if current_user else "zero"
-    return await answer_tutor_question(
-        session,
-        payload=payload,
-        experience_level=level,
-    )
+    try:
+        return await answer_tutor_question(
+            session,
+            payload=payload,
+            experience_level=level,
+        )
+    except TutorUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
 
 @router.post(

@@ -114,7 +114,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Backend Active Learning API"
     app_env: str = "desktop" if is_desktop_mode_enabled() else "development"
-    app_version: str = "0.3.1"
+    app_version: str = "0.3.2"
     api_port: int = 8000
 
     bcl_desktop_mode: bool = is_desktop_mode_enabled()
@@ -146,7 +146,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_chat_model: str = "qwen3:8b"
     ollama_embed_model: str = "bge-m3"
-    ollama_timeout_seconds: float = 45.0
+    ollama_timeout_seconds: float = 120.0
     prefer_local_ollama: bool = True
 
     @field_validator("cors_origins", mode="before")

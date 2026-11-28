@@ -541,7 +541,7 @@ async def _grade_via_ollama_rag(
                     "format": OPENROUTER_RESPONSE_SCHEMA["json_schema"]["schema"],
                     "options": {
                         "temperature": 0.0,
-                        "num_ctx": 8192,
+                        "num_ctx": 4096,
                     },
                 },
             )

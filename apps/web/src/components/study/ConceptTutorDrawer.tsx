@@ -337,12 +337,10 @@ export function ConceptTutorDrawer({
 
             {status && !status.ollama_reachable && (
               <p className="text-[11px] text-slate-400">
-                Para rodar <code className="text-indigo-200">qwen3:8b</code> +{" "}
-                <code className="text-indigo-200">bge-m3</code> 100% na sua RTX
-                4070:{" "}
-                <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-                  .\scripts\setup-local-ollama.ps1
-                </code>
+                Ollama local offline. Instale ou inicie o{" "}
+                <code className="text-indigo-200">qwen3:8b</code> na aba de
+                Desenvolvedor (<code className="text-emerald-300">&gt;_</code>)
+                no canto inferior esquerdo.
               </p>
             )}
           </div>

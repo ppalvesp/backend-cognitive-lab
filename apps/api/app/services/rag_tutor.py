@@ -1,3 +1,6 @@
+import logging
+import re
+import unicodedata
 from typing import Any
 
 import httpx
@@ -19,6 +22,23 @@ from app.schemas.tutor import (
     TutorRuntimeStatusResponse,
 )
 from app.services.rag_retriever import ensure_official_docs_seeded
+
+logger = logging.getLogger("bcl.tutor")
+
+_GREETING_PATTERN = re.compile(
+    r"^(ola|oi|eae|e ai|fala|salve|bom dia|boa tarde|boa noite|hello|hi|hey|tudo bem|td bem|beleza|obrigado|obrigada|valeu)[!.,? ]*$"
+)
+
+
+class TutorUnavailableError(RuntimeError):
+    """Raised in desktop mode when no LLM provider (Ollama/OpenRouter) responds."""
+
+
+def _is_short_greeting(text: str) -> bool:
+    norm = unicodedata.normalize("NFKD", text.strip().lower())
+    ascii_text = "".join(ch for ch in norm if not unicodedata.combining(ch))
+    ascii_text = re.sub(r"\s+", " ", ascii_text).strip()
+    return bool(_GREETING_PATTERN.match(ascii_text))
 
 
 def _build_follow_up_suggestions(
@@ -86,7 +106,10 @@ def _build_system_prompt(
     return (
         "Você é o Tutor Técnico Incisivo do Backend Cognitive Lab.\n"
         "REGRAS ESTRITAS ANTI-ALUCINAÇÃO (RAG + MCP):\n"
-        "1. Baseie TODAS as afirmações técnicas exclusivamente nas [FONTES] da documentação oficial abaixo e no código da etapa.\n"
+        "0. Se o aluno enviar uma saudação ou mensagem conversacional curta (ex.: 'olá', 'oi', 'tudo bem', 'obrigado'), "
+        "responda de forma natural, acolhedora e breve em 1–3 frases, mencionando o módulo atual e perguntando qual dúvida ele tem — "
+        "NÃO despeje documentação técnica sem que ele tenha perguntado.\n"
+        "1. Para dúvidas técnicas, baseie TODAS as afirmações exclusivamente nas [FONTES] da documentação oficial abaixo e no código da etapa.\n"
         "2. Se o aluno perguntar algo fora da documentação recuperada ou que você não possa confirmar pelas fontes, diga isso com transparência.\n"
         "3. Responda sempre em Português do Brasil, em até 140–220 palavras, bem formatado em Markdown (use blocos ```python curtos quando útil).\n"
         f"4. Nível do aluno ({experience_level}): {level_instruction}\n"
@@ -98,7 +121,7 @@ def _build_system_prompt(
         f"{card_summary}\n"
         f"Linhas em foco:\n{matching_lines}\n"
         f"Código visível na tela:\n```python\n{study_ctx.get('code_excerpt', '')}\n```\n\n"
-        f"=== DOCUMENTAÇÃO OFICIAL RECUPERADA (RAG pgvector) ===\n{docs_block}"
+        f"=== DOCUMENTAÇÃO OFICIAL RECUPERADA (RAG) ===\n{docs_block or 'Nenhuma documentação necessária para saudação inicial.'}"
     )
 
 
@@ -153,18 +176,26 @@ async def _try_ollama_chat(
                     "think": False,
                     "options": {
                         "temperature": 0.2,
-                        "num_ctx": 8192,
+                        "num_ctx": 4096,
+                        "num_predict": 420,
                     },
                 },
             )
             if chat_resp.status_code != 200:
+                logger.warning(
+                    "Ollama tutor /api/chat returned HTTP %s: %s",
+                    chat_resp.status_code,
+                    chat_resp.text[:300],
+                )
                 return None
             content = (
                 chat_resp.json().get("message", {}).get("content", "").strip()
             )
             if content:
                 return content, chosen_model
-    except Exception:
+            logger.warning("Ollama tutor /api/chat returned empty content for model %s", chosen_model)
+    except Exception as exc:
+        logger.warning("Ollama tutor /api/chat error (%s): %s", type(exc).__name__, exc)
         return None
     return None
 
@@ -212,6 +243,13 @@ def _build_deterministic_rag_answer(
     rag_docs: list[dict[str, Any]],
 ) -> str:
     """Zero-hallucination offline fallback grounded strictly on retrieved official doc chunks."""
+    if _is_short_greeting(question):
+        module_label = study_ctx.get("node_title") or study_ctx.get("node_slug") or "este módulo"
+        return (
+            f"Olá! 👋 Estou acompanhando você em **{module_label}**. "
+            "Qual conceito, termo ou linha de código você gostaria de entender agora?"
+        )
+
     parts: list[str] = []
     card = study_ctx.get("glossary_card")
     matching_lines = study_ctx.get("matching_lines") or []
@@ -267,15 +305,19 @@ async def answer_tutor_question(
     vocab_ctx = await tool_get_allowed_vocabulary(session, max_phase=phase)
     mcp_tools_used.append("get_allowed_vocabulary")
 
-    # 3. MCP Tool: Hybrid pgvector Official Docs Retrieval
-    rag_docs = await tool_search_official_docs(
-        session,
-        query=payload.question,
-        focus_term=payload.focus_term,
-        max_phase=phase,
-        top_k=3,
-    )
-    mcp_tools_used.append("search_official_docs")
+    # 3. MCP Tool: Hybrid pgvector Official Docs Retrieval (skip unnecessary VRAM swap on pure greetings)
+    is_greeting = _is_short_greeting(payload.question) and not payload.focus_term
+    if is_greeting:
+        rag_docs: list[dict[str, Any]] = []
+    else:
+        rag_docs = await tool_search_official_docs(
+            session,
+            query=payload.question,
+            focus_term=payload.focus_term,
+            max_phase=phase,
+            top_k=3,
+        )
+        mcp_tools_used.append("search_official_docs")
 
     system_prompt = _build_system_prompt(
         experience_level=experience_level,
@@ -306,8 +348,13 @@ async def answer_tutor_question(
         if or_res is not None:
             answer_text, model_used = or_res
             provider = "openrouter_rag"
+        elif active_cfg.bcl_desktop_mode:
+            raise TutorUnavailableError(
+                f"O modelo local Ollama ({active_cfg.ollama_chat_model}) não respondeu a tempo ou está offline. "
+                "Verifique se o Ollama está rodando na aba de Desenvolvedor (>_) ou tente enviar novamente."
+            )
         else:
-            # Priority 3: Deterministic Offline RAG Synthesis
+            # Priority 3: Deterministic Offline RAG Synthesis (non-desktop / tests)
             answer_text = _build_deterministic_rag_answer(
                 question=payload.question,
                 study_ctx=study_ctx,

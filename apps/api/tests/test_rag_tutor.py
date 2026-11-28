@@ -27,6 +27,7 @@ async def test_tutor_status_rag_citations_and_multi_turn_chat(
 
         # 2. Verify deterministic offline RAG fallback when both Ollama and OpenRouter are disabled
         offline_cfg = Settings(
+            bcl_desktop_mode=False,
             prefer_local_ollama=False,
             openrouter_api_key="",
         )
@@ -81,6 +82,47 @@ async def test_tutor_status_rag_citations_and_multi_turn_chat(
         assert s_data["model_used"] == "qwen3:8b"
         assert s_data["socratic_mode"] is True
         assert "422" in s_data["answer"]
+
+        # 4. Verify short greeting does not dump unrelated DNS RFC docs
+        monkeypatch.setattr(rag_tutor, "settings", offline_cfg)
+        monkeypatch.setattr(rag_tutor, "_try_ollama_chat", lambda *a, **kw: _async_none())
+        greet_resp = await client.post(
+            "/api/v1/tutor/chat",
+            json={
+                "node_slug": "web-real-life",
+                "unit_type": "worked_example",
+                "focus_term": None,
+                "question": "olá",
+                "history": [],
+            },
+        )
+        assert greet_resp.status_code == 200
+        g_data = greet_resp.json()
+        assert "RFC 1034" not in g_data["answer"]
+        assert "Olá" in g_data["answer"]
+
+        # 5. Verify desktop mode surfaces HTTP 503 instead of silently dumping offline fallback
+        desktop_cfg = Settings(
+            bcl_desktop_mode=True,
+            prefer_local_ollama=True,
+            openrouter_api_key="",
+        )
+        monkeypatch.setattr(rag_tutor, "settings", desktop_cfg)
+        fail_resp = await client.post(
+            "/api/v1/tutor/chat",
+            json={
+                "node_slug": "web-real-life",
+                "unit_type": "worked_example",
+                "focus_term": None,
+                "question": "olá",
+                "history": [],
+            },
+        )
+        assert fail_resp.status_code == 503
+
+
+async def _async_none():
+    return None
 
 
 @pytest.mark.asyncio
