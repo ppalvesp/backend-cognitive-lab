@@ -52,6 +52,37 @@ fn open_data_folder(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn install_local_ollama() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let script = r#"
+$ErrorActionPreference = 'Continue'
+Write-Host '=== Backend Cognitive Lab: Setup do Ollama Local ===' -ForegroundColor Cyan
+if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
+  Write-Host '[1/3] Instalando Ollama via winget...' -ForegroundColor Yellow
+  winget install --id Ollama.Ollama -e --accept-source-agreements --accept-package-agreements
+  $ollamaDir = Join-Path $env:LOCALAPPDATA 'Programs\Ollama'
+  if (Test-Path $ollamaDir) { $env:Path = "$ollamaDir;$env:Path" }
+} else {
+  Write-Host '[1/3] Ollama ja instalado.' -ForegroundColor Green
+}
+Write-Host '[2/3] Iniciando servico do Ollama...' -ForegroundColor Cyan
+Start-Process ollama -ArgumentList 'serve' -WindowStyle Hidden -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 2
+Write-Host '[3/3] Baixando modelos bge-m3 (~560 MB) e qwen3:8b (~5.2 GB)...' -ForegroundColor Cyan
+ollama pull bge-m3
+ollama pull qwen3:8b
+Write-Host 'Concluido! Volte ao aplicativo e clique em Testar Ollama.' -ForegroundColor Green
+"#;
+        Command::new("powershell.exe")
+            .args(["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", script])
+            .spawn()
+            .map_err(|e| format!("Não foi possível iniciar o PowerShell: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn write_text_file(path: String, contents: String) -> Result<(), String> {
     std::fs::write(&path, contents.as_bytes())
         .map_err(|e| format!("Falha ao gravar arquivo em '{path}': {e}"))
@@ -185,6 +216,7 @@ fn main() {
             get_engine_connection,
             set_minimize_to_tray,
             open_data_folder,
+            install_local_ollama,
             write_text_file,
             read_text_file,
             get_app_version,

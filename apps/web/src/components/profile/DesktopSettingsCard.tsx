@@ -3,12 +3,9 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
-  Cpu,
-  Database,
   Download,
   FolderOpen,
   HardDrive,
-  KeyRound,
   RefreshCw,
   Save,
   Upload,
@@ -36,13 +33,6 @@ import type {
   TutorRuntimeStatusResponse,
 } from "@/lib/types";
 
-function formatBytes(bytes: number): string {
-  if (bytes <= 0) return "0 KB";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
 export function DesktopSettingsCard() {
   const { token, logout } = useAuth();
   const [isDesktop, setIsDesktop] = useState(false);
@@ -50,13 +40,6 @@ export function DesktopSettingsCard() {
   const [tutorStatus, setTutorStatus] =
     useState<TutorRuntimeStatusResponse | null>(null);
 
-  const [openrouterKeyInput, setOpenrouterKeyInput] = useState("");
-  const [clearKey, setClearKey] = useState(false);
-  const [openrouterModel, setOpenrouterModel] = useState(
-    "google/gemini-2.5-flash"
-  );
-  const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://127.0.0.1:11434");
-  const [ollamaChatModel, setOllamaChatModel] = useState("qwen3:8b");
   const [preferLocalOllama, setPreferLocalOllama] = useState(true);
   const [minimizeToTray, setMinimizeToTray] = useState(false);
 
@@ -75,6 +58,7 @@ export function DesktopSettingsCard() {
     if (desktopActive) {
       void getDesktopAppVersion().then(setAppVersion);
     }
+
     const controller = new AbortController();
     Promise.all([
       fetchRuntimeConfig(controller.signal),
@@ -82,9 +66,6 @@ export function DesktopSettingsCard() {
     ])
       .then(([cfg, tutor]) => {
         setConfig(cfg);
-        setOpenrouterModel(cfg.openrouter_model);
-        setOllamaBaseUrl(cfg.ollama_base_url);
-        setOllamaChatModel(cfg.ollama_chat_model);
         setPreferLocalOllama(cfg.prefer_local_ollama);
         setMinimizeToTray(cfg.minimize_to_tray);
         void syncTrayPreferenceWithShell(cfg.minimize_to_tray);
@@ -110,24 +91,12 @@ export function DesktopSettingsCard() {
     setFeedback(null);
     try {
       const updated = await updateRuntimeConfig({
-        ...(clearKey
-          ? { openrouter_api_key: "" }
-          : openrouterKeyInput.trim()
-            ? { openrouter_api_key: openrouterKeyInput.trim() }
-            : {}),
-        openrouter_model: openrouterModel.trim(),
-        ollama_base_url: ollamaBaseUrl.trim(),
-        ollama_chat_model: ollamaChatModel.trim(),
         prefer_local_ollama: preferLocalOllama,
         minimize_to_tray: minimizeToTray,
       });
       setConfig(updated);
-      setOpenrouterKeyInput("");
-      setClearKey(false);
       void syncTrayPreferenceWithShell(updated.minimize_to_tray);
-      setFeedback(
-        "Configurações salvas em config.json e aplicadas imediatamente (sem reiniciar)."
-      );
+      setFeedback("Preferências salvas e aplicadas imediatamente.");
       const refreshedTutor = await fetchTutorStatus().catch(() => null);
       if (refreshedTutor) setTutorStatus(refreshedTutor);
     } catch (err) {
@@ -142,13 +111,14 @@ export function DesktopSettingsCard() {
   const handleTestOllama = async () => {
     setTestingOllama(true);
     setError(null);
+    setFeedback(null);
     try {
       const status = await fetchTutorStatus();
       setTutorStatus(status);
       setFeedback(
         status.ollama_reachable
-          ? `Ollama conectado em ${status.ollama_base_url} (${status.installed_ollama_models.length} modelo(s) instalado(s)).`
-          : `Ollama não respondeu em ${status.ollama_base_url}. O Tutor continuará operando via OpenRouter ou RAG determinístico offline.`
+          ? `Ollama local conectado com sucesso (${status.installed_ollama_models.length} modelo(s) disponível(is)).`
+          : "Ollama local não está respondendo no momento. Verifique se o serviço do Ollama está aberto no seu computador."
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha ao testar Ollama.");
@@ -240,109 +210,24 @@ export function DesktopSettingsCard() {
       data-testid="desktop-settings-card"
       className="space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <HardDrive className="h-4 w-4 text-accent" />
-            <h2 className="text-base font-semibold text-slate-50">
-              Aplicativo Windows, IA & Dados Locais
-            </h2>
-          </div>
-          <p className="text-xs text-slate-400">
-            Configure provedores de IA (sem editar arquivos{" "}
-            <code className="rounded bg-canvas px-1 py-0.5 font-mono text-slate-300">
-              .env
-            </code>
-            ), comportamento da janela e faça backup portável do seu progresso
-            FSRS.
-          </p>
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <HardDrive className="h-4 w-4 text-accent" />
+          <h2 className="text-base font-semibold text-slate-50">
+            Aplicativo Windows & Backup Local
+          </h2>
         </div>
-
-        {config && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-300">
-            <Database className="h-3 w-3" />
-            {config.database_dialect.toUpperCase()} ·{" "}
-            {formatBytes(config.database_size_bytes)}
-          </span>
-        )}
+        <p className="text-xs text-slate-400">
+          Ajuste o comportamento da janela, verifique atualizações e faça backup
+          portável do seu progresso de estudos e revisões FSRS.
+        </p>
       </div>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-xl border border-line bg-canvas/50" />
+        <div className="h-28 animate-pulse rounded-xl border border-line bg-canvas/50" />
       ) : (
         <>
           <form onSubmit={handleSaveSettings} className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                  <KeyRound className="h-3.5 w-3.5 text-accent" />
-                  Chave OpenRouter API
-                </label>
-                <input
-                  type="password"
-                  value={openrouterKeyInput}
-                  onChange={(e) => {
-                    setOpenrouterKeyInput(e.target.value);
-                    if (clearKey) setClearKey(false);
-                  }}
-                  placeholder={
-                    config?.has_openrouter_api_key
-                      ? `Configurada (${config.openrouter_api_key_masked})`
-                      : "sk-or-v1-... (opcional)"
-                  }
-                  className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-accent focus:outline-none"
-                />
-                {config?.has_openrouter_api_key && (
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <input
-                      type="checkbox"
-                      checked={clearKey}
-                      onChange={(e) => setClearKey(e.target.checked)}
-                      className="rounded border-line-strong bg-canvas accent-accent-strong"
-                    />
-                    Remover chave salva ao salvar
-                  </label>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">
-                  Modelo OpenRouter
-                </label>
-                <input
-                  type="text"
-                  value={openrouterModel}
-                  onChange={(e) => setOpenrouterModel(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 font-mono text-xs text-slate-100 focus:border-accent focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                  <Cpu className="h-3.5 w-3.5 text-emerald-400" />
-                  URL do Ollama Local
-                </label>
-                <input
-                  type="text"
-                  value={ollamaBaseUrl}
-                  onChange={(e) => setOllamaBaseUrl(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 font-mono text-xs text-slate-100 focus:border-accent focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">
-                  Modelo Chat Ollama
-                </label>
-                <input
-                  type="text"
-                  value={ollamaChatModel}
-                  onChange={(e) => setOllamaChatModel(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 font-mono text-xs text-slate-100 focus:border-accent focus:outline-none"
-                />
-              </div>
-            </div>
-
             <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-canvas/60 p-3.5 text-xs text-slate-300">
               <label className="flex items-center justify-between gap-3">
                 <span>
@@ -423,17 +308,15 @@ export function DesktopSettingsCard() {
 
           {/* Local Backup & AppData Section */}
           <div className="space-y-3 border-t border-line pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold text-slate-200">
-                  Backup Portável & Pasta de Dados
+            <div>
+              <p className="text-xs font-semibold text-slate-200">
+                Backup Portável & Pasta de Dados
+              </p>
+              {config?.data_dir && (
+                <p className="mt-0.5 break-all font-mono text-[11px] text-slate-500">
+                  {config.data_dir}
                 </p>
-                {config?.data_dir && (
-                  <p className="mt-0.5 break-all font-mono text-[11px] text-slate-500">
-                    {config.data_dir}
-                  </p>
-                )}
-              </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">

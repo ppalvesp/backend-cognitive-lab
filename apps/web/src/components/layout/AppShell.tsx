@@ -19,6 +19,7 @@ import {
   Search,
   Sprout,
   Sun,
+  Terminal,
   UserCheck,
   Wifi,
   WifiOff,
@@ -225,24 +226,41 @@ export function AppShell({
                 </p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-              data-testid="sidebar-toggle"
-              className={`flex h-9 w-full items-center rounded-xl text-xs font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-100 ${
-                collapsed ? "justify-center" : "gap-2.5 px-3"
-              }`}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <>
-                  <PanelLeftClose className="h-4 w-4" />
-                  Recolher menu
-                </>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+                data-testid="sidebar-toggle"
+                className={`flex h-9 flex-1 items-center rounded-xl text-xs font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-100 ${
+                  collapsed ? "justify-center" : "gap-2.5 px-3"
+                }`}
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="h-4 w-4" />
+                ) : (
+                  <>
+                    <PanelLeftClose className="h-4 w-4" />
+                    Recolher menu
+                  </>
+                )}
+              </button>
+              {!collapsed && (
+                <Link
+                  href="/dev"
+                  data-testid="developer-tools-link"
+                  title="Ferramentas do Desenvolvedor (IA / Ollama / SQLite)"
+                  aria-label="Ferramentas do Desenvolvedor"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                    isRouteActive(pathname, "/dev")
+                      ? "bg-accent/15 text-accent"
+                      : "text-slate-600 opacity-50 hover:bg-white/5 hover:text-slate-300 hover:opacity-100"
+                  }`}
+                >
+                  <Terminal className="h-3.5 w-3.5" />
+                </Link>
               )}
-            </button>
+            </div>
           </div>
         </aside>
       )}
