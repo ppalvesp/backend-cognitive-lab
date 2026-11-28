@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*.*.*"
   workflow_dispatch:
 
 concurrency:
-  group: release-windows-main
+  group: release-windows-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,23 +18,30 @@ permissions:
 jobs:
   build-and-publish-windows:
     name: Build Signed NSIS Installer & Publish latest.json
+    if: github.ref_type == 'tag' || !contains(github.event.head_commit.message, '[release-tag]')
     runs-on: windows-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compute monotonic SemVer (0.2.<run_number>) & release notes
+      - name: Compute release SemVer (explicit tag or major.minor.<run_number>)
         id: meta
         shell: pwsh
         run: |
-          $version = "0.2.${{ github.run_number }}"
+          $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -match '^v(\d+\.\d+\.\d+)$') {
+            $version = $Matches[1]
+          } else {
+            $parts = $pkg.version.Split('.')
+            $majorMinor = "$($parts[0]).$($parts[1])"
+            $version = "$majorMinor.${{ github.run_number }}"
+          }
           $commitMsg = (git log -1 --pretty=%B).Trim()
           Write-Host "Computed release version: $version"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
           # Inject version into package.json, tauri.conf.json, and Cargo.toml in CI workspace
-          $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
           $pkg.version = $version
           $pkg | ConvertTo-Json -Depth 10 | Set-Content "package.json" -Encoding UTF8
 
@@ -43,9 +52,6 @@ jobs:
           $cargoToml = Get-Content "src-tauri/Cargo.toml" -Raw
           $cargoToml = [regex]::Replace($cargoToml, '(?m)^version\s*=\s*"[^"]+"', "version = `"$version`"", 1)
           Set-Content "src-tauri/Cargo.toml" -Value $cargoToml -Encoding UTF8
-
-          $notesFile = Join-Path $env:RUNNER_TEMP "release_notes.txt"
-          "Atualização automática da branch main (v$version): $commitMsg" | Set-Content $notesFile -Encoding UTF8
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
@@ -101,7 +107,7 @@ jobs:
         with:
           tagName: v${{ steps.meta.outputs.version }}
           releaseName: "Backend Cognitive Lab v${{ steps.meta.outputs.version }}"
-          releaseBody: "Build automático a partir do commit `${{ github.sha }}` na branch `main`."
+          releaseBody: "Release oficial v${{ steps.meta.outputs.version }} — Avaliação discursiva 100% via Ollama local + RAG/MCP, Perfil simplificado para usuários finais e aba discreta de Desenvolvedor (/dev) com instalador 1-clique do Ollama."
           releaseDraft: false
           prerelease: false
           args: --bundles nsis

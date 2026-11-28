@@ -114,7 +114,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Backend Active Learning API"
     app_env: str = "desktop" if is_desktop_mode_enabled() else "development"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     api_port: int = 8000
 
     bcl_desktop_mode: bool = is_desktop_mode_enabled()
