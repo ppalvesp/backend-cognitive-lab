@@ -7,6 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -104,9 +105,18 @@ async def get_or_create_local_user(session: AsyncSession) -> User:
         onboarding_completed=True,
     )
     session.add(user)
-    await session.commit()
-    await session.refresh(user)
-    return user
+    try:
+        await session.commit()
+        await session.refresh(user)
+        return user
+    except IntegrityError:
+        await session.rollback()
+        existing = (
+            await session.execute(
+                select(User).where(User.email == settings.local_user_email)
+            )
+        ).scalar_one()
+        return existing
 
 
 async def get_optional_current_user(

@@ -72,6 +72,7 @@ async def test_phase_zero_three_nodes_have_full_five_stages_and_patient_tutor_to
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "openrouter_api_key", "")
+    monkeypatch.setattr(settings, "prefer_local_ollama", False)
 
     reg_resp = await api_client.post(
         "/api/v1/auth/register",

@@ -495,3 +495,23 @@ export interface BackupImportSummaryResponse {
   experience_level: string;
   message: string;
 }
+
+export interface ReviewEvaluateAnswerResponse {
+  unit_id: string;
+  node_slug: string;
+  score: number;
+  passed: boolean;
+  grader_mode:
+    | "ollama_local_rag"
+    | "openrouter_llm"
+    | "deterministic_rubric_fallback";
+  model_used: string;
+  tutor_tone?: "patient_mentor" | "standard_technical";
+  concept_breakdown: ConceptBreakdownItem[];
+  conceptual_gaps: string[];
+  detected_misconceptions: string[];
+  elaborative_follow_up: string;
+  mcp_tools_used: string[];
+  rag_citations: TutorCitationRead[];
+  grade: ReviewGradeResponse;
+}

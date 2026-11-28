@@ -16,6 +16,7 @@ import type {
   PretestAnchorResponse,
   PretestGenerateResponse,
   RetentionDashboardResponse,
+  ReviewEvaluateAnswerResponse,
   ReviewGradeResponse,
   ReviewQueueResponse,
   RoadmapGraphResponse,
@@ -371,6 +372,26 @@ export async function submitReviewGrade(params: {
     },
   });
   return parseOrThrow<ReviewGradeResponse>(res);
+}
+
+export async function evaluateDiscursiveReviewAnswer(params: {
+  token: string;
+  unitId: string;
+  userAnswerText: string;
+  confidenceLevel: ConfidenceLevel;
+  deviceType?: DeviceType;
+}): Promise<ReviewEvaluateAnswerResponse> {
+  const res = await apiFetch("/api/v1/review/evaluate-answer", {
+    method: "POST",
+    token: params.token,
+    body: {
+      unit_id: params.unitId,
+      user_answer_text: params.userAnswerText,
+      confidence_level: params.confidenceLevel,
+      device_type: params.deviceType ?? detectDeviceType(),
+    },
+  });
+  return parseOrThrow<ReviewEvaluateAnswerResponse>(res);
 }
 
 export async function fetchRetentionDashboard(

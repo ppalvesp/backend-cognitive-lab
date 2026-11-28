@@ -146,6 +146,7 @@ async def test_evaluate_summary_endpoint_deterministic_fallback_and_calibration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "openrouter_api_key", "")
+    monkeypatch.setattr(settings, "prefer_local_ollama", False)
     reg_resp = await api_client.post(
         "/api/v1/auth/register",
         json={
@@ -320,3 +321,181 @@ async def test_openrouter_structured_outputs_integration_and_error_fallback() ->
 
     assert fallback_result.grader_mode == "deterministic_rubric_fallback"
     assert fallback_result.passed is True
+
+
+async def test_gibberish_and_hallucinated_llm_scores_are_strictly_rejected(
+    api_client: AsyncClient,
+    seeded_db: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import ai_grader
+    from app.services.ai_grader import (
+        ConceptBreakdownItem,
+        _LLMStructuredPayload,
+        _reconcile_llm_score,
+    )
+
+    reg_resp = await api_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": f"gibberish_{uuid.uuid4().hex[:10]}@backendlab.dev",
+            "password": "GibberishPassword!2026",
+            "name": "Gibberish Guard Tester",
+        },
+    )
+    assert reg_resp.status_code == 201
+    headers = {"Authorization": f"Bearer {reg_resp.json()['access_token']}"}
+
+    # 1. When prefer_local_ollama=True in Desktop mode and Ollama is unreachable,
+    #    the API MUST return 503 instead of silently running a keyword script.
+    monkeypatch.setattr(settings, "prefer_local_ollama", True)
+    monkeypatch.setattr(settings, "openrouter_api_key", "")
+    monkeypatch.setattr(settings, "ollama_base_url", "http://127.0.0.1:1")
+    offline_resp = await api_client.post(
+        "/api/v1/study/evaluate-summary",
+        headers=headers,
+        json={
+            "node_slug": "web-real-life",
+            "summary_text": "asokldjsalkdslakjsalkdjdsakld",
+            "confidence_level": "high",
+            "device_type": "desktop",
+        },
+    )
+    assert offline_resp.status_code == 503
+    assert "Ollama" in offline_resp.json()["detail"]
+
+    # 2. When local Ollama evaluates "asokldjsalkdslakjsalkdjdsakld" and marks concepts uncovered,
+    #    even if it tried to hallucinate score=0.95, reconciled score is strictly 0.0.
+    hallucinated_payload = _LLMStructuredPayload(
+        score=0.95,
+        concept_breakdown=[
+            ConceptBreakdownItem(
+                concept_id="c1",
+                label="Cliente",
+                covered=False,
+                evidence_or_gap="Texto aleatório sem explicação.",
+            ),
+            ConceptBreakdownItem(
+                concept_id="c2",
+                label="Servidor",
+                covered=False,
+                evidence_or_gap="Texto aleatório sem explicação.",
+            ),
+        ],
+        conceptual_gaps=["Faltou explicar cliente e servidor."],
+        detected_misconceptions=["Texto sem sentido."],
+        elaborative_follow_up="Como cliente e servidor se comunicam?",
+    )
+    reconciled = _reconcile_llm_score(
+        hallucinated_payload,
+        {
+            "required_concepts": [
+                {"concept_id": "c1", "weight": 1.0},
+                {"concept_id": "c2", "weight": 1.0},
+            ]
+        },
+    )
+    assert reconciled == 0.0
+
+    # Verify the Ollama grading path is invoked directly without keyword-script shortcuts
+    async def fake_ollama_grader(**kwargs):  # type: ignore[no-untyped-def]
+        return ai_grader.BlindSummaryEvaluationResult(
+            score=0.0,
+            passed=False,
+            grader_mode="ollama_local_rag",
+            model_used="qwen3:8b",
+            tutor_tone="standard_technical",
+            concept_breakdown=hallucinated_payload.concept_breakdown,
+            conceptual_gaps=hallucinated_payload.conceptual_gaps,
+            detected_misconceptions=hallucinated_payload.detected_misconceptions,
+            elaborative_follow_up=hallucinated_payload.elaborative_follow_up,
+            mcp_tools_used=list(kwargs.get("mcp_tools_used") or []),
+            rag_citations=[],
+        )
+
+    monkeypatch.setattr(ai_grader, "_grade_via_ollama_rag", fake_ollama_grader)
+    ollama_resp = await api_client.post(
+        "/api/v1/study/evaluate-summary",
+        headers=headers,
+        json={
+            "node_slug": "web-real-life",
+            "summary_text": "asokldjsalkdslakjsalkdjdsakld",
+            "confidence_level": "high",
+            "device_type": "desktop",
+        },
+    )
+    assert ollama_resp.status_code == 200
+    o_data = ollama_resp.json()
+    assert o_data["grader_mode"] == "ollama_local_rag"
+    assert o_data["score"] == 0.0
+    assert o_data["passed"] is False
+    assert o_data["illusion_of_competence"] is True
+
+
+async def test_discursive_review_evaluate_answer_uses_rag_mcp_and_auto_schedules_fsrs(
+    api_client: AsyncClient,
+    seeded_db: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "openrouter_api_key", "")
+    monkeypatch.setattr(settings, "prefer_local_ollama", False)
+
+    reg_resp = await api_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": f"discrev_{uuid.uuid4().hex[:10]}@backendlab.dev",
+            "password": "DiscursivePassword!2026",
+            "name": "Discursive Review Tester",
+        },
+    )
+    assert reg_resp.status_code == 201
+    headers = {"Authorization": f"Bearer {reg_resp.json()['access_token']}"}
+
+    cycle = (
+        await api_client.get("/api/v1/study/internet-basics/units", headers=headers)
+    ).json()
+    blind_unit_id = next(
+        u["id"] for u in cycle["units"] if u["unit_type"] == "blind_summary"
+    )
+
+    # 1. Gibberish in discursive review -> rejected with score 0.0 and FSRS rating=1 (Again)
+    bad_resp = await api_client.post(
+        "/api/v1/review/evaluate-answer",
+        headers=headers,
+        json={
+            "unit_id": blind_unit_id,
+            "user_answer_text": "asokldjsalkdslakjsalkdjdsakld",
+            "confidence_level": "high",
+            "device_type": "desktop",
+        },
+    )
+    assert bad_resp.status_code == 200
+    bad = bad_resp.json()
+    assert bad["score"] == 0.0
+    assert bad["passed"] is False
+    assert bad["grade"]["rating"] == 1
+    assert bad["grade"]["calibration"]["illusion_of_competence"] is True
+    assert len(bad["mcp_tools_used"]) == 3
+
+    # 2. Accurate discursive answer -> approved with RAG citations + MCP tools + FSRS rating >= 3
+    good_resp = await api_client.post(
+        "/api/v1/review/evaluate-answer",
+        headers=headers,
+        json={
+            "unit_id": blind_unit_id,
+            "user_answer_text": (
+                "Uma porta fechada responde imediatamente com pacote RST ao SYN do handshake TCP, "
+                "enquanto um firewall com regra DROP descarta silenciosamente causando retransmissões até timeout. "
+                "No container, 127.0.0.1 escuta apenas loopback interno, já 0.0.0.0 aceita conexões externas."
+            ),
+            "confidence_level": "high",
+            "device_type": "desktop",
+        },
+    )
+    assert good_resp.status_code == 200
+    good = good_resp.json()
+    assert good["passed"] is True
+    assert good["score"] >= 0.9
+    assert good["grade"]["rating"] >= 3
+    assert len(good["mcp_tools_used"]) == 3
+    assert len(good["rag_citations"]) >= 1

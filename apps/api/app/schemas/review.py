@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app.schemas.roadmap import UnitType
 from app.schemas.science import ScienceRefRead
 from app.schemas.study import ConfidenceLevel, DeviceType
+from app.services.ai_grader import ConceptBreakdownItem, GraderMode, TutorTone
 from app.services.fsrs_engine import CalibrationStatus, CardStateName, FSRSRating
 
 PriorityReason = Literal["illusion_of_competence", "overdue", "new"]
@@ -81,3 +82,27 @@ class ReviewGradeResponse(BaseModel):
     lapses: int
     last_reviewed_at: datetime
     calibration: CalibrationFeedbackSchema
+
+
+class ReviewEvaluateAnswerRequest(BaseModel):
+    unit_id: uuid.UUID
+    user_answer_text: str = Field(min_length=3, max_length=4000)
+    confidence_level: ConfidenceLevel = "medium"
+    device_type: DeviceType = "desktop"
+
+
+class ReviewEvaluateAnswerResponse(BaseModel):
+    unit_id: uuid.UUID
+    node_slug: str
+    score: float = Field(ge=0.0, le=1.0)
+    passed: bool
+    grader_mode: GraderMode
+    model_used: str
+    tutor_tone: TutorTone = "standard_technical"
+    concept_breakdown: list[ConceptBreakdownItem]
+    conceptual_gaps: list[str]
+    detected_misconceptions: list[str]
+    elaborative_follow_up: str
+    mcp_tools_used: list[str] = Field(default_factory=list)
+    rag_citations: list[dict[str, Any]] = Field(default_factory=list)
+    grade: ReviewGradeResponse

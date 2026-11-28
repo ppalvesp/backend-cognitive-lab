@@ -32,6 +32,7 @@ from app.schemas.study import (
     PretestGenerateResponse,
 )
 from app.services.ai_grader import (
+    OllamaUnavailableError,
     generate_conceptual_anchor,
     grade_blind_summary,
     grade_with_deterministic_rubric,
@@ -539,16 +540,22 @@ async def evaluate_blind_summary(
         "search_official_docs",
     ]
 
-    evaluation = await grade_blind_summary(
-        summary_text=payload.summary_text,
-        node_title=unit.node.title,
-        content_json=unit.content_json,
-        rubric_json=unit.rubric_json,
-        experience_level=current_user.experience_level,
-        rag_docs=rag_docs,
-        vocab_ctx=vocab_ctx,
-        mcp_tools_used=mcp_tools_used,
-    )
+    try:
+        evaluation = await grade_blind_summary(
+            summary_text=payload.summary_text,
+            node_title=unit.node.title,
+            content_json=unit.content_json,
+            rubric_json=unit.rubric_json,
+            experience_level=current_user.experience_level,
+            rag_docs=rag_docs,
+            vocab_ctx=vocab_ctx,
+            mcp_tools_used=mcp_tools_used,
+        )
+    except OllamaUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
     now = datetime.now(UTC)
     schedule = await _upsert_card_state_with_fsrs(

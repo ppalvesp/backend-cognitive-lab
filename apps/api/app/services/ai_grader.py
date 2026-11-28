@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import unicodedata
 from typing import Any, Literal
@@ -7,6 +8,12 @@ import httpx
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, settings
+
+logger = logging.getLogger("bcl.grader")
+
+
+class OllamaUnavailableError(RuntimeError):
+    """Raised when local Ollama is required for discursive grading but is unreachable or fails."""
 
 GraderMode = Literal[
     "ollama_local_rag",
@@ -195,6 +202,42 @@ def _normalize_text(text: str) -> str:
         ch for ch in decomposed if not unicodedata.combining(ch)
     )
     return re.sub(r"\s+", " ", without_accents).strip()
+
+
+def _reconcile_llm_score(
+    structured: _LLMStructuredPayload,
+    rubric_json: dict[str, Any],
+) -> float:
+    """
+    Keep numeric score mathematically consistent with concept_breakdown returned by the LLM.
+    """
+    raw_score = round(min(1.0, max(0.0, structured.score)), 4)
+    breakdown = structured.concept_breakdown
+    if not breakdown:
+        return raw_score
+
+    covered_ids = {item.concept_id for item in breakdown if item.covered}
+    if not covered_ids:
+        return 0.0
+
+    required_concepts: list[dict[str, Any]] = rubric_json.get(
+        "required_concepts", []
+    )
+    if required_concepts:
+        total_weight = sum(float(c.get("weight", 1.0)) for c in required_concepts)
+        matched_in_rubric = [
+            c for c in required_concepts if str(c.get("concept_id")) in covered_ids
+        ]
+        rubric_ids = {str(c.get("concept_id")) for c in required_concepts}
+        if any(item.concept_id in rubric_ids for item in breakdown):
+            covered_weight = sum(
+                float(c.get("weight", 1.0)) for c in matched_in_rubric
+            )
+            ratio = covered_weight / max(total_weight, 1e-6)
+            return round(min(raw_score, min(1.0, ratio + 0.05)), 4)
+
+    ratio = len(covered_ids) / len(breakdown)
+    return round(min(raw_score, min(1.0, ratio + 0.05)), 4)
 
 
 def grade_with_deterministic_rubric(
@@ -395,11 +438,13 @@ def _build_rag_grading_prompts(
         f"{persona_instruction}"
         "Avalie a resposta aberta do estudante com base na rubrica, no vocabulário já ensinado (MCP) "
         "e na documentação oficial recuperada (RAG). Regras obrigatórias:\n"
-        "1. NÃO compare por decoreba literal: se o aluno explicou o mecanismo certo com suas próprias palavras ou analogias corretas, dê crédito total.\n"
-        "2. NÃO reescreva um texto-padrão idealizado pelo aluno.\n"
-        "3. Aponte apenas lacunas conceituais reais e equívocos técnicos verificados contra a documentação oficial.\n"
-        "4. Preencha cada item de concept_breakdown em português claro.\n"
-        "5. Gere uma única pergunta socrática em elaborative_follow_up ('Por que...' ou 'Como...')."
+        "1. RIGOR ANTI-ALUCINAÇÃO: Se a resposta do estudante for texto aleatório, sem sentido, muito vaga, fora do tema ou não mencionar o mecanismo pedido, atribua OBRIGATORIAMENTE score = 0.0 e covered = false em TODOS os conceitos. NUNCA dê crédito por algo que o aluno não escreveu.\n"
+        "2. EVIDÊNCIA CONCRETA: Só marque covered = true quando o texto em learner_blind_summary demonstrar o conceito de fato; cite brevemente o trecho do aluno em evidence_or_gap. Mesmo no Modo Zero (tom acolhedor), seja 100% honesto na nota — gentileza não significa aprovar resposta errada ou vazia.\n"
+        "3. NÃO compare por decoreba literal: se o aluno explicou o mecanismo certo com suas próprias palavras ou analogias corretas, dê crédito total.\n"
+        "4. NÃO reescreva um texto-padrão idealizado pelo aluno.\n"
+        "5. Aponte apenas lacunas conceituais reais e equívocos técnicos verificados contra a documentação oficial.\n"
+        "6. Preencha cada item de concept_breakdown (mantendo os mesmos concept_id da rubrica) em português claro.\n"
+        "7. Gere uma única pergunta socrática em elaborative_follow_up ('Por que...' ou 'Como...')."
         f"{vocab_block}{rag_block}"
     )
 
@@ -438,12 +483,12 @@ async def _grade_via_ollama_rag(
     passing_threshold = float(rubric_json.get("minimum_passing_score", 0.70))
 
     try:
-        probe_timeout = httpx.Timeout(2.0, connect=0.25)
-        async with httpx.AsyncClient(
-            timeout=active_settings.ollama_timeout_seconds
-        ) as client:
+        probe_timeout = httpx.Timeout(2.5, connect=0.5)
+        chat_timeout = max(float(active_settings.ollama_timeout_seconds), 90.0)
+        async with httpx.AsyncClient(timeout=chat_timeout) as client:
             tags_resp = await client.get(f"{base}/api/tags", timeout=probe_timeout)
             if tags_resp.status_code != 200:
+                logger.warning("Ollama /api/tags returned HTTP %s", tags_resp.status_code)
                 return None
             installed = [
                 str(m.get("name", ""))
@@ -470,6 +515,7 @@ async def _grade_via_ollama_rag(
                 )
                 chosen_model = qwen_match or non_embed or ""
                 if not chosen_model:
+                    logger.warning("No chat model installed in Ollama: %s", installed)
                     return None
 
             system_prompt, user_prompt = _build_rag_grading_prompts(
@@ -494,15 +540,17 @@ async def _grade_via_ollama_rag(
                     "think": False,
                     "format": OPENROUTER_RESPONSE_SCHEMA["json_schema"]["schema"],
                     "options": {
-                        "temperature": 0.15,
+                        "temperature": 0.0,
                         "num_ctx": 8192,
                     },
                 },
             )
             if chat_resp.status_code != 200:
+                logger.warning("Ollama /api/chat failed with HTTP %s", chat_resp.status_code)
                 return None
             raw_content = chat_resp.json().get("message", {}).get("content", "")
             if not raw_content:
+                logger.warning("Ollama returned empty content for grading.")
                 return None
             parsed = (
                 json.loads(raw_content)
@@ -510,7 +558,7 @@ async def _grade_via_ollama_rag(
                 else raw_content
             )
             structured = _LLMStructuredPayload.model_validate(parsed)
-            clamped_score = round(min(1.0, max(0.0, structured.score)), 4)
+            clamped_score = _reconcile_llm_score(structured, rubric_json)
 
             return BlindSummaryEvaluationResult(
                 score=clamped_score,
@@ -525,7 +573,8 @@ async def _grade_via_ollama_rag(
                 mcp_tools_used=list(mcp_tools_used or []),
                 rag_citations=_format_rag_citations(rag_docs),
             )
-    except Exception:
+    except Exception as exc:
+        logger.warning("Ollama local grading error: %s", exc)
         return None
 
 
@@ -612,7 +661,7 @@ async def _grade_via_openrouter(
         json.loads(raw_content) if isinstance(raw_content, str) else raw_content
     )
     structured = _LLMStructuredPayload.model_validate(parsed_json)
-    clamped_score = round(min(1.0, max(0.0, structured.score)), 4)
+    clamped_score = _reconcile_llm_score(structured, rubric_json)
 
     return BlindSummaryEvaluationResult(
         score=clamped_score,
@@ -643,10 +692,11 @@ async def grade_blind_summary(
     mcp_tools_used: list[str] | None = None,
 ) -> BlindSummaryEvaluationResult:
     """
-    Evaluate a Blind Summary grounded in MCP + pgvector RAG:
-    1. Local Ollama (Qwen3 8B) when available
-    2. OpenRouter Structured Outputs + RAG/MCP grounding
-    3. Deterministic weighted concept rubric fallback
+    Evaluate a discursive response strictly via Local Ollama + RAG + MCP:
+    1. Local Ollama (e.g. qwen3:8b) grounded in RAG + MCP (no keyword-script shortcuts)
+    2. OpenRouter Structured Outputs + RAG/MCP (only if user configured an API key)
+    3. If prefer_local_ollama is enabled in Desktop/App mode and Ollama is unreachable,
+       raise OllamaUnavailableError instead of silently falling back to a keyword script.
     """
     cfg = active_settings or settings
 
@@ -681,6 +731,13 @@ async def grade_blind_summary(
             )
         except (httpx.HTTPError, KeyError, ValueError):
             pass
+
+    if http_client is None and cfg.prefer_local_ollama and cfg.bcl_desktop_mode:
+        raise OllamaUnavailableError(
+            f"O modelo local Ollama ({cfg.ollama_chat_model}) não respondeu em {cfg.ollama_base_url}. "
+            "Abra/inicie o Ollama local para avaliar respostas discursivas com IA + RAG/MCP "
+            "(ou configure uma chave OpenRouter em Perfil → Aplicativo Windows)."
+        )
 
     fallback = grade_with_deterministic_rubric(
         summary_text=summary_text,

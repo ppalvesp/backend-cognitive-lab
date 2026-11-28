@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, select
@@ -7,22 +8,31 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db_session
 from app.core.security import get_current_user
+from app.mcp_server import (
+    tool_get_active_study_context,
+    tool_get_allowed_vocabulary,
+    tool_search_official_docs,
+)
 from app.models.progress import AttemptLog, UserCardState
 from app.models.roadmap import LearningUnit, RoadmapNode
 from app.models.science import ScienceRef
 from app.models.user import User
 from app.schemas.review import (
     CalibrationFeedbackSchema,
+    ReviewEvaluateAnswerRequest,
+    ReviewEvaluateAnswerResponse,
     ReviewGradeRequest,
     ReviewGradeResponse,
     ReviewQueueItem,
     ReviewQueueResponse,
 )
 from app.schemas.science import ScienceRefRead
+from app.services.ai_grader import OllamaUnavailableError, grade_blind_summary
 from app.services.fsrs_engine import (
     FSRSCardInput,
     FSRSEngine,
     default_fsrs_engine,
+    score_to_fsrs_rating,
 )
 from app.services.interleaving import (
     InterleaveCandidate,
@@ -380,3 +390,213 @@ async def submit_review_grade_queue_alias(
     current_user: User = Depends(get_current_user),
 ) -> ReviewGradeResponse:
     return await _process_review_grade(payload, session, current_user)
+
+
+def _extract_review_prompt_and_rubric(
+    unit: LearningUnit,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Build an AI-gradable prompt & rubric for any reviewable unit type."""
+    content = dict(unit.content_json or {})
+    rubric = dict(unit.rubric_json or {})
+
+    if unit.unit_type == "blind_summary":
+        return content, rubric
+
+    if unit.unit_type == "pretest":
+        questions = content.get("questions") or []
+        q0 = questions[0] if isinstance(questions, list) and questions else {}
+        prompt_text = str(q0.get("prompt") or content.get("title") or "")
+        correct_id = str(q0.get("correct_option_id") or "")
+        options = q0.get("options") or []
+        correct_opt_text = ""
+        for opt in options:
+            if isinstance(opt, dict) and str(opt.get("id")) == correct_id:
+                correct_opt_text = str(opt.get("text") or "")
+                break
+        explanation = str(q0.get("explanation") or "")
+        keywords = [
+            w
+            for w in f"{correct_opt_text} {explanation}".lower().split()
+            if len(w) >= 4
+        ][:12]
+        return (
+            {
+                "elaborative_prompt": prompt_text,
+                "min_words": 12,
+            },
+            {
+                "minimum_passing_score": 0.70,
+                "required_concepts": [
+                    {
+                        "concept_id": f"pretest_{unit.node.slug}",
+                        "label": f"Mecanismo central de {unit.node.title}",
+                        "description": f"{correct_opt_text} — {explanation}".strip(" —"),
+                        "keywords": keywords,
+                        "weight": 1.0,
+                    }
+                ],
+            },
+        )
+
+    if unit.unit_type == "debug_challenge":
+        incident = str(content.get("incident_context") or "")
+        logs = str(content.get("symptom_logs") or "")
+        fix_exp = str(content.get("fix_explanation") or "")
+        keywords = [w for w in fix_exp.lower().split() if len(w) >= 4][:12]
+        return (
+            {
+                "elaborative_prompt": (
+                    f"Diagnóstico de incidente: {incident}\n"
+                    f"Sintoma: {logs}\n"
+                    "Explique com suas palavras qual é a causa raiz do bug e como corrigi-lo."
+                ),
+                "min_words": 12,
+            },
+            {
+                "minimum_passing_score": 0.70,
+                "required_concepts": [
+                    {
+                        "concept_id": f"debug_{unit.node.slug}",
+                        "label": f"Causa raiz e correção em {unit.node.title}",
+                        "description": fix_exp,
+                        "keywords": keywords,
+                        "weight": 1.0,
+                    }
+                ],
+            },
+        )
+
+    # faded_example
+    instructions = str(
+        content.get("instructions")
+        or "Explique o que falta neste código e por que cada parte é necessária."
+    )
+    blanks = content.get("blanks") or []
+    required_concepts: list[dict[str, Any]] = []
+    for idx, blank in enumerate(blanks):
+        if not isinstance(blank, dict):
+            continue
+        expected = str(blank.get("expected") or "")
+        hint = str(blank.get("hint") or "")
+        required_concepts.append(
+            {
+                "concept_id": str(blank.get("id") or f"blank_{idx}"),
+                "label": f"Elemento: {expected or f'lacuna {idx + 1}'}",
+                "description": hint or f"Explicar o uso de '{expected}' no código.",
+                "keywords": [
+                    k
+                    for k in [expected.lower(), *(hint.lower().split())]
+                    if len(k) >= 3
+                ][:8],
+                "weight": 1.0,
+            }
+        )
+    return (
+        {
+            "elaborative_prompt": instructions,
+            "min_words": 12,
+        },
+        {
+            "minimum_passing_score": 0.70,
+            "required_concepts": required_concepts,
+        },
+    )
+
+
+@router.post(
+    "/evaluate-answer",
+    response_model=ReviewEvaluateAnswerResponse,
+    summary="Evaluate a discursive review answer via local Ollama + RAG + MCP and auto-schedule FSRS",
+)
+async def evaluate_discursive_review_answer(
+    payload: ReviewEvaluateAnswerRequest,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> ReviewEvaluateAnswerResponse:
+    unit_result = await session.execute(
+        select(LearningUnit)
+        .options(selectinload(LearningUnit.node))
+        .where(LearningUnit.id == payload.unit_id)
+    )
+    unit = unit_result.scalar_one_or_none()
+    if unit is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learning unit '{payload.unit_id}' not found.",
+        )
+
+    # Ground discursive review grading in all 3 MCP tools + local vector RAG
+    await tool_get_active_study_context(
+        session,
+        node_slug=unit.node.slug,
+        unit_type=unit.unit_type,
+    )
+    vocab_ctx = await tool_get_allowed_vocabulary(
+        session, max_phase=unit.node.phase
+    )
+    rag_docs = await tool_search_official_docs(
+        session,
+        query=f"{unit.node.title} {payload.user_answer_text}",
+        max_phase=unit.node.phase,
+        top_k=3,
+    )
+    mcp_tools_used = [
+        "get_active_study_context",
+        "get_allowed_vocabulary",
+        "search_official_docs",
+    ]
+
+    content_for_grader, rubric_for_grader = _extract_review_prompt_and_rubric(
+        unit
+    )
+
+    try:
+        evaluation = await grade_blind_summary(
+            summary_text=payload.user_answer_text,
+            node_title=unit.node.title,
+            content_json=content_for_grader,
+            rubric_json=rubric_for_grader,
+            experience_level=current_user.experience_level,
+            rag_docs=rag_docs,
+            vocab_ctx=vocab_ctx,
+            mcp_tools_used=mcp_tools_used,
+        )
+    except OllamaUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    auto_rating = score_to_fsrs_rating(evaluation.passed, evaluation.score)
+    grade_result = await _process_review_grade(
+        payload=ReviewGradeRequest(
+            unit_id=unit.id,
+            rating=auto_rating,
+            confidence_level=payload.confidence_level,
+            user_answer={
+                "discursive_answer": payload.user_answer_text,
+                "ai_score": evaluation.score,
+                "grader_mode": evaluation.grader_mode,
+            },
+            device_type=payload.device_type,
+        ),
+        session=session,
+        current_user=current_user,
+    )
+
+    return ReviewEvaluateAnswerResponse(
+        unit_id=unit.id,
+        node_slug=unit.node.slug,
+        score=evaluation.score,
+        passed=evaluation.passed,
+        grader_mode=evaluation.grader_mode,
+        model_used=evaluation.model_used,
+        tutor_tone=evaluation.tutor_tone,
+        concept_breakdown=evaluation.concept_breakdown,
+        conceptual_gaps=evaluation.conceptual_gaps,
+        detected_misconceptions=evaluation.detected_misconceptions,
+        elaborative_follow_up=evaluation.elaborative_follow_up,
+        mcp_tools_used=evaluation.mcp_tools_used,
+        rag_citations=evaluation.rag_citations,
+        grade=grade_result,
+    )
