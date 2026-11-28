@@ -4,6 +4,7 @@
   "private": true,
   "description": "Backend Cognitive Lab — Aplicativo Nativo Windows (Tauri v2 + Rust + Sidecar SQLite WAL) para Estudo Ativo de Engenharia Backend",
   "scripts": {
+    "tauri": "tauri",
     "build:engine": "powershell -ExecutionPolicy Bypass -Command \"cd apps/api; .\\.venv\\Scripts\\pyinstaller.exe bcl-engine.spec --noconfirm --clean\"",
     "dev:web": "npm --prefix apps/web run dev",
     "build:web": "npm --prefix apps/web run build",
