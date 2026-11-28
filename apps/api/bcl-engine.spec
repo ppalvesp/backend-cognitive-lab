@@ -1,0 +1,80 @@
+# -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata
+
+SPEC_DIR = Path(SPECPATH).resolve()
+SEEDS_DIR = SPEC_DIR / "app" / "seeds"
+
+datas = [
+    (str(SEEDS_DIR / "*.json"), "app/seeds"),
+]
+for pkg in ("fastapi", "pydantic", "pydantic_settings", "uvicorn", "sqlalchemy", "aiosqlite", "mcp", "httpx", "email_validator"):
+    try:
+        datas += copy_metadata(pkg)
+    except Exception:
+        pass
+
+hiddenimports = [
+    "aiosqlite",
+    "sqlalchemy.dialects.sqlite",
+    "sqlalchemy.dialects.sqlite.aiosqlite",
+    "bcrypt",
+    "jwt",
+    "multipart",
+    "python_multipart",
+    "email_validator",
+    "mcp.server.mcpserver",
+]
+hiddenimports += collect_submodules("app")
+
+a = Analysis(
+    [str(SPEC_DIR / "desktop_entry.py")],
+    pathex=[str(SPEC_DIR)],
+    binaries=[],
+    datas=datas,
+    hiddenimports=hiddenimports,
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[
+        "pytest",
+        "_pytest",
+        "alembic",
+        "mcp.cli",
+        "tkinter",
+        "matplotlib",
+        "numpy",
+        "scipy",
+    ],
+    noarchive=False,
+    optimize=1,
+)
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="bcl-engine",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="bcl-engine",
+)

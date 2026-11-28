@@ -1,0 +1,74 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Backend Cognitive Lab",
+  "version": "0.2.0",
+  "identifier": "com.backendcognitivelab.desktop",
+  "build": {
+    "frontendDist": "../apps/web/out"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Backend Cognitive Lab",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": false,
+        "shadow": true,
+        "center": true,
+        "visible": false,
+        "theme": "Dark"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhCMTQ1RUY4MEJGQjgwQjQKUldTMGdQc0wrRjRVaXhZVVd4RXF4YkxBdmE3ZWoxMXFIVjc2amxaeXpBNStLWDNqaFd0ZzJlUE4K",
+      "endpoints": [
+        "https://github.com/ppalvesp/backend-cognitive-lab/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../apps/api/dist/bcl-engine/": "bcl-engine/"
+    },
+    "category": "DeveloperTool",
+    "shortDescription": "Plataforma nativa de estudo ativo para engenharia Backend (Roadmap 2026 + FSRS v5).",
+    "longDescription": "Aplicativo desktop nativo do Windows para aprendizagem ativa de engenharia Backend baseada no Backend Developer Roadmap 2026, repetição espaçada FSRS v5, prática intercalada, calibração metacognitiva e Tutor RAG híbrido local.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "languages": ["PortugueseBR"],
+        "displayLanguageSelector": false,
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/nsis-header.bmp",
+        "sidebarImage": "icons/nsis-sidebar.bmp",
+        "compression": "lzma"
+      }
+    }
+  }
+}

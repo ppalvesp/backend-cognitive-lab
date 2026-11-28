@@ -1,20 +1,18 @@
 import asyncio
 import json
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import AsyncSessionLocal, engine
+from app.core.config import get_seeds_dir
+from app.core.database import AsyncSessionLocal, engine, init_database_schema
 from app.models.roadmap import LearningUnit, RoadmapNode
 from app.models.science import ScienceRef
 
-SEEDS_DIR = Path(__file__).resolve().parent
-
 
 def _load_json(filename: str) -> Any:
-    path = SEEDS_DIR / filename
+    path = get_seeds_dir() / filename
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -141,6 +139,8 @@ async def seed_database(session: AsyncSession) -> dict[str, int]:
 
 async def _main() -> None:
     try:
+        if engine.dialect.name == "sqlite":
+            await init_database_schema()
         async with AsyncSessionLocal() as session:
             counts = await seed_database(session)
             print(

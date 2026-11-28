@@ -11,6 +11,7 @@ import {
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useAuth } from "@/lib/auth-context";
+import { isTauriDesktop } from "@/lib/desktop-bridge";
 import {
   createIdbQueryPersister,
   flushOfflineReviewOutbox,
@@ -62,7 +63,18 @@ function PwaSyncController({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if ("serviceWorker" in navigator) {
+    if (isTauriDesktop()) {
+      // Native desktop shell serves embedded assets directly from Rust; disable web SW
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => {
+            regs.forEach((reg) => void reg.unregister());
+          })
+          .catch(() => {});
+      }
+      setSwRegistered(false);
+    } else if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((registration) => {

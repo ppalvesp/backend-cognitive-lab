@@ -6,18 +6,18 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
-    DateTime,
     Float,
     ForeignKey,
     Integer,
     String,
     UniqueConstraint,
+    Uuid,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.core.db_types import PortableJSON, UTCDateTime
 
 if TYPE_CHECKING:
     from app.models.roadmap import LearningUnit
@@ -37,16 +37,16 @@ class UserCardState(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
     )
     unit_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("learning_units.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
@@ -54,14 +54,14 @@ class UserCardState(Base):
     stability: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     difficulty: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     due_date: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), index=True, nullable=False
+        UTCDateTime(), index=True, nullable=False
     )
     lapses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     state: Mapped[str] = mapped_column(
         String(20), nullable=False, default="new"
     )
     last_reviewed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        UTCDateTime(), nullable=True
     )
 
     user: Mapped["User"] = relationship(back_populates="card_states")
@@ -82,34 +82,36 @@ class AttemptLog(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
     )
     unit_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("learning_units.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
     )
-    user_answer: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    user_answer: Mapped[dict[str, Any]] = mapped_column(
+        PortableJSON, nullable=False
+    )
     confidence_level: Mapped[str] = mapped_column(
         String(16), nullable=False, default="medium"
     )
     is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
     score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     ai_feedback: Mapped[dict[str, Any] | None] = mapped_column(
-        JSONB, nullable=True
+        PortableJSON, nullable=True
     )
     device_type: Mapped[str] = mapped_column(
         String(16), nullable=False, default="desktop"
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         server_default=func.now(),
         index=True,
         nullable=False,
@@ -133,10 +135,10 @@ class StudyTimeLog(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
@@ -151,7 +153,7 @@ class StudyTimeLog(Base):
     node_slug: Mapped[str | None] = mapped_column(String(120), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(280), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         server_default=func.now(),
         index=True,
         nullable=False,

@@ -1,23 +1,19 @@
-# Arquitetura Técnica — Plataforma de Estudo Ativo para Backend (2026)
+# Arquitetura Técnica — Backend Cognitive Lab (Aplicativo Nativo Windows)
 
-## 1. Visão Geral do Monorepo
+## 1. Visão Geral da Arquitetura Desktop Autocontida
 
-O repositório adota uma arquitetura de monorepo enxuta e desacoplada entre API assíncrona de estudo/cognição (`/apps/api`) e cliente Web responsivo/PWA (`/apps/web`), apoiados por PostgreSQL 16 + `pgvector` via Docker Compose.
+O sistema opera como um **aplicativo nativo real do Windows** sem depender de servidores web em `localhost:3000`, Docker Desktop ou arquivos `.env` manuais:
 
-| Camada | Caminho | Stack Principal | Porta Padrão |
+| Camada | Caminho | Tecnologia | Papel em Produção |
 | :--- | :--- | :--- | :--- |
-| **Banco de Dados & Vetores** | `docker-compose.yml` | PostgreSQL 16 (`pgvector/pgvector:pg16`) | `5432` |
-| **API & Motor Cognitivo** | `/apps/api` | FastAPI, Python 3.12, SQLAlchemy 2.0 Async, Alembic, Pydantic v2 | `8000` |
-| **Aplicação Desktop + Mobile** | `/apps/web` | Next.js (App Router), TypeScript estrito, Tailwind CSS, PWA Manifest | `3000` |
+| **Shell Nativo Windows** | `/src-tauri` | **Tauri v2 (Rust)** + WebView2 Nativo + Windows Job Object | Janela nativa frameless escura, System Tray, trava de instância única, diálogos nativos e supervisão do motor local |
+| **Interface Offline** | `/apps/web` (`out/`) | Next.js Static Export, TypeScript, Tailwind CSS v4, Monaco & Fontes Locais | Embutida diretamente no binário `.exe` compilado, zero requisições a CDNs externos |
+| **Motor Cognitivo Sidecar** | `/apps/api` (`bcl-engine.exe`) | FastAPI, SQLAlchemy 2.0 Async, FSRS v5, RAG Híbrido, PyInstaller (`--onedir`) | Processo headless (`CREATE_NO_WINDOW`) em porta loopback efêmera autenticado via `X-BCL-Desktop-Token` |
+| **Banco & Preferências** | `%LOCALAPPDATA%\BackendCognitiveLab` | **SQLite 3 (`WAL`)** + `PortableVector` + `config.json` | Auto-criado e populado no primeiro boot; backups portáveis `.bclbackup` validados com SHA-256 |
+| **Instalador Windows** | `/dist-installer` | **NSIS (`PortugueseBR`)** via `tauri-bundler` | Setup `.exe` com escolha de diretório, atalhos no Menu Iniciar/Desktop e desinstalador registrado no Windows |
 
-## 2. Separação Ergonômica por Dispositivo
+## 2. Garantias de Engenharia de Sistema no Windows
 
-- **Desktop (`1440x900` — Sessões Profundas de 30–60 min):** Navegação visual do grafo do Backend Roadmap 2026, *Worked Examples* comentados, *Faded Examples* em editor de código estruturado, *Blind Summary* e *Debug Challenges*.
-- **Mobile (`390x844` — Micro-sessões de 3–10 min):** Pré-testes rápidos, fila diária intercalada (*Interleaving*) agendada via **FSRS**, calibração metacognitiva de confiança (`low` | `medium` | `high`) e instalação via PWA.
-
-## 3. Decisões Técnicas do Milestone 0
-
-1. **Conexão Assíncrona Real (`asyncpg` + SQLAlchemy 2.0):** Nenhuma rota utiliza mocks estáticos; o endpoint `GET /health` consulta diretamente o PostgreSQL e inspeciona `pg_extension` para confirmar a presença da extensão `vector`.
-2. **Convenção Determinística de Constraints:** `Base.metadata` define `naming_convention` explícito (`ix_`, `uq_`, `ck_`, `fk_`, `pk_`) para garantir migrações Alembic previsíveis e reversíveis a partir do Milestone 1.
-3. **Migração Inicial (`0001_enable_pgvector`):** Habilita `CREATE EXTENSION IF NOT EXISTS vector` de forma idempotente via Alembic, preparando o banco para embeddings semânticos de `science_refs`.
-4. **Manifesto PWA Nativo:** Gerado tipadamente em `apps/web/src/app/manifest.ts` (`/manifest.webmanifest`) com ícones dedicados `192x192` e `512x512` para suporte à instalação no celular e desktop.
+1. **Zero Processos Órfãos (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` + Watchdog PID):** O binário Rust associa `bcl-engine.exe` a um *Job Object* do kernel do Windows e o próprio sidecar monitora o handle do processo pai via `WaitForSingleObject`, garantindo encerramento instantâneo até em finalizações forçadas.
+2. **Isolamento IPC Loopback:** A cada inicialização, o shell aloca uma porta efêmera livre em `127.0.0.1` e um token criptográfico de 48 caracteres hexadecimais (`X-BCL-Desktop-Token`), impedindo acessos não autorizados de páginas externas do navegador.
+3. **Portabilidade Dialética SQL (`SQLite` + `PostgreSQL`):** `PortableJSON`, `UTCDateTime` e `PortableVector` permitem que toda a suíte de 26 testes automatizados e o aplicativo desktop rodem sobre SQLite `WAL` com busca vetorial em `< 1 ms`, mantendo compatibilidade opcional com PostgreSQL/`pgvector`.

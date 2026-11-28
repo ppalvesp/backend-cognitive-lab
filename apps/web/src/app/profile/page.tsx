@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { DesktopSettingsCard } from "@/components/profile/DesktopSettingsCard";
 import { useAuth } from "@/lib/auth-context";
 import type { ExperienceLevel } from "@/lib/types";
 
@@ -207,8 +208,8 @@ export default function ProfilePage() {
                 {user?.name ?? "Estudante Local"}
               </h2>
               <p className="text-xs text-slate-400">
-                Progresso, revisões FSRS e calendário salvos direto no PostgreSQL
-                local.
+                Progresso, revisões FSRS e calendário salvos direto no banco
+                local embarcado.
               </p>
             </div>
           </div>
@@ -224,6 +225,8 @@ export default function ProfilePage() {
             </span>
           </p>
         </section>
+
+        <DesktopSettingsCard />
 
         {resetSuccessMsg && (
           <div

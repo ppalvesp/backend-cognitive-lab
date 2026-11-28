@@ -1,21 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
 import { AuthProvider } from "@/lib/auth-context";
 import { ReadingComfortProvider } from "@/lib/reading-comfort";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -49,10 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="pt-BR"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="pt-BR">
       <body className="min-h-dvh bg-canvas font-sans text-slate-200 antialiased selection:bg-accent/30 selection:text-white">
         <ReadingComfortProvider>
           <AuthProvider>

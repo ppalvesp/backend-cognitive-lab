@@ -1,18 +1,26 @@
+import {
+  getDesktopEngineConnection,
+  type DesktopEngineConnection,
+} from "@/lib/desktop-bridge";
 import type {
   AttemptSubmissionResponse,
   AuthTokenResponse,
+  BackupImportSummaryResponse,
   ConfidenceLevel,
   DeviceType,
   EvaluateSummaryResponse,
   ExperienceLevel,
   FSRSRating,
   NodeStudyCycleResponse,
+  PortableBackupPayload,
   PretestAnchorResponse,
   PretestGenerateResponse,
   RetentionDashboardResponse,
   ReviewGradeResponse,
   ReviewQueueResponse,
   RoadmapGraphResponse,
+  RuntimeConfigRead,
+  RuntimeConfigUpdateRequest,
   ScienceRef,
   StudyCalendarResponse,
   StudyTimeLogRead,
@@ -43,20 +51,70 @@ export interface RoadmapSummaryStats {
 
 const DEFAULT_API_URL = "http://localhost:8000";
 
+let resolvedDesktopConn: DesktopEngineConnection | null = null;
+
 export function getApiBaseUrl(): string {
+  if (resolvedDesktopConn?.baseUrl) {
+    return resolvedDesktopConn.baseUrl;
+  }
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
   return configured ? configured.replace(/\/+$/, "") : DEFAULT_API_URL;
 }
 
-function authHeaders(token?: string | null): HeadersInit {
+async function resolveApiConnection(): Promise<DesktopEngineConnection> {
+  if (resolvedDesktopConn) {
+    return resolvedDesktopConn;
+  }
+  const desktopConn = await getDesktopEngineConnection();
+  if (desktopConn) {
+    resolvedDesktopConn = desktopConn;
+    return desktopConn;
+  }
+  return {
+    baseUrl: getApiBaseUrl(),
+    token: "",
+  };
+}
+
+function buildHeaders(
+  ipcToken: string,
+  authToken?: string | null,
+  includeJsonContentType = true
+): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/json",
-    "Content-Type": "application/json",
   };
-  if (token && token !== "local-single-user") {
-    headers.Authorization = `Bearer ${token}`;
+  if (includeJsonContentType) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (ipcToken) {
+    headers["X-BCL-Desktop-Token"] = ipcToken;
+  }
+  if (authToken && authToken !== "local-single-user") {
+    headers.Authorization = `Bearer ${authToken}`;
   }
   return headers;
+}
+
+async function apiFetch(
+  path: string,
+  options: {
+    method?: string;
+    token?: string | null;
+    body?: unknown;
+    cache?: RequestCache;
+    signal?: AbortSignal;
+  } = {}
+): Promise<Response> {
+  const conn = await resolveApiConnection();
+  const hasBody = options.body !== undefined;
+  return fetch(`${conn.baseUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers: buildHeaders(conn.token, options.token, hasBody),
+    body: hasBody ? JSON.stringify(options.body) : undefined,
+    cache: options.cache,
+    signal: options.signal,
+  });
 }
 
 async function parseOrThrow<T>(response: Response): Promise<T> {
@@ -87,28 +145,12 @@ export async function fetchPlatformTelemetry(signal?: AbortSignal): Promise<{
   stats: RoadmapSummaryStats;
   latencyMs: number;
 }> {
-  const baseUrl = getApiBaseUrl();
   const startedAt = performance.now();
 
   const [healthRes, roadmapRes, scienceRes] = await Promise.all([
-    fetch(`${baseUrl}/health`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal,
-    }),
-    fetch(`${baseUrl}/api/v1/roadmap`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal,
-    }),
-    fetch(`${baseUrl}/api/v1/science`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal,
-    }),
+    apiFetch("/health", { cache: "no-store", signal }),
+    apiFetch("/api/v1/roadmap", { cache: "no-store", signal }),
+    apiFetch("/api/v1/science", { cache: "no-store", signal }),
   ]);
 
   const health = await parseOrThrow<HealthStatusPayload>(healthRes);
@@ -135,10 +177,9 @@ export async function registerLearner(payload: {
   experience_level?: ExperienceLevel;
   onboarding_completed?: boolean;
 }): Promise<AuthTokenResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/register`, {
+  const res = await apiFetch("/api/v1/auth/register", {
     method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
+    body: payload,
   });
   return parseOrThrow<AuthTokenResponse>(res);
 }
@@ -148,13 +189,13 @@ export async function updateOnboardingLevel(params: {
   experienceLevel: ExperienceLevel;
   name?: string;
 }): Promise<UserOnboardingResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/me/onboarding`, {
+  const res = await apiFetch("/api/v1/auth/me/onboarding", {
     method: "PATCH",
-    headers: authHeaders(params.token),
-    body: JSON.stringify({
+    token: params.token,
+    body: {
       experience_level: params.experienceLevel,
       ...(params.name ? { name: params.name } : {}),
-    }),
+    },
   });
   return parseOrThrow<UserOnboardingResponse>(res);
 }
@@ -163,18 +204,16 @@ export async function loginLearner(payload: {
   email: string;
   password: string;
 }): Promise<AuthTokenResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/login`, {
+  const res = await apiFetch("/api/v1/auth/login", {
     method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
+    body: payload,
   });
   return parseOrThrow<AuthTokenResponse>(res);
 }
 
 export async function fetchCurrentUser(token: string): Promise<UserProfile> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
-    method: "GET",
-    headers: authHeaders(token),
+  const res = await apiFetch("/api/v1/auth/me", {
+    token,
     cache: "no-store",
   });
   return parseOrThrow<UserProfile>(res);
@@ -183,9 +222,9 @@ export async function fetchCurrentUser(token: string): Promise<UserProfile> {
 export async function resetCurrentUserProfile(
   token?: string | null
 ): Promise<UserProfile> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/me/reset`, {
+  const res = await apiFetch("/api/v1/auth/me/reset", {
     method: "POST",
-    headers: authHeaders(token),
+    token,
   });
   return parseOrThrow<UserProfile>(res);
 }
@@ -194,9 +233,8 @@ export async function fetchRoadmapGraph(
   token?: string | null,
   signal?: AbortSignal
 ): Promise<RoadmapGraphResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/roadmap`, {
-    method: "GET",
-    headers: authHeaders(token),
+  const res = await apiFetch("/api/v1/roadmap", {
+    token,
     cache: "no-store",
     signal,
   });
@@ -208,11 +246,10 @@ export async function fetchNodeStudyCycle(
   token?: string | null,
   signal?: AbortSignal
 ): Promise<NodeStudyCycleResponse> {
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/study/${encodeURIComponent(slug)}/units`,
+  const res = await apiFetch(
+    `/api/v1/study/${encodeURIComponent(slug)}/units`,
     {
-      method: "GET",
-      headers: authHeaders(token),
+      token,
       cache: "no-store",
       signal,
     }
@@ -227,16 +264,16 @@ export async function submitStudyAttempt(params: {
   confidenceLevel: ConfidenceLevel;
   deviceType?: DeviceType;
 }): Promise<AttemptSubmissionResponse> {
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/study/units/${encodeURIComponent(params.unitId)}/attempts`,
+  const res = await apiFetch(
+    `/api/v1/study/units/${encodeURIComponent(params.unitId)}/attempts`,
     {
       method: "POST",
-      headers: authHeaders(params.token),
-      body: JSON.stringify({
+      token: params.token,
+      body: {
         user_answer: params.userAnswer,
         confidence_level: params.confidenceLevel,
         device_type: params.deviceType ?? detectDeviceType(),
-      }),
+      },
     }
   );
   return parseOrThrow<AttemptSubmissionResponse>(res);
@@ -250,16 +287,16 @@ export async function evaluateBlindSummary(params: {
   token: string;
   deviceType?: DeviceType;
 }): Promise<EvaluateSummaryResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/study/evaluate-summary`, {
+  const res = await apiFetch("/api/v1/study/evaluate-summary", {
     method: "POST",
-    headers: authHeaders(params.token),
-    body: JSON.stringify({
+    token: params.token,
+    body: {
       unit_id: params.unitId,
       node_slug: params.nodeSlug,
       summary_text: params.summaryText,
       confidence_level: params.confidenceLevel,
       device_type: params.deviceType ?? detectDeviceType(),
-    }),
+    },
   });
   return parseOrThrow<EvaluateSummaryResponse>(res);
 }
@@ -269,14 +306,13 @@ export async function requestPretestAnchor(params: {
   questionId: string;
   questionPrompt?: string;
 }): Promise<PretestAnchorResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/study/pretest-anchor`, {
+  const res = await apiFetch("/api/v1/study/pretest-anchor", {
     method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({
+    body: {
       unit_id: params.unitId,
       question_id: params.questionId,
       question_prompt: params.questionPrompt ?? null,
-    }),
+    },
   });
   return parseOrThrow<PretestAnchorResponse>(res);
 }
@@ -286,13 +322,13 @@ export async function generatePretestVariant(params: {
   token?: string | null;
   avoidPrompts?: string[];
 }): Promise<PretestGenerateResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/study/pretest/generate`, {
+  const res = await apiFetch("/api/v1/study/pretest/generate", {
     method: "POST",
-    headers: authHeaders(params.token),
-    body: JSON.stringify({
+    token: params.token,
+    body: {
       unit_id: params.unitId,
       avoid_prompts: params.avoidPrompts ?? [],
-    }),
+    },
   });
   return parseOrThrow<PretestGenerateResponse>(res);
 }
@@ -307,15 +343,11 @@ export async function fetchReviewQueue(params: {
     limit: String(params.limit ?? 20),
     include_new: String(Boolean(params.includeNew)),
   });
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/review/queue?${search.toString()}`,
-    {
-      method: "GET",
-      headers: authHeaders(params.token),
-      cache: "no-store",
-      signal: params.signal,
-    }
-  );
+  const res = await apiFetch(`/api/v1/review/queue?${search.toString()}`, {
+    token: params.token,
+    cache: "no-store",
+    signal: params.signal,
+  });
   return parseOrThrow<ReviewQueueResponse>(res);
 }
 
@@ -327,16 +359,16 @@ export async function submitReviewGrade(params: {
   userAnswer?: Record<string, unknown>;
   deviceType?: DeviceType;
 }): Promise<ReviewGradeResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/review/grade`, {
+  const res = await apiFetch("/api/v1/review/grade", {
     method: "POST",
-    headers: authHeaders(params.token),
-    body: JSON.stringify({
+    token: params.token,
+    body: {
       unit_id: params.unitId,
       rating: params.rating,
       confidence_level: params.confidenceLevel,
       user_answer: params.userAnswer ?? {},
       device_type: params.deviceType ?? detectDeviceType(),
-    }),
+    },
   });
   return parseOrThrow<ReviewGradeResponse>(res);
 }
@@ -345,9 +377,8 @@ export async function fetchRetentionDashboard(
   token: string,
   signal?: AbortSignal
 ): Promise<RetentionDashboardResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/dashboard/retention`, {
-    method: "GET",
-    headers: authHeaders(token),
+  const res = await apiFetch("/api/v1/dashboard/retention", {
+    token,
     cache: "no-store",
     signal,
   });
@@ -364,15 +395,11 @@ export async function fetchStudyCalendar(params: {
   if (params.year) search.set("year", String(params.year));
   if (params.month) search.set("month", String(params.month));
   const qs = search.toString();
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/calendar${qs ? `?${qs}` : ""}`,
-    {
-      method: "GET",
-      headers: authHeaders(params.token),
-      cache: "no-store",
-      signal: params.signal,
-    }
-  );
+  const res = await apiFetch(`/api/v1/calendar${qs ? `?${qs}` : ""}`, {
+    token: params.token,
+    cache: "no-store",
+    signal: params.signal,
+  });
   return parseOrThrow<StudyCalendarResponse>(res);
 }
 
@@ -384,16 +411,16 @@ export async function createStudySessionLog(params: {
   nodeSlug?: string;
   notes?: string;
 }): Promise<StudyTimeLogRead> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/calendar/sessions`, {
+  const res = await apiFetch("/api/v1/calendar/sessions", {
     method: "POST",
-    headers: authHeaders(params.token),
-    body: JSON.stringify({
+    token: params.token,
+    body: {
       study_date: params.studyDate,
       duration_minutes: params.durationMinutes,
       source: params.source ?? "manual",
       node_slug: params.nodeSlug?.trim() || null,
       notes: params.notes?.trim() || null,
-    }),
+    },
   });
   return parseOrThrow<StudyTimeLogRead>(res);
 }
@@ -402,13 +429,10 @@ export async function deleteStudySessionLog(params: {
   token: string;
   sessionId: string;
 }): Promise<void> {
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/calendar/sessions/${params.sessionId}`,
-    {
-      method: "DELETE",
-      headers: authHeaders(params.token),
-    }
-  );
+  const res = await apiFetch(`/api/v1/calendar/sessions/${params.sessionId}`, {
+    method: "DELETE",
+    token: params.token,
+  });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
@@ -417,8 +441,7 @@ export async function deleteStudySessionLog(params: {
 export async function fetchTutorStatus(
   signal?: AbortSignal
 ): Promise<TutorRuntimeStatusResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/tutor/status`, {
-    method: "GET",
+  const res = await apiFetch("/api/v1/tutor/status", {
     cache: "no-store",
     signal,
   });
@@ -433,16 +456,58 @@ export async function askConceptTutor(params: {
   question: string;
   history: TutorChatTurn[];
 }): Promise<TutorChatResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/tutor/chat`, {
+  const res = await apiFetch("/api/v1/tutor/chat", {
     method: "POST",
-    headers: authHeaders(params.token),
-    body: JSON.stringify({
+    token: params.token,
+    body: {
       node_slug: params.nodeSlug,
       unit_type: params.unitType,
       focus_term: params.focusTerm ?? null,
       question: params.question,
       history: params.history,
-    }),
+    },
   });
   return parseOrThrow<TutorChatResponse>(res);
+}
+
+export async function fetchRuntimeConfig(
+  signal?: AbortSignal
+): Promise<RuntimeConfigRead> {
+  const res = await apiFetch("/api/v1/system/runtime-config", {
+    cache: "no-store",
+    signal,
+  });
+  return parseOrThrow<RuntimeConfigRead>(res);
+}
+
+export async function updateRuntimeConfig(
+  payload: RuntimeConfigUpdateRequest
+): Promise<RuntimeConfigRead> {
+  const res = await apiFetch("/api/v1/system/runtime-config", {
+    method: "PATCH",
+    body: payload,
+  });
+  return parseOrThrow<RuntimeConfigRead>(res);
+}
+
+export async function exportPortableBackup(
+  token?: string | null
+): Promise<PortableBackupPayload> {
+  const res = await apiFetch("/api/v1/system/backup/export", {
+    token,
+    cache: "no-store",
+  });
+  return parseOrThrow<PortableBackupPayload>(res);
+}
+
+export async function importPortableBackup(
+  payload: PortableBackupPayload,
+  token?: string | null
+): Promise<BackupImportSummaryResponse> {
+  const res = await apiFetch("/api/v1/system/backup/import", {
+    method: "POST",
+    token,
+    body: payload,
+  });
+  return parseOrThrow<BackupImportSummaryResponse>(res);
 }

@@ -22,14 +22,17 @@ import type {
   LearningUnitRead,
 } from "@/lib/types";
 
-const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
-  ssr: false,
-  loading: () => (
-    <div className="h-[240px] animate-pulse rounded-xl border border-line bg-canvas p-4 font-mono text-xs text-slate-500">
-      Inicializando Monaco Editor...
-    </div>
-  ),
-});
+const MonacoEditor = dynamic(
+  () => import("@/components/study/LocalMonacoEditor"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[240px] animate-pulse rounded-xl border border-line bg-canvas p-4 font-mono text-xs text-slate-500">
+        Inicializando Monaco Editor offline...
+      </div>
+    ),
+  }
+);
 
 interface LineSegment {
   type: "text" | "blank";

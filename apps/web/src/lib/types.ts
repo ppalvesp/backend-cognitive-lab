@@ -444,3 +444,54 @@ export interface TutorRuntimeStatusResponse {
   mcp_server_name: string;
   mcp_tools: string[];
 }
+
+export interface RuntimeConfigRead {
+  desktop_mode: boolean;
+  database_dialect: string;
+  data_dir: string;
+  database_path: string | null;
+  database_size_bytes: number;
+  has_openrouter_api_key: boolean;
+  openrouter_api_key_masked: string;
+  openrouter_model: string;
+  openrouter_base_url: string;
+  ollama_base_url: string;
+  ollama_chat_model: string;
+  ollama_embed_model: string;
+  prefer_local_ollama: boolean;
+  minimize_to_tray: boolean;
+}
+
+export interface RuntimeConfigUpdateRequest {
+  openrouter_api_key?: string | null;
+  openrouter_model?: string | null;
+  openrouter_base_url?: string | null;
+  ollama_base_url?: string | null;
+  ollama_chat_model?: string | null;
+  ollama_embed_model?: string | null;
+  prefer_local_ollama?: boolean | null;
+  minimize_to_tray?: boolean | null;
+}
+
+export interface PortableBackupPayload {
+  schema_version: number;
+  exported_at: string;
+  app_version: string;
+  checksum_sha256: string;
+  user: {
+    name: string;
+    experience_level: string;
+    onboarding_completed: boolean;
+  };
+  card_states: Record<string, unknown>[];
+  attempt_logs: Record<string, unknown>[];
+  study_time_logs: Record<string, unknown>[];
+}
+
+export interface BackupImportSummaryResponse {
+  restored_card_states: number;
+  restored_attempts: number;
+  restored_study_sessions: number;
+  experience_level: string;
+  message: string;
+}

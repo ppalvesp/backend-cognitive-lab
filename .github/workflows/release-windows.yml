@@ -1,0 +1,107 @@
+name: Release Windows Native App (Auto-Update)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: release-windows-main
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-windows:
+    name: Build Signed NSIS Installer & Publish latest.json
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute monotonic SemVer (0.2.<run_number>) & release notes
+        id: meta
+        shell: pwsh
+        run: |
+          $version = "0.2.${{ github.run_number }}"
+          $commitMsg = (git log -1 --pretty=%B).Trim()
+          Write-Host "Computed release version: $version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          # Inject version into package.json, tauri.conf.json, and Cargo.toml in CI workspace
+          $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
+          $pkg.version = $version
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content "package.json" -Encoding UTF8
+
+          $tauriConf = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          $tauriConf.version = $version
+          $tauriConf | ConvertTo-Json -Depth 20 | Set-Content "src-tauri/tauri.conf.json" -Encoding UTF8
+
+          $cargoToml = Get-Content "src-tauri/Cargo.toml" -Raw
+          $cargoToml = [regex]::Replace($cargoToml, '(?m)^version\s*=\s*"[^"]+"', "version = `"$version`"", 1)
+          Set-Content "src-tauri/Cargo.toml" -Value $cargoToml -Encoding UTF8
+
+          $notesFile = Join-Path $env:RUNNER_TEMP "release_notes.txt"
+          "Atualização automática da branch main (v$version): $commitMsg" | Set-Content $notesFile -Encoding UTF8
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "apps/api/requirements.txt"
+
+      - name: Build Python Sidecar Engine (bcl-engine.exe)
+        shell: pwsh
+        working-directory: apps/api
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          pyinstaller bcl-engine.spec --noconfirm --clean
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            apps/web/package-lock.json
+
+      - name: Install Frontend Dependencies & Export Offline Static Bundle
+        shell: pwsh
+        run: |
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix apps/web run build
+
+      - name: Generate Multi-Resolution Icons & NSIS Artwork
+        shell: pwsh
+        run: |
+          python scripts/generate_installer_assets.py
+          npx tauri icon apps/web/public/icons/icon-512.png -o src-tauri/icons
+
+      - name: Setup Rust Stable Toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust Target Dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Build, Sign & Publish GitHub Release (latest.json + NSIS)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v${{ steps.meta.outputs.version }}
+          releaseName: "Backend Cognitive Lab v${{ steps.meta.outputs.version }}"
+          releaseBody: "Build automático a partir do commit `${{ github.sha }}` na branch `main`."
+          releaseDraft: false
+          prerelease: false
+          args: --bundles nsis

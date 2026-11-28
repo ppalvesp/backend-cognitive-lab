@@ -4,18 +4,13 @@ import math
 import re
 import unicodedata
 from dataclasses import dataclass
-from pathlib import Path
 
 import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings, settings
+from app.core.config import Settings, get_seeds_dir, settings
 from app.models.rag import EMBEDDING_DIM, OfficialDocChunk
-
-DOCS_SEED_PATH = (
-    Path(__file__).resolve().parents[1] / "seeds" / "official_docs_seed.json"
-)
 
 
 @dataclass(slots=True)
@@ -37,11 +32,24 @@ def _normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", without_accents).strip()
 
 
+def _cosine_distance_python(vec_a: list[float], vec_b: list[float]) -> float:
+    """Compute exact cosine distance (1 - cos_sim) in <1ms over normalized vectors."""
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return 1.0
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a <= 1e-9 or norm_b <= 1e-9:
+        return 1.0
+    sim = max(-1.0, min(1.0, dot / (norm_a * norm_b)))
+    return 1.0 - sim
+
+
 def deterministic_hash_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[float]:
     """
     Fast, zero-dependency L2-normalized feature-hashed embedding (word unigrams +
-    character 3-grams) so pgvector cosine distance (<=>) works reliably offline
-    and before bge-m3 is downloaded in Ollama.
+    character 3-grams) so cosine distance works reliably offline and before bge-m3
+    is downloaded in Ollama.
     """
     norm = _normalize_text(text)
     vec = [0.0] * dim
@@ -131,8 +139,9 @@ async def ensure_official_docs_seeded(
     force_reembed: bool = False,
 ) -> int:
     """Idempotently upserts official_docs_seed.json into official_doc_chunks."""
+    docs_seed_path = get_seeds_dir() / "official_docs_seed.json"
     raw_items: list[dict[str, object]] = json.loads(
-        DOCS_SEED_PATH.read_text(encoding="utf-8")
+        docs_seed_path.read_text(encoding="utf-8")
     )
     existing_rows = list(
         (await session.execute(select(OfficialDocChunk))).scalars().all()
@@ -205,9 +214,9 @@ async def hybrid_retrieve_docs(
     top_k: int = 3,
 ) -> list[RetrievedDocChunk]:
     """
-    Hybrid RAG over PostgreSQL pgvector:
-    Combines pgvector cosine similarity (<=>) with exact symbol/token matching
-    and bilingual keyword overlap so focused questions never miss their exact
+    Hybrid RAG over Embedded SQLite or PostgreSQL pgvector:
+    Combines vector cosine similarity with exact symbol/token matching and
+    bilingual keyword overlap so focused questions never miss their exact
     official documentation chunk.
     """
     await ensure_official_docs_seeded(session)
@@ -215,7 +224,6 @@ async def hybrid_retrieve_docs(
     combined_query = f"{focus_term or ''} {query}".strip()
     query_vec, vec_model = await compute_embedding(combined_query)
 
-    # Check which embedding model is stored on rows so we match vector spaces cleanly
     sample_model = (
         await session.execute(select(OfficialDocChunk.embedding_model).limit(1))
     ).scalar_one_or_none()
@@ -223,16 +231,38 @@ async def hybrid_retrieve_docs(
         query_vec = deterministic_hash_embedding(combined_query, EMBEDDING_DIM)
         vec_model = "local-trigram-1024"
 
-    distance_col = OfficialDocChunk.embedding.cosine_distance(query_vec).label(
-        "distance"
-    )
-    stmt = select(OfficialDocChunk, distance_col)
-    if stack_filter:
-        stmt = stmt.where(OfficialDocChunk.stack == stack_filter.lower().strip())
-    stmt = stmt.order_by(distance_col.asc())
+    dialect_name = session.get_bind().dialect.name
+    rows_with_distance: list[tuple[OfficialDocChunk, float]] = []
 
-    rows = (await session.execute(stmt)).all()
-    if not rows:
+    if dialect_name == "postgresql":
+        distance_col = OfficialDocChunk.embedding.cosine_distance(  # type: ignore[attr-defined]
+            query_vec
+        ).label("distance")
+        stmt = select(OfficialDocChunk, distance_col)
+        if stack_filter:
+            stmt = stmt.where(
+                OfficialDocChunk.stack == stack_filter.lower().strip()
+            )
+        stmt = stmt.order_by(distance_col.asc())
+        pg_rows = (await session.execute(stmt)).all()
+        rows_with_distance = [
+            (chunk, float(dist if dist is not None else 1.0))
+            for chunk, dist in pg_rows
+        ]
+    else:
+        sqlite_stmt = select(OfficialDocChunk)
+        if stack_filter:
+            sqlite_stmt = sqlite_stmt.where(
+                OfficialDocChunk.stack == stack_filter.lower().strip()
+            )
+        chunks = list((await session.execute(sqlite_stmt)).scalars().all())
+        rows_with_distance = [
+            (chunk, _cosine_distance_python(chunk.embedding, query_vec))
+            for chunk in chunks
+        ]
+        rows_with_distance.sort(key=lambda pair: pair[1])
+
+    if not rows_with_distance:
         return []
 
     norm_query = _normalize_text(query)
@@ -240,8 +270,8 @@ async def hybrid_retrieve_docs(
     norm_focus = _normalize_text(focus_term or "")
 
     scored: list[RetrievedDocChunk] = []
-    for chunk, raw_distance in rows:
-        dist = float(raw_distance if raw_distance is not None else 1.0)
+    vec_backend = "pgvector" if dialect_name == "postgresql" else "sqlite-vec"
+    for chunk, dist in rows_with_distance:
         vector_sim = max(0.0, 1.0 - dist)
 
         symbol_boost = 0.0
@@ -275,9 +305,9 @@ async def hybrid_retrieve_docs(
             vector_sim * 0.55 + symbol_boost + keyword_boost + phase_bonus, 4
         )
         method = (
-            f"pgvector({vec_model})+symbol"
+            f"{vec_backend}({vec_model})+symbol"
             if symbol_boost > 0
-            else f"pgvector({vec_model})+hybrid"
+            else f"{vec_backend}({vec_model})+hybrid"
         )
         scored.append(
             RetrievedDocChunk(

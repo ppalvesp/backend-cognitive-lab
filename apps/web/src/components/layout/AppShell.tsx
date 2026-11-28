@@ -26,10 +26,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CommandPalette } from "@/components/layout/CommandPalette";
+import { DesktopTitlebar } from "@/components/layout/DesktopTitlebar";
+import { UpdatePromptBanner } from "@/components/layout/UpdatePromptBanner";
 import { OnboardingDiagnosticModal } from "@/components/onboarding/OnboardingDiagnosticModal";
 import { usePwaStatus } from "@/components/pwa/PwaProvider";
 import { FocusStudyTimer } from "@/components/study/FocusStudyTimer";
 import { useAuth } from "@/lib/auth-context";
+import { isTauriDesktop } from "@/lib/desktop-bridge";
 import {
   useReadingComfort,
   type CodeFontScale,
@@ -76,8 +79,10 @@ export function AppShell({
   const [isOnline, setIsOnline] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
+    setIsDesktop(isTauriDesktop());
     try {
       setCollapsed(window.localStorage.getItem(SIDEBAR_KEY) === "1");
     } catch {
@@ -142,15 +147,19 @@ export function AppShell({
       : "lg:pl-[248px]";
 
   return (
-    <div className="min-h-dvh bg-canvas text-slate-200">
+    <div
+      className={`min-h-dvh bg-canvas text-slate-200 ${isDesktop ? "pt-9" : ""}`}
+    >
+      <DesktopTitlebar />
+
       {/* ── Sidebar (desktop) ─────────────────────────────────────────── */}
       {!focusMode && (
         <aside
           aria-label="Navegação principal"
           data-testid="desktop-sidebar"
-          className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-canvas transition-[width] duration-200 lg:flex ${
-            collapsed ? "w-[76px]" : "w-[248px]"
-          }`}
+          className={`fixed bottom-0 left-0 z-40 hidden flex-col border-r border-line bg-canvas transition-[width] duration-200 lg:flex ${
+            isDesktop ? "top-9" : "top-0"
+          } ${collapsed ? "w-[76px]" : "w-[248px]"}`}
         >
           <div
             className={`flex h-16 items-center ${
@@ -240,7 +249,11 @@ export function AppShell({
 
       <div className={`flex min-h-dvh flex-col ${sidebarPad}`}>
         {/* ── Top bar ─────────────────────────────────────────────────── */}
-        <header className="sticky top-0 z-30 border-b border-line bg-canvas/80 backdrop-blur-xl">
+        <header
+          className={`sticky z-30 border-b border-line bg-canvas/80 backdrop-blur-xl ${
+            isDesktop ? "top-9" : "top-0"
+          }`}
+        >
           <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-10">
             <div className="flex min-w-0 items-center gap-3">
               {focusMode ? (
@@ -422,6 +435,8 @@ export function AppShell({
             </div>
           </div>
         </header>
+
+        <UpdatePromptBanner />
 
         {/* ── Conteúdo ────────────────────────────────────────────────── */}
         <main

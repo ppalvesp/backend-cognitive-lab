@@ -34,8 +34,17 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Docker / Local Data
+# Docker / Local Data & Desktop Artifacts
 postgres-data/
+target/
+src-tauri/gen/
+dist-installer/
+*.db
+*.db-wal
+*.db-shm
+*.bclbackup
+*.key
+.tauri/
 
 # OS & Editors
 .DS_Store
