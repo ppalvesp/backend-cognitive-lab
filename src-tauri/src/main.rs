@@ -52,6 +52,62 @@ fn open_data_folder(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn start_local_ollama() -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+            let ollama_dir = PathBuf::from(&local_app_data)
+                .join("Programs")
+                .join("Ollama");
+
+            // 1. Prefer the official Ollama Desktop tray app (starts daemon cleanly in tray)
+            let tray_app = ollama_dir.join("ollama app.exe");
+            if tray_app.exists() {
+                Command::new(&tray_app)
+                    .spawn()
+                    .map_err(|e| format!("Não foi possível abrir o Ollama: {e}"))?;
+                return Ok("Aplicativo Ollama iniciado na bandeja do Windows.".to_string());
+            }
+
+            // 2. Fallback to bundled ollama.exe serve (hidden console)
+            let cli_exe = ollama_dir.join("ollama.exe");
+            if cli_exe.exists() {
+                Command::new(&cli_exe)
+                    .arg("serve")
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn()
+                    .map_err(|e| format!("Não foi possível iniciar o serviço do Ollama: {e}"))?;
+                return Ok("Serviço 'ollama serve' iniciado em segundo plano.".to_string());
+            }
+        }
+
+        // 3. Final fallback: ollama in PATH
+        match Command::new("ollama")
+            .arg("serve")
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+        {
+            Ok(_) => Ok("Serviço 'ollama serve' iniciado em segundo plano.".to_string()),
+            Err(_) => Err(
+                "Ollama não encontrado neste computador. Clique em 'Instalar Ollama e Baixar Modelos Agora' primeiro."
+                    .to_string(),
+            ),
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("ollama")
+            .arg("serve")
+            .spawn()
+            .map_err(|e| format!("Não foi possível iniciar o Ollama: {e}"))?;
+        Ok("Serviço do Ollama iniciado.".to_string())
+    }
+}
+
+#[tauri::command]
 fn install_local_ollama() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
@@ -216,6 +272,7 @@ fn main() {
             get_engine_connection,
             set_minimize_to_tray,
             open_data_folder,
+            start_local_ollama,
             install_local_ollama,
             write_text_file,
             read_text_file,

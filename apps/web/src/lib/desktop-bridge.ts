@@ -185,6 +185,16 @@ export async function openLocalDataFolder(path: string): Promise<void> {
   await invoke("open_data_folder", { path });
 }
 
+export async function startLocalOllamaViaShell(): Promise<string> {
+  if (!isTauriDesktop()) {
+    throw new Error(
+      "Iniciar o Ollama localmente está disponível apenas no aplicativo Windows."
+    );
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string>("start_local_ollama");
+}
+
 export async function installLocalOllamaViaShell(): Promise<void> {
   if (!isTauriDesktop()) {
     throw new Error(

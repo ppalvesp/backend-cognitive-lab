@@ -9,6 +9,7 @@ import {
   Database,
   KeyRound,
   Play,
+  Power,
   RefreshCw,
   Save,
   Terminal,
@@ -21,6 +22,7 @@ import {
 import {
   installLocalOllamaViaShell,
   isTauriDesktop,
+  startLocalOllamaViaShell,
 } from "@/lib/desktop-bridge";
 import type {
   RuntimeConfigRead,
@@ -61,6 +63,7 @@ export function DeveloperToolsView() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testingOllama, setTestingOllama] = useState(false);
+  const [startingOllama, setStartingOllama] = useState(false);
   const [installingOllama, setInstallingOllama] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -147,6 +150,47 @@ export function DeveloperToolsView() {
     }
   };
 
+  const handleStartOllama = async () => {
+    setStartingOllama(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const launchMsg = await startLocalOllamaViaShell();
+      setFeedback(`${launchMsg} Verificando conexão...`);
+
+      // Poll up to 4 times (~6s total) until Ollama responds on 127.0.0.1:11434
+      let latestStatus: TutorRuntimeStatusResponse | null = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        latestStatus = await fetchTutorStatus().catch(() => null);
+        if (latestStatus?.ollama_reachable) {
+          break;
+        }
+      }
+
+      if (latestStatus) {
+        setTutorStatus(latestStatus);
+        if (latestStatus.ollama_reachable) {
+          setFeedback(
+            `Ollama aberto e online em ${latestStatus.ollama_base_url}! Modelos: ${latestStatus.installed_ollama_models.join(", ") || "nenhum modelo baixado ainda"}.`
+          );
+        } else {
+          setFeedback(
+            `${launchMsg} Ele ainda está inicializando — clique em 'Testar Conexão Ollama' em alguns segundos.`
+          );
+        }
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível abrir o Ollama localmente."
+      );
+    } finally {
+      setStartingOllama(false);
+    }
+  };
+
   const handleRunOllamaInstaller = async () => {
     setInstallingOllama(true);
     setError(null);
@@ -219,18 +263,31 @@ export function DeveloperToolsView() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {isDesktop && (
-            <button
-              type="button"
-              disabled={installingOllama}
-              data-testid="install-local-ollama-btn"
-              onClick={() => void handleRunOllamaInstaller()}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
-            >
-              <Play className="h-3.5 w-3.5" />
-              {installingOllama
-                ? "Abrindo instalador..."
-                : "Instalar Ollama e Baixar Modelos Agora"}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={startingOllama || installingOllama}
+                data-testid="start-local-ollama-btn"
+                onClick={() => void handleStartOllama()}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+              >
+                <Power className="h-3.5 w-3.5" />
+                {startingOllama ? "Abrindo Ollama..." : "Abrir Ollama"}
+              </button>
+
+              <button
+                type="button"
+                disabled={installingOllama || startingOllama}
+                data-testid="install-local-ollama-btn"
+                onClick={() => void handleRunOllamaInstaller()}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+              >
+                <Play className="h-3.5 w-3.5" />
+                {installingOllama
+                  ? "Abrindo instalador..."
+                  : "Instalar Ollama e Baixar Modelos Agora"}
+              </button>
+            </>
           )}
 
           <button

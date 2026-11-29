@@ -1,6 +1,6 @@
 [package]
 name = "backend-cognitive-lab"
-version = "0.3.2"
+version = "0.3.3"
 description = "Backend Cognitive Lab — Aplicativo Nativo Windows para Estudo Ativo de Engenharia Backend (Roadmap 2026)"
 authors = ["Backend Cognitive Lab"]
 edition = "2021"
