@@ -228,9 +228,9 @@ export function ConceptTutorDrawer({
     const trimmed = rawQuestion.trim();
     if (!trimmed || loading) return;
 
-    const historyPayload: TutorChatTurn[] = messages.map((m) => ({
+    const historyPayload: TutorChatTurn[] = messages.slice(-12).map((m) => ({
       role: m.role,
-      content: m.content,
+      content: m.content.slice(0, 3000),
     }));
 
     const userMsg: RichChatMessage = {
@@ -269,6 +269,8 @@ export function ConceptTutorDrawer({
         setSuggestions(res.follow_up_suggestions);
       }
     } catch (err: unknown) {
+      setScopedMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+      setInputValue(trimmed);
       setError(
         err instanceof Error
           ? err.message

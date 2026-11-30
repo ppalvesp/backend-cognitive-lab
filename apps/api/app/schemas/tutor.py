@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 TutorProvider = Literal["ollama_local", "openrouter_rag", "deterministic_rag"]
 
@@ -15,7 +15,14 @@ class TutorChatRequest(BaseModel):
     unit_type: str = Field(default="worked_example", max_length=40)
     focus_term: str | None = Field(default=None, max_length=120)
     question: str = Field(min_length=2, max_length=1200)
-    history: list[TutorChatTurn] = Field(default_factory=list, max_length=12)
+    history: list[TutorChatTurn] = Field(default_factory=list, max_length=40)
+
+    @field_validator("history", mode="before")
+    @classmethod
+    def _cap_recent_history(cls, value: Any) -> Any:
+        if isinstance(value, list) and len(value) > 40:
+            return value[-40:]
+        return value
 
 
 class TutorCitationRead(BaseModel):
