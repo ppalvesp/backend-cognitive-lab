@@ -159,6 +159,7 @@ export function PretestGate({
         unitId: unit.id,
         questionId,
         questionPrompt,
+        token,
       });
       setAnchors((prev) => ({ ...prev, [questionId]: anchor }));
     } catch (err) {

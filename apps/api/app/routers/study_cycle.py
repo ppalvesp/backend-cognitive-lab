@@ -37,6 +37,12 @@ from app.services.ai_grader import (
     grade_blind_summary,
     grade_with_deterministic_rubric,
 )
+from app.services.doubt_tracker import (
+    format_exercise_label,
+    record_doubts_from_summary_payload,
+    record_doubts_from_unit_attempt,
+    upsert_learner_doubt,
+)
 from app.services.fsrs_engine import (
     FSRSCardInput,
     default_fsrs_engine,
@@ -83,6 +89,7 @@ def _evaluate_unit_attempt(
                 per_question.append(
                     {
                         "question_id": qid,
+                        "prompt": meta.get("prompt", ""),
                         "selected_option_id": chosen,
                         "correct_option_id": expected,
                         "is_correct": hit,
@@ -333,6 +340,7 @@ async def get_node_study_units(
 async def request_pretest_conceptual_anchor(
     payload: PretestAnchorRequest,
     session: AsyncSession = Depends(get_db_session),
+    current_user: User | None = Depends(get_optional_current_user),
 ) -> PretestAnchorResponse:
     unit_result = await session.execute(
         select(LearningUnit)
@@ -366,6 +374,28 @@ async def request_pretest_conceptual_anchor(
         node_title=unit.node.title,
         question_data=question_data,
     )
+    if current_user is not None:
+        prompt_text = str(question_data.get("prompt", "")).strip()
+        await upsert_learner_doubt(
+            session,
+            user_id=current_user.id,
+            node=unit.node,
+            unit=unit,
+            phase=unit.node.phase,
+            node_slug=unit.node.slug,
+            node_title=unit.node.title,
+            unit_type=unit.unit_type,
+            exercise_label=format_exercise_label(
+                unit.unit_type, unit.content_json
+            ),
+            source="anchor_request",
+            concept_key=prompt_text or payload.question_id,
+            concept_label=prompt_text[:95] if prompt_text else f"Dúvida no pré-teste ({unit.node.title})",
+            detail=f"Analogia pedida: {anchor.analogy}",
+            user_excerpt=prompt_text or None,
+        )
+        await session.commit()
+
     return PretestAnchorResponse(
         unit_id=unit.id,
         question_id=anchor.question_id,
@@ -427,7 +457,9 @@ async def submit_unit_attempt(
     current_user: User = Depends(get_current_user),
 ) -> AttemptSubmissionResponse:
     unit_result = await session.execute(
-        select(LearningUnit).where(LearningUnit.id == unit_id)
+        select(LearningUnit)
+        .options(selectinload(LearningUnit.node))
+        .where(LearningUnit.id == unit_id)
     )
     unit = unit_result.scalar_one_or_none()
     if unit is None:
@@ -466,6 +498,15 @@ async def submit_unit_attempt(
         device_type=payload.device_type,
     )
     session.add(attempt)
+    await record_doubts_from_unit_attempt(
+        session,
+        user_id=current_user.id,
+        unit=unit,
+        user_answer=payload.user_answer,
+        is_correct=is_correct,
+        feedback=feedback,
+        seen_at=now,
+    )
     await session.commit()
     await session.refresh(attempt)
 
@@ -579,6 +620,15 @@ async def evaluate_blind_summary(
         device_type=payload.device_type,
     )
     session.add(attempt)
+    await record_doubts_from_summary_payload(
+        session,
+        user_id=current_user.id,
+        unit=unit,
+        summary_text=payload.summary_text,
+        feedback=evaluation.model_dump(),
+        is_review=False,
+        seen_at=now,
+    )
     await session.commit()
     await session.refresh(attempt)
 

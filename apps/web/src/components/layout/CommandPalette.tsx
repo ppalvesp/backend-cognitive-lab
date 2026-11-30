@@ -8,6 +8,7 @@ import {
   Bot,
   CalendarDays,
   Command,
+  HelpCircle,
   Home,
   Info,
   Map as MapIcon,
@@ -162,6 +163,15 @@ export function CommandPalette({
         keywords: "revisao fsrs flashcards",
         icon: Repeat,
         onSelect: go("/review"),
+      },
+      {
+        id: "nav-doubts",
+        group: "Navegação",
+        label: "Dúvidas & Principais Fraquezas",
+        hint: "/doubts",
+        keywords: "duvidas erros fraquezas conceitos professor tutor",
+        icon: HelpCircle,
+        onSelect: go("/doubts"),
       },
       {
         id: "nav-calendar",

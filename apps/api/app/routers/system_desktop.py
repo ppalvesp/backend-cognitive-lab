@@ -17,7 +17,12 @@ from app.core.config import (
 )
 from app.core.database import engine, get_db_session
 from app.core.security import get_current_user
-from app.models.progress import AttemptLog, StudyTimeLog, UserCardState
+from app.models.progress import (
+    AttemptLog,
+    LearnerDoubt,
+    StudyTimeLog,
+    UserCardState,
+)
 from app.models.roadmap import LearningUnit, RoadmapNode
 from app.models.user import User
 from app.schemas.system_desktop import (
@@ -276,6 +281,9 @@ async def import_learner_backup(
     )
     await session.execute(
         delete(StudyTimeLog).where(StudyTimeLog.user_id == current_user.id)
+    )
+    await session.execute(
+        delete(LearnerDoubt).where(LearnerDoubt.user_id == current_user.id)
     )
 
     if payload.user.experience_level in ("zero", "beginner", "intermediate"):

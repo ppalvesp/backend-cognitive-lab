@@ -8,9 +8,12 @@ import type {
   BackupImportSummaryResponse,
   ConfidenceLevel,
   DeviceType,
+  DoubtListResponse,
+  DoubtStatus,
   EvaluateSummaryResponse,
   ExperienceLevel,
   FSRSRating,
+  LearnerDoubtRead,
   NodeStudyCycleResponse,
   PortableBackupPayload,
   PretestAnchorResponse,
@@ -306,9 +309,11 @@ export async function requestPretestAnchor(params: {
   unitId: string;
   questionId: string;
   questionPrompt?: string;
+  token?: string | null;
 }): Promise<PretestAnchorResponse> {
   const res = await apiFetch("/api/v1/study/pretest-anchor", {
     method: "POST",
+    token: params.token,
     body: {
       unit_id: params.unitId,
       question_id: params.questionId,
@@ -531,4 +536,75 @@ export async function importPortableBackup(
     body: payload,
   });
   return parseOrThrow<BackupImportSummaryResponse>(res);
+}
+
+export async function fetchLearnerDoubts(
+  token: string,
+  signal?: AbortSignal
+): Promise<DoubtListResponse> {
+  const res = await apiFetch("/api/v1/doubts", {
+    token,
+    cache: "no-store",
+    signal,
+  });
+  return parseOrThrow<DoubtListResponse>(res);
+}
+
+export async function createManualDoubt(params: {
+  token: string;
+  nodeSlug: string;
+  unitType: string;
+  conceptLabel: string;
+  detail: string;
+  personalNote?: string | null;
+}): Promise<LearnerDoubtRead> {
+  const res = await apiFetch("/api/v1/doubts", {
+    method: "POST",
+    token: params.token,
+    body: {
+      node_slug: params.nodeSlug,
+      unit_type: params.unitType,
+      concept_label: params.conceptLabel,
+      detail: params.detail,
+      personal_note: params.personalNote ?? null,
+    },
+  });
+  return parseOrThrow<LearnerDoubtRead>(res);
+}
+
+export async function updateLearnerDoubt(params: {
+  token: string;
+  doubtId: string;
+  status?: DoubtStatus;
+  personalNote?: string | null;
+}): Promise<LearnerDoubtRead> {
+  const body: Record<string, unknown> = {};
+  if (params.status !== undefined) body.status = params.status;
+  if (params.personalNote !== undefined) body.personal_note = params.personalNote;
+
+  const res = await apiFetch(
+    `/api/v1/doubts/${encodeURIComponent(params.doubtId)}`,
+    {
+      method: "PATCH",
+      token: params.token,
+      body,
+    }
+  );
+  return parseOrThrow<LearnerDoubtRead>(res);
+}
+
+export async function deleteLearnerDoubt(params: {
+  token: string;
+  doubtId: string;
+}): Promise<void> {
+  const res = await apiFetch(
+    `/api/v1/doubts/${encodeURIComponent(params.doubtId)}`,
+    {
+      method: "DELETE",
+      token: params.token,
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
 }

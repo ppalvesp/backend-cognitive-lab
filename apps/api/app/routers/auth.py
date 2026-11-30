@@ -12,7 +12,12 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.models.progress import AttemptLog, StudyTimeLog, UserCardState
+from app.models.progress import (
+    AttemptLog,
+    LearnerDoubt,
+    StudyTimeLog,
+    UserCardState,
+)
 from app.models.user import User
 from app.schemas.auth import (
     AuthTokenResponse,
@@ -207,6 +212,9 @@ async def reset_current_user_profile(
     )
     await session.execute(
         delete(StudyTimeLog).where(StudyTimeLog.user_id == current_user.id)
+    )
+    await session.execute(
+        delete(LearnerDoubt).where(LearnerDoubt.user_id == current_user.id)
     )
 
     current_user.experience_level = "zero"

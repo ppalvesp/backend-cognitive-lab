@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     Uuid,
     func,
@@ -20,7 +21,7 @@ from app.core.database import Base
 from app.core.db_types import PortableJSON, UTCDateTime
 
 if TYPE_CHECKING:
-    from app.models.roadmap import LearningUnit
+    from app.models.roadmap import LearningUnit, RoadmapNode
     from app.models.user import User
 
 
@@ -160,3 +161,80 @@ class StudyTimeLog(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="study_time_logs")
+
+
+class LearnerDoubt(Base):
+    __tablename__ = "learner_doubts"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open', 'resolved')",
+            name="valid_doubt_status",
+        ),
+        CheckConstraint(
+            "source IN ('mistake', 'conceptual_gap', 'misconception', 'tutor_question', 'anchor_request', 'manual')",
+            name="valid_doubt_source",
+        ),
+        UniqueConstraint(
+            "user_id",
+            "dedup_key",
+            name="uq_learner_doubts_user_dedup",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    node_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("roadmap_nodes.id", ondelete="CASCADE"),
+        index=True,
+        nullable=True,
+    )
+    unit_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("learning_units.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    dedup_key: Mapped[str] = mapped_column(String(220), nullable=False)
+    phase: Mapped[int] = mapped_column(Integer, index=True, nullable=False, default=0)
+    phase_title: Mapped[str] = mapped_column(String(180), nullable=False)
+    node_slug: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    node_title: Mapped[str] = mapped_column(String(180), nullable=False)
+    unit_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    exercise_label: Mapped[str] = mapped_column(String(220), nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="mistake"
+    )
+    concept_label: Mapped[str] = mapped_column(String(220), nullable=False)
+    detail: Mapped[str] = mapped_column(Text, nullable=False)
+    user_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    personal_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    occurrences: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    status: Mapped[str] = mapped_column(
+        String(20), index=True, nullable=False, default="open"
+    )
+    first_seen_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        server_default=func.now(),
+        nullable=False,
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        server_default=func.now(),
+        index=True,
+        nullable=False,
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), nullable=True
+    )
+
+    user: Mapped["User"] = relationship(back_populates="learner_doubts")
+    node: Mapped["RoadmapNode | None"] = relationship()
+    unit: Mapped["LearningUnit | None"] = relationship()

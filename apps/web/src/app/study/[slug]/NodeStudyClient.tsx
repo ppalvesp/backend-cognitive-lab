@@ -83,8 +83,21 @@ export default function NodeStudyPage() {
     fetchNodeStudyCycle(slug, token, controller.signal)
       .then((data) => {
         setCycle(data);
-        setPretestUnlocked(data.pretest_completed);
-        setCompleted(data.pretest_completed ? [0] : []);
+        const requestedStage =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("stage")
+            : null;
+        const targetIdx = requestedStage
+          ? data.units.findIndex((u) => u.unit_type === requestedStage)
+          : -1;
+        if (targetIdx > 0) {
+          setPretestUnlocked(true);
+          setActiveStageIndex(targetIdx);
+          setCompleted(data.pretest_completed ? [0] : []);
+        } else {
+          setPretestUnlocked(data.pretest_completed);
+          setCompleted(data.pretest_completed ? [0] : []);
+        }
         setError(null);
       })
       .catch((err: unknown) => {

@@ -8,6 +8,7 @@ import {
   BookOpenCheck,
   CalendarDays,
   CloudUpload,
+  HelpCircle,
   Home,
   Info,
   Map as MapIcon,
@@ -127,6 +128,7 @@ export function AppShell({
       icon: BookOpenCheck,
     },
     { href: "/review", label: "Revisão do dia", icon: Repeat },
+    { href: "/doubts", label: "Dúvidas", icon: HelpCircle },
     { href: "/calendar", label: "Calendário", icon: CalendarDays },
     { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
     { href: "/profile", label: "Perfil e nível", icon: UserCheck },
@@ -138,6 +140,7 @@ export function AppShell({
     { href: "/roadmap", label: "Mapa", icon: MapIcon },
     { href: `/study/${studySlug}`, label: "Estudo", icon: BookOpenCheck },
     { href: "/review", label: "Revisão", icon: Repeat },
+    { href: "/doubts", label: "Dúvidas", icon: HelpCircle },
     { href: "/calendar", label: "Calendário", icon: CalendarDays },
   ];
 
@@ -482,7 +485,7 @@ export function AppShell({
           data-testid="mobile-bottom-bar"
           className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 backdrop-blur-xl lg:hidden"
         >
-          <div className="mx-auto grid max-w-md grid-cols-5">
+          <div className="mx-auto grid max-w-md grid-cols-6">
             {mobileNav.map((item) => {
               const Icon = item.icon;
               const active = isRouteActive(pathname, item.href);

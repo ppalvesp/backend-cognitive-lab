@@ -9,7 +9,12 @@ from app.core.database import Base
 from app.core.db_types import UTCDateTime
 
 if TYPE_CHECKING:
-    from app.models.progress import AttemptLog, StudyTimeLog, UserCardState
+    from app.models.progress import (
+        AttemptLog,
+        LearnerDoubt,
+        StudyTimeLog,
+        UserCardState,
+    )
 
 
 class User(Base):
@@ -52,5 +57,8 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan"
     )
     study_time_logs: Mapped[list["StudyTimeLog"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    learner_doubts: Mapped[list["LearnerDoubt"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )

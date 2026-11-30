@@ -515,3 +515,60 @@ export interface ReviewEvaluateAnswerResponse {
   rag_citations: TutorCitationRead[];
   grade: ReviewGradeResponse;
 }
+
+export type DoubtStatus = "open" | "resolved";
+export type DoubtSource =
+  | "mistake"
+  | "conceptual_gap"
+  | "misconception"
+  | "tutor_question"
+  | "anchor_request"
+  | "manual";
+
+export interface LearnerDoubtRead {
+  id: string;
+  node_id: string | null;
+  unit_id: string | null;
+  phase: number;
+  phase_title: string;
+  node_slug: string;
+  node_title: string;
+  unit_type: string;
+  exercise_label: string;
+  source: DoubtSource;
+  concept_label: string;
+  detail: string;
+  user_excerpt: string | null;
+  personal_note: string | null;
+  occurrences: number;
+  status: DoubtStatus;
+  first_seen_at: string;
+  last_seen_at: string;
+  resolved_at: string | null;
+}
+
+export interface PhaseDoubtSummary {
+  phase: number;
+  phase_title: string;
+  open_count: number;
+  resolved_count: number;
+}
+
+export interface WeakestSubphaseSummary {
+  node_slug: string;
+  node_title: string;
+  phase: number;
+  phase_title: string;
+  open_count: number;
+  total_occurrences: number;
+}
+
+export interface DoubtListResponse {
+  total_open: number;
+  total_resolved: number;
+  recurrent_count: number;
+  weakest_subphase: WeakestSubphaseSummary | null;
+  by_phase: PhaseDoubtSummary[];
+  top_weaknesses: LearnerDoubtRead[];
+  items: LearnerDoubtRead[];
+}

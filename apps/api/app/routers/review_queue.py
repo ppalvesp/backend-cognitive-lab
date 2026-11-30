@@ -28,6 +28,10 @@ from app.schemas.review import (
 )
 from app.schemas.science import ScienceRefRead
 from app.services.ai_grader import OllamaUnavailableError, grade_blind_summary
+from app.services.doubt_tracker import (
+    record_doubt_from_review_grade,
+    record_doubts_from_summary_payload,
+)
 from app.services.fsrs_engine import (
     FSRSCardInput,
     FSRSEngine,
@@ -243,6 +247,8 @@ async def _process_review_grade(
     payload: ReviewGradeRequest,
     session: AsyncSession,
     current_user: User,
+    *,
+    record_review_doubt: bool = True,
 ) -> ReviewGradeResponse:
     unit_result = await session.execute(
         select(LearningUnit)
@@ -325,6 +331,17 @@ async def _process_review_grade(
         device_type=payload.device_type,
     )
     session.add(attempt)
+    if record_review_doubt:
+        await record_doubt_from_review_grade(
+            session,
+            user_id=current_user.id,
+            unit=unit,
+            rating=payload.rating,
+            illusion_of_competence=schedule.calibration.illusion_of_competence,
+            calibration_message=schedule.calibration.message,
+            user_answer=payload.user_answer,
+            seen_at=now,
+        )
     await session.commit()
     await session.refresh(card_state)
     await session.refresh(attempt)
@@ -568,6 +585,14 @@ async def evaluate_discursive_review_answer(
         ) from exc
 
     auto_rating = score_to_fsrs_rating(evaluation.passed, evaluation.score)
+    await record_doubts_from_summary_payload(
+        session,
+        user_id=current_user.id,
+        unit=unit,
+        summary_text=payload.user_answer_text,
+        feedback=evaluation.model_dump(),
+        is_review=True,
+    )
     grade_result = await _process_review_grade(
         payload=ReviewGradeRequest(
             unit_id=unit.id,
@@ -582,6 +607,7 @@ async def evaluate_discursive_review_answer(
         ),
         session=session,
         current_user=current_user,
+        record_review_doubt=False,
     )
 
     return ReviewEvaluateAnswerResponse(

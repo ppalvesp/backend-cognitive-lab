@@ -412,6 +412,7 @@ async def generate_dynamic_pretest_variant(
 
     answer_key = {
         q.id: {
+            "prompt": q.prompt,
             "correct_option_id": q.correct_option_id,
             "explanation": q.explanation,
         }
