@@ -87,6 +87,10 @@ export function BlindSummary({
 
   const covered = evaluation?.concept_breakdown.filter((c) => c.covered) ?? [];
   const gaps = evaluation?.concept_breakdown.filter((c) => !c.covered) ?? [];
+  const extraGaps =
+    evaluation?.conceptual_gaps.filter(
+      (gap) => !gaps.some((g) => g.evidence_or_gap.trim() === gap.trim())
+    ) ?? [];
 
   return (
     <div className="space-y-5" data-testid="stage-blind-summary">
@@ -231,7 +235,7 @@ export function BlindSummary({
               </section>
             )}
 
-            {gaps.length > 0 && (
+            {(gaps.length > 0 || extraGaps.length > 0) && (
               <section className="space-y-2.5">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-300">
                   <Lightbulb className="h-4 w-4" />
@@ -249,6 +253,14 @@ export function BlindSummary({
                       <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
                         {item.evidence_or_gap}
                       </p>
+                    </li>
+                  ))}
+                  {extraGaps.map((gap, idx) => (
+                    <li
+                      key={`extra-gap-${idx}`}
+                      className="rounded-xl border border-amber-400/15 bg-amber-400/[0.05] p-3.5 text-[13px] leading-relaxed text-amber-100"
+                    >
+                      {gap}
                     </li>
                   ))}
                 </ul>

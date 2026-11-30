@@ -251,9 +251,21 @@ def _reconcile_llm_score(
                 float(c.get("weight", 1.0)) for c in matched_in_rubric
             )
             ratio = covered_weight / max(total_weight, 1e-6)
+            if (
+                len(matched_in_rubric) == len(required_concepts)
+                and not structured.conceptual_gaps
+                and not structured.detected_misconceptions
+            ):
+                return 1.0
             return round(min(raw_score, min(1.0, ratio + 0.05)), 4)
 
     ratio = len(covered_ids) / len(breakdown)
+    if (
+        len(covered_ids) == len(breakdown)
+        and not structured.conceptual_gaps
+        and not structured.detected_misconceptions
+    ):
+        return 1.0
     return round(min(raw_score, min(1.0, ratio + 0.05)), 4)
 
 
@@ -459,10 +471,10 @@ def _build_rag_grading_prompts(
         "2. EVIDÊNCIA CONCRETA: Só marque covered = true quando o texto em learner_blind_summary demonstrar o conceito de fato; cite brevemente o trecho do aluno em evidence_or_gap. Mesmo no Modo Zero (tom acolhedor), seja 100% honesto na nota — gentileza não significa aprovar resposta errada ou vazia.\n"
         "3. NÃO compare por decoreba literal: se o aluno explicou o mecanismo certo com suas próprias palavras ou analogias corretas, dê crédito total.\n"
         "4. NÃO reescreva um texto-padrão idealizado pelo aluno.\n"
-        "5. Aponte apenas lacunas conceituais reais e equívocos técnicos verificados contra a documentação oficial.\n"
+        "5. Aponte apenas lacunas conceituais reais em conceptual_gaps e equívocos ou erros técnicos reais em detected_misconceptions (verificados contra a documentação oficial). NUNCA coloque elogios, confirmações de acerto ou observações positivas (ex.: 'O aluno não caiu na armadilha...') em detected_misconceptions; se não houver erro técnico, retorne detected_misconceptions como [].\n"
         "6. Preencha cada item de concept_breakdown (mantendo os mesmos concept_id da rubrica) em português claro.\n"
         "7. Gere uma única pergunta socrática em elaborative_follow_up ('Por que...' ou 'Como...').\n"
-        "8. ESCALA DA NOTA: O campo score DEVE ser obrigatoriamente um número decimal entre 0.0 e 1.0 (ex.: 0.0 = sem domínio, 0.5 = parcial, 0.85 = bom, 1.0 = completo). Nunca use escala 0–5, 0–10 ou 0–100."
+        "8. ESCALA E CONSISTÊNCIA DA NOTA: O campo score DEVE ser obrigatoriamente um número decimal entre 0.0 e 1.0 (ex.: 0.0 = sem domínio, 0.5 = parcial, 0.85 = bom, 1.0 = completo). Nunca use escala 0–5, 0–10 ou 0–100. Se todos os conceitos estiverem com covered = true e não houver lacunas nem imprecisões, atribua score = 1.0; se atribuir score < 1.0, explique objetivamente o que faltou ou precisa ser aprofundado em conceptual_gaps (e/ou marque covered = false no conceito correspondente)."
         f"{vocab_block}{rag_block}"
     )
 

@@ -397,6 +397,41 @@ async def test_gibberish_and_hallucinated_llm_scores_are_strictly_rejected(
     )
     assert reconciled == 0.0
 
+    # 2b. When all concepts are covered and there are no gaps/misconceptions,
+    #     an arbitrary lower LLM score (e.g. 0.75) reconciles to 1.0; if gaps exist, 0.75 is kept.
+    full_covered_no_gaps = _LLMStructuredPayload(
+        score=0.75,
+        concept_breakdown=[
+            ConceptBreakdownItem(
+                concept_id="c1",
+                label="Cliente",
+                covered=True,
+                evidence_or_gap="Explicou cliente.",
+            ),
+            ConceptBreakdownItem(
+                concept_id="c2",
+                label="Servidor",
+                covered=True,
+                evidence_or_gap="Explicou servidor.",
+            ),
+        ],
+        conceptual_gaps=[],
+        detected_misconceptions=[],
+        elaborative_follow_up="Como escalar isso?",
+    )
+    rubric_two = {
+        "required_concepts": [
+            {"concept_id": "c1", "weight": 1.0},
+            {"concept_id": "c2", "weight": 1.0},
+        ]
+    }
+    assert _reconcile_llm_score(full_covered_no_gaps, rubric_two) == 1.0
+
+    full_covered_with_gap = full_covered_no_gaps.model_copy(
+        update={"conceptual_gaps": ["Faltou detalhar o código de status."]}
+    )
+    assert _reconcile_llm_score(full_covered_with_gap, rubric_two) == 0.75
+
     # Verify the Ollama grading path is invoked directly without keyword-script shortcuts
     async def fake_ollama_grader(**kwargs):  # type: ignore[no-untyped-def]
         return ai_grader.BlindSummaryEvaluationResult(

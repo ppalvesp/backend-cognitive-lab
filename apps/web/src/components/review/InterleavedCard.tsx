@@ -486,7 +486,13 @@ export function InterleavedCard() {
                     </div>
                   )}
 
-                  {gaps.length > 0 && (
+                  {(gaps.length > 0 ||
+                    evaluation.conceptual_gaps.some(
+                      (gap) =>
+                        !gaps.some(
+                          (g) => g.evidence_or_gap.trim() === gap.trim()
+                        )
+                    )) && (
                     <div className="space-y-1.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
                         <Lightbulb className="h-3.5 w-3.5" />
@@ -506,6 +512,21 @@ export function InterleavedCard() {
                             </p>
                           </li>
                         ))}
+                        {evaluation.conceptual_gaps
+                          .filter(
+                            (gap) =>
+                              !gaps.some(
+                                (g) => g.evidence_or_gap.trim() === gap.trim()
+                              )
+                          )
+                          .map((gap, idx) => (
+                            <li
+                              key={`extra-gap-${idx}`}
+                              className="rounded-xl border border-amber-400/15 bg-amber-400/[0.05] p-3 text-xs leading-relaxed text-amber-100"
+                            >
+                              {gap}
+                            </li>
+                          ))}
                       </ul>
                     </div>
                   )}
