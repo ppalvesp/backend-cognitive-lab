@@ -5,7 +5,7 @@ import unicodedata
 from typing import Any, Literal
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import Settings, settings
 
@@ -122,6 +122,23 @@ class _LLMStructuredPayload(BaseModel):
     detected_misconceptions: list[str]
     elaborative_follow_up: str
 
+    @field_validator("score", mode="before")
+    @classmethod
+    def _normalize_score_scale(cls, value: Any) -> float:
+        """Normalize local LLM scores if the model replies on a 0-5, 0-10, or 0-100 scale."""
+        raw = float(value)
+        if raw < 0.0:
+            return 0.0
+        if raw <= 1.0:
+            return round(raw, 4)
+        if raw <= 5.0:
+            return round(raw / 5.0, 4)
+        if raw <= 10.0:
+            return round(raw / 10.0, 4)
+        if raw <= 100.0:
+            return round(raw / 100.0, 4)
+        return 1.0
+
 
 class _LLMAnchorPayload(BaseModel):
     analogy: str
@@ -144,7 +161,7 @@ OPENROUTER_RESPONSE_SCHEMA: dict[str, Any] = {
                 "elaborative_follow_up",
             ],
             "properties": {
-                "score": {"type": "number"},
+                "score": {"type": "number", "minimum": 0, "maximum": 1},
                 "concept_breakdown": {
                     "type": "array",
                     "items": {
@@ -444,7 +461,8 @@ def _build_rag_grading_prompts(
         "4. NÃO reescreva um texto-padrão idealizado pelo aluno.\n"
         "5. Aponte apenas lacunas conceituais reais e equívocos técnicos verificados contra a documentação oficial.\n"
         "6. Preencha cada item de concept_breakdown (mantendo os mesmos concept_id da rubrica) em português claro.\n"
-        "7. Gere uma única pergunta socrática em elaborative_follow_up ('Por que...' ou 'Como...')."
+        "7. Gere uma única pergunta socrática em elaborative_follow_up ('Por que...' ou 'Como...').\n"
+        "8. ESCALA DA NOTA: O campo score DEVE ser obrigatoriamente um número decimal entre 0.0 e 1.0 (ex.: 0.0 = sem domínio, 0.5 = parcial, 0.85 = bom, 1.0 = completo). Nunca use escala 0–5, 0–10 ou 0–100."
         f"{vocab_block}{rag_block}"
     )
 
@@ -735,8 +753,8 @@ async def grade_blind_summary(
     if http_client is None and cfg.prefer_local_ollama and cfg.bcl_desktop_mode:
         raise OllamaUnavailableError(
             f"O modelo local Ollama ({cfg.ollama_chat_model}) não respondeu em {cfg.ollama_base_url}. "
-            "Abra/inicie o Ollama local para avaliar respostas discursivas com IA + RAG/MCP "
-            "(ou configure uma chave OpenRouter em Perfil → Aplicativo Windows)."
+            "Abra o Ollama em Ferramentas do Desenvolvedor (>_) para avaliar respostas discursivas com IA + RAG/MCP "
+            "(ou configure uma chave OpenRouter na mesma aba)."
         )
 
     fallback = grade_with_deterministic_rubric(

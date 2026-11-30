@@ -1,6 +1,6 @@
 {
   "name": "backend-active-learning-monorepo",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Backend Cognitive Lab — Aplicativo Nativo Windows (Tauri v2 + Rust + Sidecar SQLite WAL) para Estudo Ativo de Engenharia Backend",
   "scripts": {
