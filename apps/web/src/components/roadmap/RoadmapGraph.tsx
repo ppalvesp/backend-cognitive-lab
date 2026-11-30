@@ -383,8 +383,21 @@ export function RoadmapGraph() {
     );
   }
 
-  const recommendedNode =
+  const rawRecommendedNode =
     graph.nodes.find((n) => n.slug === graph.recommended_start_slug) ?? null;
+  const minPhase = graph.phase_0_unlocked ? 0 : 1;
+  const recommendedNode =
+    rawRecommendedNode && rawRecommendedNode.mastery_status !== "mastered"
+      ? rawRecommendedNode
+      : (graph.nodes.find(
+          (n) =>
+            n.phase >= minPhase &&
+            n.available_units_count > 0 &&
+            n.mastery_status !== "mastered"
+        ) ?? rawRecommendedNode);
+  const recommendedSlug =
+    recommendedNode?.slug ?? graph.recommended_start_slug;
+  const hasCompletedAny = stats.done > 0;
   const phasesToShow = graph.phases.filter(
     (p) =>
       (selectedPhase === null || p.phase === selectedPhase) &&
@@ -408,7 +421,8 @@ export function RoadmapGraph() {
                 Modo do Zero ativo · Fase 0 liberada
               </p>
               <h2 className="text-lg font-semibold tracking-tight text-slate-50">
-                Comece por &ldquo;{recommendedNode?.title ?? "0.1"}&rdquo;
+                {hasCompletedAny ? "Continue por" : "Comece por"} &ldquo;
+                {recommendedNode?.title ?? "0.1"}&rdquo;
               </h2>
               <p className="text-sm leading-relaxed text-slate-400">
                 Um aquecimento leve, com analogias do cotidiano, antes de entrar
@@ -417,11 +431,11 @@ export function RoadmapGraph() {
             </div>
           </div>
           <Link
-            href={`/study/${graph.recommended_start_slug}`}
+            href={`/study/${recommendedSlug}`}
             data-testid="phase-zero-start-cta"
             className="relative z-10 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-canvas transition-colors hover:bg-emerald-400"
           >
-            Começar agora
+            {hasCompletedAny ? "Próximo módulo" : "Começar agora"}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </section>

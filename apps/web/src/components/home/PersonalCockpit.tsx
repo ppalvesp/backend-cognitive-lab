@@ -103,21 +103,53 @@ export function PersonalCockpit() {
     return () => controller.abort();
   }, [token]);
 
+  const nodesBySlug = new Map(
+    (roadmap?.nodes ?? []).map((node) => [node.slug, node])
+  );
+  const lastStudyNode = lastStudy ? nodesBySlug.get(lastStudy.slug) : undefined;
+  const isLastStudyMastered = lastStudyNode?.mastery_status === "mastered";
+
+  // Find next uncompleted node with available content in phase order
+  const nextAvailableNode = (() => {
+    const nodes = roadmap?.nodes ?? [];
+    if (nodes.length === 0) return null;
+    const minPhase = user?.experience_level === "zero" ? 0 : 1;
+    return (
+      nodes.find(
+        (n) =>
+          n.phase >= minPhase &&
+          n.available_units_count > 0 &&
+          n.mastery_status !== "mastered"
+      ) ??
+      nodes.find(
+        (n) => n.available_units_count > 0 && n.mastery_status !== "mastered"
+      ) ??
+      null
+    );
+  })();
+
   const fallbackSlug =
+    nextAvailableNode?.slug ??
     roadmap?.recommended_start_slug ??
     (user?.experience_level === "zero" ? "web-real-life" : "internet-basics");
   const fallbackTitle =
-    fallbackSlug === "web-real-life"
+    nextAvailableNode?.title ??
+    (fallbackSlug === "web-real-life"
       ? "0.1 Como a Web Funciona na Vida Real"
-      : "1.1 Como a Internet Funciona (TCP/IP & Sockets)";
+      : "1.1 Como a Internet Funciona (TCP/IP & Sockets)");
 
-  const resumeSlug = lastStudy?.slug ?? fallbackSlug;
-  const resumeTitle = lastStudy?.title ?? fallbackTitle;
-  const resumeSubtitle = lastStudy
-    ? `Fase ${lastStudy.phase} · Última etapa: ${lastStudy.stageLabel}`
-    : user?.experience_level === "zero"
-      ? "Fase 0 · Ponto de partida recomendado para quem está começando do zero"
-      : "Fase 1 · Próximo módulo recomendado do seu roadmap";
+  const shouldResumeLastStudy = Boolean(lastStudy && !isLastStudyMastered);
+  const resumeSlug = shouldResumeLastStudy ? lastStudy!.slug : fallbackSlug;
+  const resumeTitle = shouldResumeLastStudy ? lastStudy!.title : fallbackTitle;
+  const resumeSubtitle = shouldResumeLastStudy
+    ? `Fase ${lastStudy!.phase} · Última etapa: ${lastStudy!.stageLabel}`
+    : isLastStudyMastered && nextAvailableNode
+      ? `✓ "${lastStudy!.title}" concluído (100%) · Próximo módulo da Fase ${nextAvailableNode.phase}`
+      : nextAvailableNode
+        ? `Fase ${nextAvailableNode.phase} · Próximo módulo recomendado do seu roadmap`
+        : user?.experience_level === "zero"
+          ? "Fase 0 · Ponto de partida recomendado para quem está começando do zero"
+          : "Fase 1 · Próximo módulo recomendado do seu roadmap";
 
   const dailyGoal = calendar?.recommendations.daily;
   const dueCount = dashboard?.due_now_count ?? 0;
@@ -170,7 +202,11 @@ export function PersonalCockpit() {
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500"
             >
               <Play className="h-4 w-4" />
-              {lastStudy ? "Continuar estudo" : "Começar agora"}
+              {shouldResumeLastStudy
+                ? "Continuar estudo"
+                : isLastStudyMastered
+                  ? "Ir para o próximo módulo"
+                  : "Começar agora"}
             </Link>
             <Link
               href="/roadmap"
