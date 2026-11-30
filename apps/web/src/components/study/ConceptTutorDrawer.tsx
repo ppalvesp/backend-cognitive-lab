@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import { askConceptTutor, fetchTutorStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import {
+  formatExplainSelectionPrompt,
+  formatQuoteSelectionDraft,
+  SelectionTutorPopover,
+} from "./SelectionTutorPopover";
 import type {
   ConceptGlossaryItem,
   TutorChatTurn,
@@ -117,6 +122,12 @@ function providerLabel(provider?: TutorProvider, model?: string): string {
   return "RAG Oficial pgvector (Offline)";
 }
 
+export interface TutorExternalPrompt {
+  id: number;
+  text: string;
+  autoSend: boolean;
+}
+
 export function ConceptTutorDrawer({
   open,
   onOpen,
@@ -126,6 +137,8 @@ export function ConceptTutorDrawer({
   unitType,
   focusItem,
   initialDraft,
+  externalPrompt,
+  onExternalPromptConsumed,
 }: {
   open: boolean;
   onOpen: () => void;
@@ -135,6 +148,8 @@ export function ConceptTutorDrawer({
   unitType: string;
   focusItem: ConceptGlossaryItem | null;
   initialDraft?: string | null;
+  externalPrompt?: TutorExternalPrompt | null;
+  onExternalPromptConsumed?: () => void;
 }) {
   const { token } = useAuth();
   const [status, setStatus] = useState<TutorRuntimeStatusResponse | null>(null);
@@ -147,6 +162,9 @@ export function ConceptTutorDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const conversationRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastConsumedPromptIdRef = useRef<number | null>(null);
 
   const focusTerm = focusItem?.term ?? null;
   const scopeKey = `${nodeSlug}::${focusTerm ?? "__general__"}`;
@@ -195,34 +213,6 @@ export function ConceptTutorDrawer({
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
-
-  if (!open) {
-    const savedCount = messages.filter((m) => m.role === "assistant").length;
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        data-testid="floating-tutor-fab"
-        aria-label="Abrir Tutor IA com RAG e MCP"
-        className="fixed bottom-20 right-4 z-40 inline-flex h-12 items-center gap-2.5 rounded-full border border-accent/50 bg-accent-strong px-4 text-xs font-semibold text-white shadow-xl shadow-indigo-950/60 transition-all hover:scale-[1.02] hover:bg-indigo-500 lg:bottom-5 lg:right-5"
-      >
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-        </span>
-        <Bot className="h-4 w-4" />
-        <span>Tutor IA</span>
-        {savedCount > 0 && (
-          <span
-            data-testid="floating-tutor-saved-count"
-            className="num rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]"
-          >
-            {savedCount}
-          </span>
-        )}
-      </button>
-    );
-  }
 
   const sendQuestion = async (rawQuestion: string) => {
     const trimmed = rawQuestion.trim();
@@ -280,6 +270,51 @@ export function ConceptTutorDrawer({
       setLoading(false);
     }
   };
+
+  const sendQuestionRef = useRef(sendQuestion);
+  sendQuestionRef.current = sendQuestion;
+
+  useEffect(() => {
+    if (!open || !externalPrompt) return;
+    if (lastConsumedPromptIdRef.current === externalPrompt.id) return;
+    lastConsumedPromptIdRef.current = externalPrompt.id;
+
+    if (externalPrompt.autoSend) {
+      void sendQuestionRef.current(externalPrompt.text);
+    } else {
+      setInputValue(externalPrompt.text);
+      inputRef.current?.focus();
+    }
+    onExternalPromptConsumed?.();
+  }, [open, externalPrompt, onExternalPromptConsumed]);
+
+  if (!open) {
+    const savedCount = messages.filter((m) => m.role === "assistant").length;
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        data-testid="floating-tutor-fab"
+        aria-label="Abrir Tutor IA com RAG e MCP"
+        className="fixed bottom-20 right-4 z-40 inline-flex h-12 items-center gap-2.5 rounded-full border border-accent/50 bg-accent-strong px-4 text-xs font-semibold text-white shadow-xl shadow-indigo-950/60 transition-all hover:scale-[1.02] hover:bg-indigo-500 lg:bottom-5 lg:right-5"
+      >
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
+        </span>
+        <Bot className="h-4 w-4" />
+        <span>Tutor IA</span>
+        {savedCount > 0 && (
+          <span
+            data-testid="floating-tutor-saved-count"
+            className="num rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]"
+          >
+            {savedCount}
+          </span>
+        )}
+      </button>
+    );
+  }
 
   return (
     <div
@@ -390,7 +425,11 @@ export function ConceptTutorDrawer({
         </div>
 
         {/* ── Conversation Area ──────────────────────────────────────────── */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <div
+          ref={conversationRef}
+          data-testid="tutor-conversation-area"
+          className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5"
+        >
           {/* Card context anchor */}
           {focusItem && (
             <div className="rounded-xl border border-line bg-canvas/80 p-3.5 text-xs space-y-1.5">
@@ -535,6 +574,7 @@ export function ConceptTutorDrawer({
         >
           <div className="flex items-end gap-2">
             <textarea
+              ref={inputRef}
               rows={2}
               value={inputValue}
               data-testid="tutor-chat-input"
@@ -560,6 +600,23 @@ export function ConceptTutorDrawer({
           </div>
         </form>
       </div>
+
+      <SelectionTutorPopover
+        containerRef={conversationRef}
+        excludeSelector="input, textarea, button, a"
+        disabled={loading}
+        testId="tutor-selection-ask-pill"
+        onExplainDirectly={(snippet) => {
+          void sendQuestion(formatExplainSelectionPrompt(snippet));
+        }}
+        onQuoteInInput={(snippet) => {
+          const quote = formatQuoteSelectionDraft(snippet);
+          setInputValue((prev) =>
+            prev.trim() ? `${prev.trim()}\n\n${quote}` : quote
+          );
+          inputRef.current?.focus();
+        }}
+      />
     </div>
   );
 }

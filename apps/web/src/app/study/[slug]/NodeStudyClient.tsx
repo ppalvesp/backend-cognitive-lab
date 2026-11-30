@@ -3,12 +3,20 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Check, ChevronDown, Lock, Sparkles } from "lucide-react";
+import { Bot, Check, ChevronDown, Lock } from "lucide-react";
 import { AuthPromptBanner } from "@/components/auth/AuthPromptBanner";
 import { AppShell } from "@/components/layout/AppShell";
 import { BlindSummary } from "@/components/study/BlindSummary";
 import { ConceptGlossaryRail } from "@/components/study/ConceptGlossaryRail";
-import { ConceptTutorDrawer } from "@/components/study/ConceptTutorDrawer";
+import {
+  ConceptTutorDrawer,
+  type TutorExternalPrompt,
+} from "@/components/study/ConceptTutorDrawer";
+import {
+  formatExplainSelectionPrompt,
+  formatQuoteSelectionDraft,
+  SelectionTutorPopover,
+} from "@/components/study/SelectionTutorPopover";
 import { DebugChallenge } from "@/components/study/DebugChallenge";
 import { FadedEditor } from "@/components/study/FadedEditor";
 import { GlossaryConnectorOverlay } from "@/components/study/GlossaryConnectorOverlay";
@@ -61,11 +69,9 @@ export default function NodeStudyPage() {
   const [tutorInitialDraft, setTutorInitialDraft] = useState<string | null>(
     null
   );
-  const [selectionPopup, setSelectionPopup] = useState<{
-    text: string;
-    x: number;
-    y: number;
-  } | null>(null);
+  const [tutorExternalPrompt, setTutorExternalPrompt] =
+    useState<TutorExternalPrompt | null>(null);
+  const nextPromptIdRef = useRef(1);
   const [showConnectors, setShowConnectors] = useState(true);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const studyLayoutRef = useRef<HTMLDivElement | null>(null);
@@ -102,59 +108,6 @@ export default function NodeStudyPage() {
     window.addEventListener("bcl:open-tutor", handleOpenTutorEvent);
     return () =>
       window.removeEventListener("bcl:open-tutor", handleOpenTutorEvent);
-  }, []);
-
-  // Detect text/code selection inside the study page to offer 1-click "Explicar seleção com IA"
-  useEffect(() => {
-    const updateSelectionPopup = () => {
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-        setSelectionPopup(null);
-        return;
-      }
-      const rawText = sel.toString().trim();
-      if (rawText.length < 2 || rawText.length > 320) {
-        setSelectionPopup(null);
-        return;
-      }
-      const anchorNode = sel.anchorNode;
-      const rootEl = studyRootRef.current;
-      if (!anchorNode || !rootEl || !rootEl.contains(anchorNode)) {
-        setSelectionPopup(null);
-        return;
-      }
-      const parentEl =
-        anchorNode instanceof HTMLElement
-          ? anchorNode
-          : anchorNode.parentElement;
-      if (
-        parentEl?.closest(
-          "input, textarea, [data-testid='concept-tutor-drawer']"
-        )
-      ) {
-        setSelectionPopup(null);
-        return;
-      }
-
-      const rect = sel.getRangeAt(0).getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) {
-        setSelectionPopup(null);
-        return;
-      }
-      const clampedX = Math.min(
-        window.innerWidth - 130,
-        Math.max(120, rect.left + rect.width / 2)
-      );
-      const clampedY = Math.max(68, rect.top - 10);
-      setSelectionPopup({ text: rawText, x: clampedX, y: clampedY });
-    };
-
-    document.addEventListener("mouseup", updateSelectionPopup);
-    document.addEventListener("keyup", updateSelectionPopup);
-    return () => {
-      document.removeEventListener("mouseup", updateSelectionPopup);
-      document.removeEventListener("keyup", updateSelectionPopup);
-    };
   }, []);
 
   useEffect(() => {
@@ -258,6 +211,19 @@ export default function NodeStudyPage() {
   const openTutorWithDraft = (draft: string) => {
     setTutorFocusItem(null);
     setTutorInitialDraft(draft);
+    setTutorOpen(true);
+  };
+  const sendSelectionToTutor = (snippet: string, autoSend: boolean) => {
+    const id = nextPromptIdRef.current++;
+    setTutorFocusItem(null);
+    setTutorInitialDraft(null);
+    setTutorExternalPrompt({
+      id,
+      text: autoSend
+        ? formatExplainSelectionPrompt(snippet)
+        : formatQuoteSelectionDraft(snippet),
+      autoSend,
+    });
     setTutorOpen(true);
   };
 
@@ -603,31 +569,13 @@ export default function NodeStudyPage() {
             )}
           </>
         )}
-        {selectionPopup && (
-          <button
-            type="button"
-            data-testid="selection-ask-tutor-pill"
-            style={{
-              left: `${selectionPopup.x}px`,
-              top: `${selectionPopup.y}px`,
-              transform: "translate(-50%, -100%)",
-            }}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              const snippet = selectionPopup.text;
-              setSelectionPopup(null);
-              window.getSelection()?.removeAllRanges();
-              openTutorWithDraft(
-                `Pode me explicar de forma simples este trecho selecionado: \`${snippet}\`?`
-              );
-            }}
-            className="fixed z-50 inline-flex items-center gap-1.5 rounded-full border border-accent/60 bg-overlay px-3.5 py-1.5 text-xs font-semibold text-indigo-100 shadow-xl shadow-black/60 transition-transform hover:scale-[1.03] hover:bg-accent-strong hover:text-white"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
-            Explicar seleção com IA
-          </button>
-        )}
+        <SelectionTutorPopover
+          containerRef={studyRootRef}
+          excludeSelector="input, textarea, button, [data-testid='concept-tutor-drawer']"
+          testId="selection-ask-tutor-pill"
+          onExplainDirectly={(snippet) => sendSelectionToTutor(snippet, true)}
+          onQuoteInInput={(snippet) => sendSelectionToTutor(snippet, false)}
+        />
 
         <ConceptTutorDrawer
           open={tutorOpen}
@@ -638,6 +586,8 @@ export default function NodeStudyPage() {
           unitType={activeUnit?.unit_type ?? "worked_example"}
           focusItem={tutorFocusItem}
           initialDraft={tutorInitialDraft}
+          externalPrompt={tutorExternalPrompt}
+          onExternalPromptConsumed={() => setTutorExternalPrompt(null)}
         />
       </div>
     </AppShell>
