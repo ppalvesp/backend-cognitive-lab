@@ -105,9 +105,11 @@ async def _call_llm_json(
                     )
 
             async with httpx.AsyncClient(
-                timeout=httpx.Timeout(max(300.0, active_cfg.ollama_timeout_seconds), connect=10.0)
+                timeout=httpx.Timeout(120.0, connect=10.0)
             ) as client:
-                resp = await client.post(
+                chunks_buf: list[str] = []
+                async with client.stream(
+                    "POST",
                     f"{active_cfg.ollama_base_url.rstrip('/')}/api/chat",
                     json={
                         "model": active_cfg.ollama_summary_model,
@@ -115,17 +117,28 @@ async def _call_llm_json(
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
                         ],
-                        "stream": False,
+                        "stream": True,
                         "think": False,
                         "format": "json",
                         "options": {
                             "temperature": 0.2,
                             "num_ctx": 8192,
+                            "num_predict": 2500,
                         },
                     },
-                )
-                resp.raise_for_status()
-                content = resp.json()["message"]["content"]
+                ) as resp:
+                    resp.raise_for_status()
+                    async for line in resp.aiter_lines():
+                        if not line.strip():
+                            continue
+                        piece = json.loads(line)
+                        msg = piece.get("message") or {}
+                        if isinstance(msg, dict) and msg.get("content"):
+                            chunks_buf.append(str(msg["content"]))
+                        if piece.get("done"):
+                            break
+
+                content = "".join(chunks_buf)
                 return (
                     _parse_json_object(content),
                     "ollama",
