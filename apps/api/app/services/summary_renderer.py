@@ -105,6 +105,11 @@ def _render_question_html(q: QuestionItem, page_map: dict[str, int]) -> str:
         if q.caveat
         else ""
     )
+    variations_html = (
+        f'\n    <p class="source-note"><strong>Variações que já caíram:</strong> {_esc(q.variations)}</p>'
+        if q.variations
+        else ""
+    )
 
     return f"""  <article class="question" id="{_esc(q.id)}">
     <div class="question-heading"><span class="question-number">{q.number}</span><h4>{_esc(q.title)}</h4></div>
@@ -115,7 +120,7 @@ def _render_question_html(q: QuestionItem, page_map: dict[str, int]) -> str:
 {alts_html}
     </ul>
     <p class="gabarito">Gabarito: {_esc(q.correct_letter)}</p>
-{just_html}{caveat_html}
+{just_html}{caveat_html}{variations_html}
   </article>"""
 
 

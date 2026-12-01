@@ -75,6 +75,7 @@ async def _call_llm_json(
     provider: str = "openrouter",
     cfg: Settings | None = None,
     max_retries: int = 2,
+    max_tokens: int = 8192,
 ) -> tuple[dict[str, Any], str, str]:
     """Call OpenRouter (default fast API) or Ollama expecting a strict JSON object response."""
     active_cfg = cfg or settings
@@ -114,7 +115,7 @@ async def _call_llm_json(
                                 {"role": "user", "content": user_prompt},
                             ],
                             "temperature": 0.2,
-                            "max_tokens": 4096,
+                            "max_tokens": max_tokens,
                             "response_format": {"type": "json_object"},
                         },
                     )
@@ -262,12 +263,22 @@ async def generate_study_summary(
     notify("Indexando trechos dos PDFs (RAG)", 15)
     index = await SummaryVectorIndex.build(bundle.chunks, active_cfg)
 
+    is_rich_api = provider == "openrouter"
     notify("Planejando blocos temáticos e prioridades", 28)
-    outline_sample = _build_outline_sample(bundle)
+    outline_sample = _build_outline_sample(
+        bundle,
+        max_chars=24000 if is_rich_api else 9000,
+    )
     outline_sys = (
         "Você é um assistente especialista em educação médica (pt-BR). "
-        "Sua tarefa é estruturar um resumo para prova a partir de trechos de slides/provas. "
+        "Sua tarefa é estruturar um resumo completo para prova a partir de slides, capítulos e provas antigas. "
         "Retorne APENAS JSON válido, sem texto fora do JSON."
+    )
+    section_count_rule = (
+        "Gere 1 seção detalhada por capítulo/aula principal (entre 4 e 12 itens em sections_plan), "
+        "cobrindo TODOS os capítulos/arquivos enviados na ordem lógica."
+        if is_rich_api
+        else "Gere entre 2 e 6 itens em sections_plan cobrindo TODOS os capítulos/arquivos enviados de forma equilibrada (não concentre tudo em apenas parte dos arquivos)."
     )
     outline_user = f"""
 Disciplina: {metadata.discipline}
@@ -279,14 +290,14 @@ Amostra dos arquivos:
 
 Retorne um JSON com exatamente estas chaves:
 {{
-  "description": "Frase curta descrevendo o escopo das aulas.",
+  "description": "Frase descrevendo o escopo completo das aulas e fontes.",
   "sections_plan": [
     {{
       "id": "sec-1",
-      "title": "Nome curto e claro do bloco temático",
+      "title": "Nome claro do capítulo ou bloco temático",
       "area": "Nome curto da área para agrupar questões",
-      "source_note": "Ex.: Base: aula X (N slides)",
-      "query": "termos-chave para buscar no RAG",
+      "source_note": "Ex.: Base: Capítulo 38 (37 páginas)",
+      "query": "termos-chave detalhados para buscar no RAG",
       "priority": 1
     }}
   ],
@@ -294,20 +305,20 @@ Retorne um JSON com exatamente estas chaves:
     {{
       "priority": 1,
       "theme": "Tema central",
-      "presence": "Como aparece nos arquivos",
+      "presence": "Onde e quantas vezes aparece nas fontes/provas",
       "justification": "Por que merece prioridade"
     }}
   ],
   "divergences": [
     {{
-      "source_ref": "Arquivo / trecho",
-      "caveat": "Possível ambiguidade, valor divergente ou dado sem fonte",
-      "how_to_study": "Como o aluno deve confirmar ou usar na prova"
+      "source_ref": "Arquivo / questão / trecho",
+      "caveat": "Divergência entre prova/gabarito e livro, erro de slide ou dado sem fonte",
+      "how_to_study": "Como o aluno deve confirmar ou o que marcar na prova"
     }}
   ],
   "professor_checklist": ["Ponto objetivo para confirmar com o professor"]
 }}
-Gere entre 2 e 6 itens em sections_plan cobrindo TODOS os capítulos/arquivos enviados de forma equilibrada (não concentre tudo em apenas parte dos arquivos).
+{section_count_rule}
 """
     outline_json, used_provider, used_model = await _call_llm_json(
         system_prompt=outline_sys,
@@ -353,15 +364,52 @@ Gere entre 2 e 6 itens em sections_plan cobrindo TODOS os capítulos/arquivos en
         pct_base = 35 + int(((idx - 1) / max(1, total_blocks)) * 45)
         notify(f"Gerando resumo do bloco {idx}/{total_blocks}: {sec_title}", pct_base)
 
-        rag_chunks = await index.retrieve(sec_query, top_k=7, cfg=active_cfg)
+        rag_chunks = await index.retrieve(
+            sec_query,
+            top_k=20 if is_rich_api else 7,
+            cfg=active_cfg,
+        )
         rag_context = _format_chunks_context(rag_chunks)
 
-        sec_sys = (
-            "Você escreve resumos didáticos de Medicina em português do Brasil seguindo rigorosamente "
-            "as fontes fornecidas. Não invente números, sinais ou condutas. "
-            "Retorne APENAS JSON válido."
-        )
-        sec_user = f"""
+        if is_rich_api:
+            sec_sys = (
+                "Você escreve guias de estudo aprofundados de Medicina em português do Brasil seguindo "
+                "rigorosamente as fontes fornecidas. O resumo deve bastar para o aluno APRENDER TODO o conteúdo "
+                "cobrável do capítulo/aula, não apenas tópicos superficiais. Inclua definições, números exatos, "
+                "faixas, fórmulas, mecanismos passo a passo, classificações, tabelas comparativas ricas e "
+                "bullets 'Complemento — tema'. Não invente dados ausentes nas fontes. Retorne APENAS JSON válido."
+            )
+            sec_user = f"""
+Escreva a seção {idx} do resumo com MÁXIMO detalhamento didático: "{sec_title}".
+Fontes recuperadas:
+{rag_context}
+
+Retorne um JSON com:
+{{
+  "paragraphs": [
+    "3 a 6 parágrafos densos e bem estruturados explicando conceitos, mecanismos fisiopatológicos/celulares, valores de referência, pressões/doses e fórmulas das fontes (cite páginas quando útil)."
+  ],
+  "bullets": [
+    "6 a 12 bullets detalhados cobrindo subtópicos, exceções, mnemônicos e itens 'Complemento — tema: explicação completa'."
+  ],
+  "tables": [
+    {{
+      "title": "Tabela comparativa / resumo numérico",
+      "headers": ["Parâmetro / Conceito", "Valores / Características", "Mecanismo / Relevância Clínica"],
+      "rows": [["Exemplo", "Valor", "Detalhe"]]
+    }}
+  ],
+  "warnings": ["Ressalva importante caso haja dúvida, divergência ou limitação nas fontes (ou lista vazia)"],
+  "what_usually_falls": "Lista detalhada do que costuma cair em prova neste tema e armadilhas clássicas."
+}}
+"""
+        else:
+            sec_sys = (
+                "Você escreve resumos didáticos de Medicina em português do Brasil seguindo rigorosamente "
+                "as fontes fornecidas. Não invente números, sinais ou condutas. "
+                "Retorne APENAS JSON válido."
+            )
+            sec_user = f"""
 Escreva a seção {idx} do resumo: "{sec_title}".
 Fontes recuperadas via RAG:
 {rag_context}
@@ -419,35 +467,48 @@ Retorne um JSON com:
         if exam_chunks:
             exam_rag = await index.retrieve(
                 f"questao prova {sec_title} {sec_query}",
-                top_k=4,
+                top_k=8 if is_rich_api else 4,
                 cfg=active_cfg,
             )
             exam_only = [c for c in exam_rag if _is_exam_filename(c.filename)]
             if not exam_only:
-                exam_only = exam_chunks[:3]
+                exam_only = exam_chunks[: (6 if is_rich_api else 3)]
             exam_context = (
-                "\n\nTrechos de PROVAS ANTIGAS enviadas (priorize adaptar/comentar questões reais desses arquivos e cite o nome do arquivo em where_it_fell):\n"
+                "\n\nTrechos de PROVAS ANTIGAS enviadas (priorize adaptar/comentar questões reais desses arquivos e cite o nome do arquivo/prova em where_it_fell):\n"
                 + _format_chunks_context(exam_only)
             )
 
+        target_q_count = (
+            max(questions_per_section, 4) if is_rich_api else questions_per_section
+        )
         q_sys = (
-            "Você elabora questões de revisão médica no padrão de prova em pt-BR. "
+            "Você elabora questões comentadas de Medicina no padrão de prova em pt-BR. "
             "REGRAS CRÍTICAS:\n"
             "1) O título da questão NUNCA pode entregar a resposta ou o diagnóstico, e deve ser ÚNICO "
             "(não repita títulos já usados e não copie exemplos).\n"
-            "2) Se houver trechos de PROVAS ANTIGAS, priorize questões reais deles (citando o arquivo em where_it_fell).\n"
+            "2) Se houver trechos de PROVAS ANTIGAS, priorize questões reais deles (citando o arquivo/prova em where_it_fell).\n"
             "3) Se houver cálculo numérico, confira a aritmética passo a passo antes de preencher correct_letter.\n"
             "4) Apenas UMA alternativa tem is_correct=true e deve corresponder exatamente a correct_letter.\n"
             "5) Justifique TODAS as 4 alternativas (A, B, C, D) com precisão científica baseada nas fontes.\n"
-            "Retorne APENAS JSON válido."
+            + (
+                "6) Quando aplicável, preencha 'variations' com variações que já caíram e 'caveat' se algum gabarito divergir da literatura.\n"
+                if is_rich_api
+                else ""
+            )
+            + "Retorne APENAS JSON válido."
         )
         used_titles_note = (
             f"Títulos já usados (NÃO repita): {', '.join(q.title for q in questions)}\n"
             if questions
             else ""
         )
+        extra_fields = (
+            ',\n      "variations": "Opcional: variações que já caíram ou null",\n      "caveat": "Opcional: conflito entre gabarito e livro ou null"'
+            if is_rich_api
+            else ""
+        )
         q_user = f"""
-Crie {questions_per_section} questões de revisão baseadas nestas fontes sobre "{sec_title}":
+Crie {target_q_count} questões de revisão baseadas nestas fontes sobre "{sec_title}":
 {rag_context}{exam_context}
 
 {used_titles_note}Retorne um JSON com:
@@ -455,16 +516,16 @@ Crie {questions_per_section} questões de revisão baseadas nestas fontes sobre 
   "questions": [
     {{
       "title": "Rótulo neutro e único do cenário clínico/tema (sem entregar resposta)",
-      "where_it_fell": "Bloco {sec_title}",
+      "where_it_fell": "Bloco {sec_title} / Prova",
       "stars": 4,
-      "statement": "Enunciado clínico/conceitual objetivo.",
+      "statement": "Enunciado clínico/conceitual completo e fiel às fontes.",
       "correct_letter": "B",
       "alternatives": [
         {{"letter": "A", "text": "Texto A", "is_correct": false, "explanation": "Motivo pelo qual está errada."}},
         {{"letter": "B", "text": "Texto B", "is_correct": true, "explanation": "Motivo pelo qual está correta."}},
         {{"letter": "C", "text": "Texto C", "is_correct": false, "explanation": "Motivo pelo qual está errada."}},
         {{"letter": "D", "text": "Texto D", "is_correct": false, "explanation": "Motivo pelo qual está errada."}}
-      ]
+      ]{extra_fields}
     }}
   ]
 }}
@@ -513,6 +574,8 @@ Crie {questions_per_section} questões de revisão baseadas nestas fontes sobre 
                     statement=str(raw_q.get("statement") or ""),
                     alternatives=alts,
                     correct_letter=correct_letter,
+                    caveat=str(raw_q["caveat"]).strip() if raw_q.get("caveat") else None,
+                    variations=str(raw_q["variations"]).strip() if raw_q.get("variations") else None,
                 )
             )
             question_counter += 1

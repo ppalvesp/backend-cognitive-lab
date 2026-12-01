@@ -94,6 +94,7 @@ class QuestionItem(BaseModel):
     alternatives: list[QuestionAlternative] = Field(default_factory=list)
     correct_letter: str
     caveat: str | None = None
+    variations: str | None = None
 
 
 class SourceFileReport(BaseModel):
