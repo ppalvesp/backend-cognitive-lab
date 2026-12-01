@@ -14,7 +14,7 @@ from app.schemas.study_summary import (
     SummaryJobStatusResponse,
     SummaryMetadata,
 )
-from app.services.pdf_extractor import extract_pdf_bundle
+from app.services.pdf_extractor import extract_documents_bundle
 from app.services.summary_generator import generate_study_summary
 from app.services.summary_renderer import render_summary_pdf_two_pass
 
@@ -67,10 +67,10 @@ async def _run_summary_job(
         job.progress_pct = pct
 
     try:
-        _on_progress("Extraindo texto dos PDFs enviados", 8)
-        bundle = await asyncio.to_thread(extract_pdf_bundle, files)
+        _on_progress("Extraindo conteúdo dos arquivos enviados", 8)
+        bundle = await extract_documents_bundle(files)
         if not bundle.chunks:
-            raise ValueError("Nenhum texto legível foi extraído dos PDFs enviados.")
+            raise ValueError("Nenhum texto legível foi extraído dos arquivos enviados.")
 
         doc, used_provider, used_model = await generate_study_summary(
             bundle=bundle,
@@ -118,12 +118,12 @@ async def start_summary_generation(
     author_group: str = Form("Turma 34"),
     ordered_by: str = Form(""),
     questions_per_section: int = Form(3),
-    provider: str = Form("ollama"),
+    provider: str = Form("openrouter"),
 ) -> SummaryJobStatusResponse:
     if not files:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Envie pelo menos um arquivo PDF.",
+            detail="Envie pelo menos um arquivo (PDF, PPTX, DOCX, PNG/JPG ou TXT).",
         )
 
     loaded_files: list[tuple[str, bytes]] = []

@@ -72,13 +72,18 @@ async def _call_llm_json(
     *,
     system_prompt: str,
     user_prompt: str,
-    provider: str = "ollama",
+    provider: str = "openrouter",
     cfg: Settings | None = None,
     max_retries: int = 2,
 ) -> tuple[dict[str, Any], str, str]:
-    """Call Ollama (or OpenRouter) expecting a strict JSON object response."""
+    """Call OpenRouter (default fast API) or Ollama expecting a strict JSON object response."""
     active_cfg = cfg or settings
     last_error: Exception | None = None
+
+    if provider == "openrouter" and not active_cfg.openrouter_api_key.strip():
+        raise RuntimeError(
+            "Chave da API OpenRouter não configurada. Adicione sua API Key nas Configurações do app."
+        )
 
     resolved_ollama_model: str | None = None
     if provider != "openrouter":
@@ -92,14 +97,14 @@ async def _call_llm_json(
 
     for attempt in range(max_retries + 1):
         try:
-            if provider == "openrouter" and active_cfg.openrouter_api_key:
+            if provider == "openrouter":
                 async with httpx.AsyncClient(
-                    timeout=httpx.Timeout(active_cfg.ollama_timeout_seconds, connect=5.0)
+                    timeout=httpx.Timeout(90.0, connect=10.0)
                 ) as client:
                     resp = await client.post(
                         f"{active_cfg.openrouter_base_url.rstrip('/')}/chat/completions",
                         headers={
-                            "Authorization": f"Bearer {active_cfg.openrouter_api_key}",
+                            "Authorization": f"Bearer {active_cfg.openrouter_api_key.strip()}",
                             "Content-Type": "application/json",
                         },
                         json={
@@ -109,6 +114,7 @@ async def _call_llm_json(
                                 {"role": "user", "content": user_prompt},
                             ],
                             "temperature": 0.2,
+                            "max_tokens": 4096,
                             "response_format": {"type": "json_object"},
                         },
                     )
@@ -242,7 +248,7 @@ async def generate_study_summary(
     metadata: SummaryMetadata,
     themes_hint: str = "",
     questions_per_section: int = 3,
-    provider: str = "ollama",
+    provider: str = "openrouter",
     cfg: Settings | None = None,
     on_progress: ProgressCallback | None = None,
 ) -> tuple[StudySummaryDocument, str, str]:

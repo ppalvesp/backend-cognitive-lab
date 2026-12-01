@@ -636,7 +636,7 @@ export async function startSummaryGeneration(params: {
   form.append("author_group", params.authorGroup ?? "Turma 34");
   form.append("ordered_by", params.orderedBy ?? "");
   form.append("questions_per_section", String(params.questionsPerSection ?? 3));
-  form.append("provider", params.provider ?? "ollama");
+  form.append("provider", params.provider ?? "openrouter");
 
   const res = await fetch(`${conn.baseUrl}/api/v1/summaries/generate`, {
     method: "POST",

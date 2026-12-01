@@ -42,7 +42,7 @@ export function SummariesGeneratorView() {
   const [authorGroup, setAuthorGroup] = useState("Turma 34");
   const [orderedBy, setOrderedBy] = useState("");
   const [questionsPerSection, setQuestionsPerSection] = useState(3);
-  const [provider, setProvider] = useState<"ollama" | "openrouter">("ollama");
+  const [provider, setProvider] = useState<"ollama" | "openrouter">("openrouter");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,17 +91,19 @@ export function SummariesGeneratorView() {
 
   const handleAddFiles = (incoming: FileList | null) => {
     if (!incoming) return;
-    const pdfs = Array.from(incoming).filter(
-      (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
-    );
-    if (pdfs.length === 0) {
-      setError("Selecione apenas arquivos no formato PDF.");
+    const allowedExts = [".pdf", ".pptx", ".docx", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".md"];
+    const valid = Array.from(incoming).filter((f) => {
+      const lower = f.name.toLowerCase();
+      return allowedExts.some((ext) => lower.endsWith(ext));
+    });
+    if (valid.length === 0) {
+      setError("Selecione arquivos nos formatos PDF, PPTX, DOCX, PNG/JPG ou TXT.");
       return;
     }
     setError(null);
     setFiles((prev) => {
       const existingNames = new Set(prev.map((f) => `${f.name}:${f.size}`));
-      const unique = pdfs.filter(
+      const unique = valid.filter(
         (f) => !existingNames.has(`${f.name}:${f.size}`)
       );
       return [...prev, ...unique];
@@ -241,7 +243,7 @@ export function SummariesGeneratorView() {
       >
         <div>
           <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">
-            1. Slides, capítulos e provas antigas (PDF)
+            1. Slides, capítulos, imagens e provas antigas (PDF, PPTX, DOCX, PNG/JPG)
           </label>
           <div
             onDragOver={(e) => e.preventDefault()}
@@ -254,15 +256,15 @@ export function SummariesGeneratorView() {
           >
             <UploadCloud className="mb-2 h-7 w-7 text-accent" />
             <p className="text-sm font-medium text-slate-200">
-              Arraste os PDFs aqui ou clique para selecionar
+              Arraste os arquivos aqui ou clique para selecionar
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Suporta múltiplos arquivos (ex.: capítulos do Guyton + N2 anterior)
+              Suporta múltiplos arquivos: PDF, PPTX, DOCX, PNG, JPG, WEBP e TXT
             </p>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,application/pdf"
+              accept=".pdf,.pptx,.docx,.png,.jpg,.jpeg,.webp,.txt,.md,application/pdf"
               multiple
               className="hidden"
               onChange={(e) => handleAddFiles(e.target.files)}
@@ -414,8 +416,8 @@ export function SummariesGeneratorView() {
               }
               className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
             >
-              <option value="ollama">Ollama Local (qwen3:14b + bge-m3)</option>
-              <option value="openrouter">OpenRouter (Fallback Cloud)</option>
+              <option value="openrouter">OpenRouter API (Padrão · Rápido)</option>
+              <option value="ollama">Ollama Local (Offline)</option>
             </select>
           </div>
         </div>

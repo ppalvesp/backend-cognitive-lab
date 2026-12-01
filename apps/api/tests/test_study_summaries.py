@@ -1,6 +1,9 @@
+from io import BytesIO
 from unittest.mock import AsyncMock, patch
 
+from docx import Document as DocxDocument
 from fastapi.testclient import TestClient
+from pptx import Presentation
 import pymupdf
 import pytest
 
@@ -40,6 +43,32 @@ def test_extract_pdf_bundle_reads_pages_and_chunks() -> None:
     assert bundle.reports[0].extracted_chars > 40
     assert len(bundle.chunks) == 2
     assert "Autossomico dominante" in bundle.chunks[0].text
+
+
+def test_extract_pptx_docx_and_txt_bundle() -> None:
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[1])
+    slide.shapes.title.text = "Bioeletrecidade Celular"
+    slide.placeholders[1].text = "Potencial de repouso e bomba Na+/K+."
+    pptx_buf = BytesIO()
+    prs.save(pptx_buf)
+
+    docx = DocxDocument()
+    docx.add_paragraph("Eletrocardiograma: onda P representa despolarizacao atrial.")
+    docx_buf = BytesIO()
+    docx.save(docx_buf)
+
+    bundle = extract_pdf_bundle([
+        ("aula.pptx", pptx_buf.getvalue()),
+        ("roteiro.docx", docx_buf.getvalue()),
+        ("notas.txt", b"Hemodinamica: lei de Poiseuille."),
+    ])
+
+    assert len(bundle.reports) == 3
+    joined = " ".join(c.text for c in bundle.chunks)
+    assert "Bioeletrecidade Celular" in joined
+    assert "despolarizacao atrial" in joined
+    assert "Poiseuille" in joined
 
 
 @pytest.mark.asyncio
