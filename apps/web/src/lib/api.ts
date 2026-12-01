@@ -29,6 +29,7 @@ import type {
   StudyCalendarResponse,
   StudyTimeLogRead,
   StudyTimeSource,
+  SummaryJobStatusResponse,
   TutorChatResponse,
   TutorChatTurn,
   TutorRuntimeStatusResponse,
@@ -607,4 +608,71 @@ export async function deleteLearnerDoubt(params: {
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
+}
+
+export async function startSummaryGeneration(params: {
+  token?: string | null;
+  files: File[];
+  discipline: string;
+  examName: string;
+  themesHint?: string;
+  institution?: string;
+  authorName?: string;
+  authorGroup?: string;
+  orderedBy?: string;
+  questionsPerSection?: number;
+  provider?: "ollama" | "openrouter";
+}): Promise<SummaryJobStatusResponse> {
+  const conn = await resolveApiConnection();
+  const form = new FormData();
+  for (const file of params.files) {
+    form.append("files", file);
+  }
+  form.append("discipline", params.discipline);
+  form.append("exam_name", params.examName);
+  form.append("themes_hint", params.themesHint ?? "");
+  form.append("institution", params.institution ?? "Faculdade de Medicina");
+  form.append("author_name", params.authorName ?? "Pedro Paulo");
+  form.append("author_group", params.authorGroup ?? "Turma 34");
+  form.append("ordered_by", params.orderedBy ?? "");
+  form.append("questions_per_section", String(params.questionsPerSection ?? 3));
+  form.append("provider", params.provider ?? "ollama");
+
+  const res = await fetch(`${conn.baseUrl}/api/v1/summaries/generate`, {
+    method: "POST",
+    headers: buildHeaders(conn.token, params.token, false),
+    body: form,
+  });
+  return parseOrThrow<SummaryJobStatusResponse>(res);
+}
+
+export async function fetchSummaryJobStatus(
+  jobId: string,
+  token?: string | null,
+  signal?: AbortSignal
+): Promise<SummaryJobStatusResponse> {
+  const res = await apiFetch(`/api/v1/summaries/jobs/${encodeURIComponent(jobId)}`, {
+    token,
+    cache: "no-store",
+    signal,
+  });
+  return parseOrThrow<SummaryJobStatusResponse>(res);
+}
+
+export async function fetchSummaryArtifactBlob(
+  jobId: string,
+  kind: "pdf" | "html",
+  token?: string | null
+): Promise<Blob> {
+  const res = await apiFetch(
+    `/api/v1/summaries/jobs/${encodeURIComponent(jobId)}/${kind}`,
+    {
+      token,
+      cache: "no-store",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.blob();
 }

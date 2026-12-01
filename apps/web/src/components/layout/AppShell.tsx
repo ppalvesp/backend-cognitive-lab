@@ -8,6 +8,7 @@ import {
   BookOpenCheck,
   CalendarDays,
   CloudUpload,
+  FileText,
   HelpCircle,
   Home,
   Info,
@@ -129,6 +130,7 @@ export function AppShell({
     },
     { href: "/review", label: "Revisão do dia", icon: Repeat },
     { href: "/doubts", label: "Dúvidas", icon: HelpCircle },
+    { href: "/summaries", label: "Resumos PDF", icon: FileText },
     { href: "/calendar", label: "Calendário", icon: CalendarDays },
     { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
     { href: "/profile", label: "Perfil e nível", icon: UserCheck },
@@ -141,6 +143,7 @@ export function AppShell({
     { href: `/study/${studySlug}`, label: "Estudo", icon: BookOpenCheck },
     { href: "/review", label: "Revisão", icon: Repeat },
     { href: "/doubts", label: "Dúvidas", icon: HelpCircle },
+    { href: "/summaries", label: "Resumos PDF", icon: FileText },
     { href: "/calendar", label: "Calendário", icon: CalendarDays },
   ];
 

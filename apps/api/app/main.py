@@ -22,6 +22,7 @@ from app.routers import (
     roadmap,
     science,
     study_cycle,
+    summaries,
     system_desktop,
     tutor,
 )
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
         dashboard,
         calendar,
         science,
+        summaries,
         tutor,
         system_desktop,
     )

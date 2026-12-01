@@ -145,6 +145,7 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_chat_model: str = "qwen3:8b"
+    ollama_summary_model: str = "qwen3:14b"
     ollama_embed_model: str = "bge-m3"
     ollama_timeout_seconds: float = 120.0
     prefer_local_ollama: bool = True

@@ -4,11 +4,13 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metada
 
 SPEC_DIR = Path(SPECPATH).resolve()
 SEEDS_DIR = SPEC_DIR / "app" / "seeds"
+TEMPLATES_DIR = SPEC_DIR / "app" / "templates" / "resumo"
 
 crypto_datas, crypto_binaries, crypto_hiddenimports = collect_all("cryptography")
 
 datas = [
     (str(SEEDS_DIR / "*.json"), "app/seeds"),
+    (str(TEMPLATES_DIR / "*"), "app/templates/resumo"),
 ] + crypto_datas
 for pkg in ("fastapi", "pydantic", "pydantic_settings", "uvicorn", "sqlalchemy", "aiosqlite", "mcp", "httpx", "email_validator", "cryptography"):
     try:

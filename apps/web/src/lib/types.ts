@@ -572,3 +572,27 @@ export interface DoubtListResponse {
   top_weaknesses: LearnerDoubtRead[];
   items: LearnerDoubtRead[];
 }
+
+export type SummaryJobStatus = "queued" | "running" | "completed" | "failed";
+
+export interface CoverageGapReport {
+  total_terms_checked: number;
+  covered_terms: number;
+  missing_terms: string[];
+  coverage_ratio: number;
+}
+
+export interface SummaryJobStatusResponse {
+  job_id: string;
+  status: SummaryJobStatus;
+  step: string;
+  progress_pct: number;
+  provider_used: string | null;
+  model_used: string | null;
+  error: string | null;
+  sections_count: number;
+  questions_count: number;
+  coverage_report: CoverageGapReport | null;
+  pdf_ready: boolean;
+  html_ready: boolean;
+}
