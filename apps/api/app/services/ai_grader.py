@@ -8,6 +8,11 @@ import httpx
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import Settings, settings
+from app.services.ollama_client import (
+    ollama_chat_stream,
+    parse_llm_json,
+    resolve_ollama_chat_model,
+)
 
 logger = logging.getLogger("bcl.grader")
 
@@ -513,98 +518,59 @@ async def _grade_via_ollama_rag(
     passing_threshold = float(rubric_json.get("minimum_passing_score", 0.70))
 
     try:
-        probe_timeout = httpx.Timeout(2.5, connect=0.5)
-        chat_timeout = max(float(active_settings.ollama_timeout_seconds), 90.0)
-        async with httpx.AsyncClient(timeout=chat_timeout) as client:
-            tags_resp = await client.get(f"{base}/api/tags", timeout=probe_timeout)
-            if tags_resp.status_code != 200:
-                logger.warning("Ollama /api/tags returned HTTP %s", tags_resp.status_code)
-                return None
-            installed = [
-                str(m.get("name", ""))
-                for m in (tags_resp.json().get("models") or [])
-                if isinstance(m, dict)
-            ]
-            chosen_model = active_settings.ollama_chat_model
-            if installed and chosen_model not in installed:
-                qwen_match = next(
-                    (
-                        m
-                        for m in installed
-                        if "qwen" in m.lower() and "embed" not in m.lower()
-                    ),
-                    None,
-                )
-                non_embed = next(
-                    (
-                        m
-                        for m in installed
-                        if "embed" not in m.lower() and "bge" not in m.lower()
-                    ),
-                    None,
-                )
-                chosen_model = qwen_match or non_embed or ""
-                if not chosen_model:
-                    logger.warning("No chat model installed in Ollama: %s", installed)
-                    return None
+        chosen_model = await resolve_ollama_chat_model(
+            base,
+            active_settings.ollama_chat_model,
+        )
+        if not chosen_model:
+            logger.warning("No chat model installed in Ollama at %s", base)
+            return None
 
-            system_prompt, user_prompt = _build_rag_grading_prompts(
-                summary_text=summary_text,
-                node_title=node_title,
-                content_json=content_json,
-                rubric_json=rubric_json,
-                experience_level=experience_level,
-                rag_docs=rag_docs,
-                vocab_ctx=vocab_ctx,
-            )
+        system_prompt, user_prompt = _build_rag_grading_prompts(
+            summary_text=summary_text,
+            node_title=node_title,
+            content_json=content_json,
+            rubric_json=rubric_json,
+            experience_level=experience_level,
+            rag_docs=rag_docs,
+            vocab_ctx=vocab_ctx,
+        )
 
-            chat_resp = await client.post(
-                f"{base}/api/chat",
-                json={
-                    "model": chosen_model,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    "stream": False,
-                    "think": False,
-                    "format": OPENROUTER_RESPONSE_SCHEMA["json_schema"]["schema"],
-                    "options": {
-                        "temperature": 0.0,
-                        "num_ctx": 4096,
-                    },
-                },
-            )
-            if chat_resp.status_code != 200:
-                logger.warning("Ollama /api/chat failed with HTTP %s", chat_resp.status_code)
-                return None
-            raw_content = chat_resp.json().get("message", {}).get("content", "")
-            if not raw_content:
-                logger.warning("Ollama returned empty content for grading.")
-                return None
-            parsed = (
-                json.loads(raw_content)
-                if isinstance(raw_content, str)
-                else raw_content
-            )
-            structured = _LLMStructuredPayload.model_validate(parsed)
-            clamped_score = _reconcile_llm_score(structured, rubric_json)
+        raw_content = await ollama_chat_stream(
+            base_url=base,
+            model=chosen_model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.0,
+            num_ctx=4096,
+            num_predict=1024,
+            response_format=OPENROUTER_RESPONSE_SCHEMA["json_schema"]["schema"],
+            read_timeout_seconds=max(float(active_settings.ollama_timeout_seconds), 90.0),
+        )
+        if not raw_content:
+            logger.warning("Ollama returned empty content for grading.")
+            return None
+        parsed = parse_llm_json(raw_content)
+        structured = _LLMStructuredPayload.model_validate(parsed)
+        clamped_score = _reconcile_llm_score(structured, rubric_json)
 
-            return BlindSummaryEvaluationResult(
-                score=clamped_score,
-                passed=clamped_score >= passing_threshold,
-                grader_mode="ollama_local_rag",
-                model_used=chosen_model,
-                tutor_tone=tone,
-                concept_breakdown=structured.concept_breakdown,
-                conceptual_gaps=structured.conceptual_gaps,
-                detected_misconceptions=structured.detected_misconceptions,
-                elaborative_follow_up=structured.elaborative_follow_up,
-                mcp_tools_used=list(mcp_tools_used or []),
-                rag_citations=_format_rag_citations(rag_docs),
-            )
+        return BlindSummaryEvaluationResult(
+            score=clamped_score,
+            passed=clamped_score >= passing_threshold,
+            grader_mode="ollama_local_rag",
+            model_used=chosen_model,
+            tutor_tone=tone,
+            concept_breakdown=structured.concept_breakdown,
+            conceptual_gaps=structured.conceptual_gaps,
+            detected_misconceptions=structured.detected_misconceptions,
+            elaborative_follow_up=structured.elaborative_follow_up,
+            mcp_tools_used=list(mcp_tools_used or []),
+            rag_citations=_format_rag_citations(rag_docs),
+        )
     except Exception as exc:
-        logger.warning("Ollama local grading error: %s", exc)
+        logger.warning("Ollama local grading error (%s): %s", type(exc).__name__, exc)
         return None
 
 

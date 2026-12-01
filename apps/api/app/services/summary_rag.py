@@ -115,12 +115,37 @@ class SummaryVectorIndex:
             return []
 
         active_cfg = cfg or settings
-        ollama_online = await _is_ollama_online(active_cfg.ollama_base_url)
-        query_vec, _ = await compute_embedding(
-            query,
-            active_cfg,
-            ollama_online=ollama_online,
-        )
+        query_vec: list[float] | None = None
+        if (
+            self.embed_model != "local-trigram-1024"
+            and active_cfg.prefer_local_ollama
+            and active_cfg.ollama_base_url
+            and await _is_ollama_online(active_cfg.ollama_base_url)
+        ):
+            try:
+                timeout = httpx.Timeout(20.0, connect=2.0)
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    resp = await client.post(
+                        f"{active_cfg.ollama_base_url.rstrip('/')}/api/embed",
+                        json={
+                            "model": active_cfg.ollama_embed_model,
+                            "input": query,
+                            "keep_alive": 0,
+                        },
+                    )
+                    if resp.status_code == 200:
+                        embeddings = resp.json().get("embeddings") or []
+                        if embeddings and len(embeddings[0]) == EMBEDDING_DIM:
+                            query_vec = [float(x) for x in embeddings[0]]
+            except Exception:
+                query_vec = None
+
+        if query_vec is None:
+            query_vec, _ = await compute_embedding(
+                query,
+                active_cfg,
+                ollama_online=False,
+            )
         query_tokens = _tokenize(query)
 
         scored: list[tuple[float, TextChunk]] = []

@@ -21,6 +21,10 @@ from app.schemas.tutor import (
     TutorProvider,
     TutorRuntimeStatusResponse,
 )
+from app.services.ollama_client import (
+    ollama_chat_stream,
+    resolve_ollama_chat_model,
+)
 from app.services.rag_retriever import ensure_official_docs_seeded
 
 logger = logging.getLogger("bcl.tutor")
@@ -131,69 +135,26 @@ async def _try_ollama_chat(
 ) -> tuple[str, str] | None:
     if not cfg.prefer_local_ollama or not cfg.ollama_base_url:
         return None
-    base = cfg.ollama_base_url.rstrip("/")
     try:
-        probe_timeout = httpx.Timeout(2.0, connect=0.25)
-        async with httpx.AsyncClient(timeout=cfg.ollama_timeout_seconds) as client:
-            # Fast reachability + model check before waiting on generation
-            tags_resp = await client.get(f"{base}/api/tags", timeout=probe_timeout)
-            if tags_resp.status_code != 200:
-                return None
-            installed = [
-                str(m.get("name", ""))
-                for m in (tags_resp.json().get("models") or [])
-                if isinstance(m, dict)
-            ]
-            chosen_model = cfg.ollama_chat_model
-            if installed and chosen_model not in installed:
-                # Pick any installed qwen model first, otherwise first available local LLM
-                qwen_match = next(
-                    (
-                        m
-                        for m in installed
-                        if "qwen" in m.lower() and "embed" not in m.lower()
-                    ),
-                    None,
-                )
-                non_embed = next(
-                    (
-                        m
-                        for m in installed
-                        if "embed" not in m.lower() and "bge" not in m.lower()
-                    ),
-                    None,
-                )
-                chosen_model = qwen_match or non_embed or ""
-                if not chosen_model:
-                    return None
+        chosen_model = await resolve_ollama_chat_model(
+            cfg.ollama_base_url,
+            cfg.ollama_chat_model,
+        )
+        if not chosen_model:
+            return None
 
-            chat_resp = await client.post(
-                f"{base}/api/chat",
-                json={
-                    "model": chosen_model,
-                    "messages": messages,
-                    "stream": False,
-                    "think": False,
-                    "options": {
-                        "temperature": 0.2,
-                        "num_ctx": 4096,
-                        "num_predict": 420,
-                    },
-                },
-            )
-            if chat_resp.status_code != 200:
-                logger.warning(
-                    "Ollama tutor /api/chat returned HTTP %s: %s",
-                    chat_resp.status_code,
-                    chat_resp.text[:300],
-                )
-                return None
-            content = (
-                chat_resp.json().get("message", {}).get("content", "").strip()
-            )
-            if content:
-                return content, chosen_model
-            logger.warning("Ollama tutor /api/chat returned empty content for model %s", chosen_model)
+        content = await ollama_chat_stream(
+            base_url=cfg.ollama_base_url,
+            model=chosen_model,
+            messages=messages,
+            temperature=0.2,
+            num_ctx=4096,
+            num_predict=420,
+            read_timeout_seconds=max(float(cfg.ollama_timeout_seconds), 90.0),
+        )
+        if content:
+            return content, chosen_model
+        logger.warning("Ollama tutor /api/chat returned empty content for model %s", chosen_model)
     except Exception as exc:
         logger.warning("Ollama tutor /api/chat error (%s): %s", type(exc).__name__, exc)
         return None

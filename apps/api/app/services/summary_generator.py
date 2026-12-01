@@ -20,6 +20,12 @@ from app.schemas.study_summary import (
     SummarySection,
     SummaryTable,
 )
+from app.services.ollama_client import (
+    ollama_chat_stream,
+    parse_llm_json,
+    resolve_ollama_chat_model,
+    safe_int,
+)
 from app.services.pdf_extractor import ExtractedPdfBundle, TextChunk
 from app.services.rag_retriever import _normalize_text
 from app.services.summary_rag import SummaryVectorIndex
@@ -74,6 +80,16 @@ async def _call_llm_json(
     active_cfg = cfg or settings
     last_error: Exception | None = None
 
+    resolved_ollama_model: str | None = None
+    if provider != "openrouter":
+        try:
+            resolved_ollama_model = await resolve_ollama_chat_model(
+                active_cfg.ollama_base_url,
+                active_cfg.ollama_summary_model,
+            )
+        except Exception as exc:
+            last_error = exc
+
     for attempt in range(max_retries + 1):
         try:
             if provider == "openrouter" and active_cfg.openrouter_api_key:
@@ -99,51 +115,30 @@ async def _call_llm_json(
                     resp.raise_for_status()
                     content = resp.json()["choices"][0]["message"]["content"]
                     return (
-                        _parse_json_object(content),
+                        parse_llm_json(content),
                         "openrouter",
                         active_cfg.openrouter_model,
                     )
 
-            async with httpx.AsyncClient(
-                timeout=httpx.Timeout(120.0, connect=10.0)
-            ) as client:
-                chunks_buf: list[str] = []
-                async with client.stream(
-                    "POST",
-                    f"{active_cfg.ollama_base_url.rstrip('/')}/api/chat",
-                    json={
-                        "model": active_cfg.ollama_summary_model,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "stream": True,
-                        "think": False,
-                        "format": "json",
-                        "options": {
-                            "temperature": 0.2,
-                            "num_ctx": 8192,
-                            "num_predict": 2500,
-                        },
-                    },
-                ) as resp:
-                    resp.raise_for_status()
-                    async for line in resp.aiter_lines():
-                        if not line.strip():
-                            continue
-                        piece = json.loads(line)
-                        msg = piece.get("message") or {}
-                        if isinstance(msg, dict) and msg.get("content"):
-                            chunks_buf.append(str(msg["content"]))
-                        if piece.get("done"):
-                            break
-
-                content = "".join(chunks_buf)
-                return (
-                    _parse_json_object(content),
-                    "ollama",
-                    active_cfg.ollama_summary_model,
-                )
+            target_model = resolved_ollama_model or active_cfg.ollama_summary_model
+            content = await ollama_chat_stream(
+                base_url=active_cfg.ollama_base_url,
+                model=target_model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                temperature=0.2,
+                num_ctx=8192,
+                num_predict=2500,
+                response_format="json",
+                read_timeout_seconds=120.0,
+            )
+            return (
+                parse_llm_json(content),
+                "ollama",
+                target_model,
+            )
         except Exception as exc:
             last_error = exc
             logger.warning("LLM JSON attempt %d failed (%s): %s", attempt + 1, type(exc).__name__, exc)
@@ -323,8 +318,8 @@ Gere entre 2 e 6 itens em sections_plan cobrindo TODOS os capítulos/arquivos en
     if not metadata.date_str:
         metadata.date_str = datetime.now().strftime("%d/%m/%Y")
 
-    raw_plan = outline_json.get("sections_plan") or []
-    if not isinstance(raw_plan, list) or not raw_plan:
+    raw_plan = [p for p in (outline_json.get("sections_plan") or []) if isinstance(p, dict)]
+    if not raw_plan:
         raw_plan = [
             {
                 "id": "sec-1",
@@ -346,8 +341,7 @@ Gere entre 2 e 6 itens em sections_plan cobrindo TODOS os capítulos/arquivos en
         sec_title = str(plan.get("title") or f"Bloco {idx}")
         sec_area = str(plan.get("area") or sec_title)[:45]
         sec_query = str(plan.get("query") or sec_title)
-        sec_priority = int(plan.get("priority") or 1)
-        sec_priority = min(3, max(1, sec_priority))
+        sec_priority = safe_int(plan.get("priority"), 1, 1, 3)
         area_color = AREA_COLORS[(idx - 1) % len(AREA_COLORS)]
 
         pct_base = 35 + int(((idx - 1) / max(1, total_blocks)) * 45)
@@ -506,7 +500,7 @@ Crie {questions_per_section} questões de revisão baseadas nestas fontes sobre 
                     area=sec_area,
                     area_color=area_color,
                     where_it_fell=str(raw_q.get("where_it_fell") or sec_title),
-                    stars=min(5, max(1, int(raw_q.get("stars") or 4))),
+                    stars=safe_int(raw_q.get("stars"), 4, 1, 5),
                     badge="solved",
                     review_section_id=sec_id,
                     review_section_title=f"{idx}. {sec_title}",
@@ -522,7 +516,7 @@ Crie {questions_per_section} questões de revisão baseadas nestas fontes sobre 
 
     priorities = [
         PriorityItem(
-            priority=min(3, max(1, int(p.get("priority") or 1))),
+            priority=safe_int(p.get("priority"), 1, 1, 3),
             theme=str(p.get("theme") or ""),
             presence=str(p.get("presence") or ""),
             justification=str(p.get("justification") or ""),

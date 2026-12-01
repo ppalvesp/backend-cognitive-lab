@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import random
 import uuid
 from typing import Any, Literal
@@ -11,6 +12,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, settings
+from app.services.ollama_client import (
+    ollama_chat_stream,
+    parse_llm_json,
+    resolve_ollama_chat_model,
+)
+
+logger = logging.getLogger("bcl.pretest")
 from app.mcp_server import (
     tool_get_active_study_context,
     tool_get_allowed_vocabulary,
@@ -202,60 +210,28 @@ async def _generate_via_ollama(
 ) -> tuple[_RawAIPretestPayload, str] | None:
     if not cfg.prefer_local_ollama or not cfg.ollama_base_url:
         return None
-    base = cfg.ollama_base_url.rstrip("/")
     try:
-        probe_timeout = httpx.Timeout(2.0, connect=0.25)
-        async with httpx.AsyncClient(timeout=cfg.ollama_timeout_seconds) as client:
-            tags_resp = await client.get(f"{base}/api/tags", timeout=probe_timeout)
-            if tags_resp.status_code != 200:
-                return None
-            installed = [
-                str(m.get("name", ""))
-                for m in (tags_resp.json().get("models") or [])
-                if isinstance(m, dict)
-            ]
-            chosen_model = cfg.ollama_chat_model
-            if installed and chosen_model not in installed:
-                qwen_match = next(
-                    (
-                        m
-                        for m in installed
-                        if "qwen" in m.lower() and "embed" not in m.lower()
-                    ),
-                    None,
-                )
-                non_embed = next(
-                    (
-                        m
-                        for m in installed
-                        if "embed" not in m.lower() and "bge" not in m.lower()
-                    ),
-                    None,
-                )
-                chosen_model = qwen_match or non_embed or ""
-                if not chosen_model:
-                    return None
+        chosen_model = await resolve_ollama_chat_model(
+            cfg.ollama_base_url,
+            cfg.ollama_chat_model,
+        )
+        if not chosen_model:
+            return None
 
-            resp = await client.post(
-                f"{base}/api/chat",
-                json={
-                    "model": chosen_model,
-                    "messages": messages,
-                    "stream": False,
-                    "think": False,
-                    "format": PRETEST_JSON_SCHEMA,
-                    "options": {
-                        "temperature": 0.75,
-                        "num_ctx": 8192,
-                    },
-                },
-            )
-            if resp.status_code != 200:
-                return None
-            raw = resp.json().get("message", {}).get("content", "")
-            parsed = json.loads(raw) if isinstance(raw, str) else raw
-            return _RawAIPretestPayload.model_validate(parsed), chosen_model
-    except Exception:
+        raw = await ollama_chat_stream(
+            base_url=cfg.ollama_base_url,
+            model=chosen_model,
+            messages=messages,
+            temperature=0.75,
+            num_ctx=8192,
+            num_predict=1400,
+            response_format=PRETEST_JSON_SCHEMA,
+            read_timeout_seconds=max(float(cfg.ollama_timeout_seconds), 90.0),
+        )
+        parsed = parse_llm_json(raw)
+        return _RawAIPretestPayload.model_validate(parsed), chosen_model
+    except Exception as exc:
+        logger.warning("Ollama pretest generation error (%s): %s", type(exc).__name__, exc)
         return None
 
 
