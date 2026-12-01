@@ -105,7 +105,7 @@ async def _call_llm_json(
                     )
 
             async with httpx.AsyncClient(
-                timeout=httpx.Timeout(active_cfg.ollama_timeout_seconds, connect=5.0)
+                timeout=httpx.Timeout(max(300.0, active_cfg.ollama_timeout_seconds), connect=10.0)
             ) as client:
                 resp = await client.post(
                     f"{active_cfg.ollama_base_url.rstrip('/')}/api/chat",
@@ -133,9 +133,10 @@ async def _call_llm_json(
                 )
         except Exception as exc:
             last_error = exc
-            logger.warning("LLM JSON attempt %d failed: %s", attempt + 1, exc)
+            logger.warning("LLM JSON attempt %d failed (%s): %s", attempt + 1, type(exc).__name__, exc)
 
-    raise RuntimeError(f"Falha ao obter JSON válido do modelo ({provider}): {last_error}")
+    err_detail = f"{type(last_error).__name__}: {last_error}" if last_error else "erro desconhecido"
+    raise RuntimeError(f"Falha ao obter JSON válido do modelo ({provider}): {err_detail}")
 
 
 def _build_outline_sample(bundle: ExtractedPdfBundle, max_chars: int = 9000) -> str:
