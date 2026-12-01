@@ -1,10 +1,12 @@
 import asyncio
 from dataclasses import dataclass, field
 import logging
+from pathlib import Path
 import unicodedata
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Response, UploadFile, status
+from pydantic import BaseModel
 
 from app.schemas.study_summary import (
     CoverageGapReport,
@@ -223,3 +225,28 @@ async def get_summary_job_pdf(job_id: str) -> Response:
             "Content-Disposition": f'attachment; filename="{job.filename_slug}.pdf"'
         },
     )
+
+
+class _SaveArtifactRequest(BaseModel):
+    kind: str
+    path: str
+
+
+@router.post("/jobs/{job_id}/save", summary="Save generated PDF or HTML directly to a chosen local path (Desktop)")
+async def save_summary_job_artifact(job_id: str, payload: _SaveArtifactRequest) -> dict[str, str]:
+    job = _JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job não encontrado.")
+    target = Path(payload.path).expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if payload.kind == "pdf":
+        if job.pdf_bytes is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF ainda não disponível.")
+        target.write_bytes(job.pdf_bytes)
+    elif payload.kind == "html":
+        if job.html_content is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="HTML ainda não disponível.")
+        target.write_text(job.html_content, encoding="utf-8")
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tipo inválido (use pdf ou html).")
+    return {"saved_path": str(target)}

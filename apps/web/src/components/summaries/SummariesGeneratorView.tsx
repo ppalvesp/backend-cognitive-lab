@@ -16,9 +16,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   fetchSummaryArtifactBlob,
   fetchSummaryJobStatus,
+  saveSummaryArtifactToPath,
   startSummaryGeneration,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { isTauriDesktop } from "@/lib/desktop-bridge";
 import type { SummaryJobStatusResponse } from "@/lib/types";
 
 function formatBytes(bytes: number): string {
@@ -48,6 +50,7 @@ export function SummariesGeneratorView() {
   const [downloadingKind, setDownloadingKind] = useState<"pdf" | "html" | null>(
     null
   );
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [htmlPreviewUrl, setHtmlPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -156,18 +159,49 @@ export function SummariesGeneratorView() {
   const handleDownload = async (kind: "pdf" | "html") => {
     if (!job) return;
     setDownloadingKind(kind);
+    setError(null);
+    setSavedNotice(null);
+    const slug = `${discipline || "resumo"}-${examName || "prova"}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "resumo-prova";
+    const defaultName = `${slug}.${kind}`;
+
     try {
+      if (isTauriDesktop()) {
+        const { save } = await import("@tauri-apps/plugin-dialog");
+        const targetPath = await save({
+          title: `Salvar ${kind.toUpperCase()} gerado`,
+          defaultPath: defaultName,
+          filters: [
+            {
+              name: kind === "pdf" ? "Documento PDF" : "Documento HTML",
+              extensions: [kind],
+            },
+          ],
+        });
+        if (!targetPath) return;
+        const savedPath = await saveSummaryArtifactToPath(
+          job.job_id,
+          kind,
+          targetPath,
+          token
+        );
+        setSavedNotice(`Arquivo salvo em: ${savedPath}`);
+        return;
+      }
+
       const blob = await fetchSummaryArtifactBlob(job.job_id, kind, token);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const slug = `${discipline || "resumo"}-${examName || "prova"}`
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-");
-      a.download = `${slug}.${kind}`;
+      a.download = defaultName;
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setSavedNotice(`Download iniciado: ${defaultName}`);
       window.setTimeout(() => URL.revokeObjectURL(url), 15000);
     } catch (err) {
       setError(
@@ -527,6 +561,12 @@ export function SummariesGeneratorView() {
                     </button>
                   </div>
                 </div>
+
+                {savedNotice && (
+                  <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200 break-all">
+                    {savedNotice}
+                  </p>
+                )}
               </div>
             )}
           </div>

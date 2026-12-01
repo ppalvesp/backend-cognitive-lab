@@ -676,3 +676,21 @@ export async function fetchSummaryArtifactBlob(
   }
   return res.blob();
 }
+
+export async function saveSummaryArtifactToPath(
+  jobId: string,
+  kind: "pdf" | "html",
+  path: string,
+  token?: string | null
+): Promise<string> {
+  const res = await apiFetch(
+    `/api/v1/summaries/jobs/${encodeURIComponent(jobId)}/save`,
+    {
+      method: "POST",
+      token,
+      body: { kind, path },
+    }
+  );
+  const data = await parseOrThrow<{ saved_path: string }>(res);
+  return data.saved_path;
+}
