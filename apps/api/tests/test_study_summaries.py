@@ -264,3 +264,274 @@ def test_summaries_endpoints_end_to_end() -> None:
             html_resp = client.get(f"/api/v1/summaries/jobs/{job_id}/html")
             assert html_resp.status_code == 200
             assert "Padrões de herança" in html_resp.text
+
+
+def _make_raster_slide_and_exam_pdfs() -> tuple[bytes, bytes]:
+    from PIL import Image, ImageDraw
+
+    # 1. Rasterized image-only slide PDF (0 native chars on slide 2, like NotebookLM exports)
+    im = Image.new("RGB", (640, 360), (245, 248, 252))
+    draw = ImageDraw.Draw(im)
+    draw.rectangle([20, 20, 620, 100], fill=(18, 52, 87))
+    draw.ellipse([80, 140, 260, 320], fill=(220, 60, 60), outline=(20, 20, 20), width=4)
+    draw.line([300, 300, 580, 150], fill=(20, 120, 80), width=6)
+    img_buf = BytesIO()
+    im.save(img_buf, format="JPEG", quality=85)
+    img_bytes = img_buf.getvalue()
+
+    slide_doc = pymupdf.open()
+    sp1 = slide_doc.new_page(width=640, height=360)
+    sp1.insert_text((40, 60), "Capa Bioeletricidade")
+    sp2 = slide_doc.new_page(width=640, height=360)
+    sp2.insert_image(pymupdf.Rect(0, 0, 640, 360), stream=img_bytes)
+    slide_pdf = slide_doc.tobytes()
+    slide_doc.close()
+
+    # 2. Past exam PDF with embedded ECG figure + official GABARITO on page 2
+    exam_doc = pymupdf.open()
+    ep1 = exam_doc.new_page(width=595, height=842)
+    ep1.insert_text(
+        (50, 70),
+        "SIMULADO DE BIOFISICA\n1. Observe o ECG abaixo e indique o eixo:\nA) 0 graus\nB) +60 graus\nC) -30 graus\nD) +90 graus",
+    )
+    ep1.insert_image(pymupdf.Rect(60, 160, 420, 340), stream=img_bytes)
+    ep2 = exam_doc.new_page(width=595, height=842)
+    ep2.insert_text((50, 70), "GABARITO\n1) B")
+    exam_pdf = exam_doc.tobytes()
+    exam_doc.close()
+    return slide_pdf, exam_pdf
+
+
+def test_mcp_gold_playbook_and_exemplar_rag() -> None:
+    from app.mcp_server import tool_get_summary_gold_playbook
+
+    res = tool_get_summary_gold_playbook(
+        topic_query="eletrocardiograma potencial de ação canais",
+        stage="section",
+        top_k=2,
+    )
+    assert "anti_spoiler_rule" in res["playbook_rules"]
+    assert len(res["matched_exemplars"]) >= 1
+    assert res["matched_exemplars"][0]["stage"] == "section"
+
+
+@pytest.mark.asyncio
+async def test_contact_sheet_ocr_and_openrouter_gold_pipeline() -> None:
+    from app.core.config import Settings
+    from app.schemas.study_summary import DiscursivePoint, RomanStatement, SummarySubsection
+    from app.services.pdf_extractor import extract_documents_bundle
+    from app.services.summary_generator import generate_study_summary
+
+    slide_pdf, exam_pdf = _make_raster_slide_and_exam_pdfs()
+    cfg = Settings(openrouter_api_key="sk-or-test-key", prefer_local_ollama=False)
+
+    async def fake_vision_ocr(filename, data, page_numbers, _cfg):
+        return {
+            pno: "Equação de Nernst: E = -61 log(Ci/Ce). Potencial de repouso -90 mV e canais de sódio."
+            for pno in page_numbers
+        }
+
+    with patch(
+        "app.services.pdf_extractor._transcribe_pdf_low_text_pages_via_vision",
+        side_effect=fake_vision_ocr,
+    ):
+        bundle = await extract_documents_bundle(
+            [
+                ("2Bioeletricidade.pdf", slide_pdf),
+                ("SIMULADO BIOFISICA 2024.pdf", exam_pdf),
+            ],
+            cfg=cfg,
+            provider="openrouter",
+        )
+
+    slide_rep = next(r for r in bundle.reports if r.filename == "2Bioeletricidade.pdf")
+    exam_rep = next(r for r in bundle.reports if r.filename == "SIMULADO BIOFISICA 2024.pdf")
+    assert slide_rep.vision_transcribed_pages >= 1
+    assert slide_rep.doc_role == "lecture"
+    assert exam_rep.doc_role == "exam"
+    assert any(f.kind == "exam" for f in bundle.figures)
+
+    exam_fig_id = next(f.figure_id for f in bundle.figures if f.kind == "exam")
+
+    async def fake_openrouter_llm(*, system_prompt: str, user_prompt: str, **_kwargs):
+        if "sections_plan" in user_prompt:
+            return (
+                {
+                    "description": "Guia padrão Carbon Medium.",
+                    "sections_plan": [
+                        {
+                            "id": "sec-1",
+                            "title": "Bioeletricidade e ECG",
+                            "area": "Eletrofisiologia",
+                            "primary_files": ["2Bioeletricidade.pdf"],
+                            "is_supplement": False,
+                            "source_note": "2Bioeletricidade.pdf",
+                            "query": "Nernst repouso sódio ECG",
+                            "priority": 1,
+                        }
+                    ],
+                    "priorities": [
+                        {
+                            "priority": 1,
+                            "theme": "Bioeletricidade e ECG",
+                            "presence": "★★★★★",
+                            "justification": "Tema campeão de prova.",
+                        }
+                    ],
+                    "divergences": [],
+                    "professor_checklist": ["Confirmar escopo da prova."],
+                },
+                "openrouter",
+                "google/gemini-2.5-flash",
+            )
+        if "subsections" in user_prompt:
+            return (
+                {
+                    "paragraphs": ["O potencial de repouso vale -90 mV."],
+                    "subsections": [
+                        {
+                            "title": "1.1 Equação de Nernst",
+                            "paragraphs": ["Calcula o equilíbrio eletroquímico isolado."],
+                            "bullets": ["EK = -94 mV e ENa = +61 mV."],
+                        }
+                    ],
+                    "tables": [
+                        {
+                            "title": "Íons principais",
+                            "headers": ["Íon", "LEC", "LIC"],
+                            "rows": [["Na+", "142 mEq/L", "10 mEq/L"]],
+                        }
+                    ],
+                    "bullets": ["Complemento — Lidocaína: bloqueia canais rápidos de Na+."],
+                    "figure_captions": [],
+                    "warnings": [],
+                    "what_usually_falls": "Equilíbrio eletroquímico e eixo do QRS.",
+                },
+                "openrouter",
+                "google/gemini-2.5-flash",
+            )
+        if "orig_number" in user_prompt:
+            return (
+                {
+                    "questions": [
+                        {
+                            "orig_number": "1",
+                            "title": "Determinação do eixo elétrico em traçado",
+                            "where_it_fell": "SIMULADO BIOFISICA 2024 (Q1)",
+                            "stars": 5,
+                            "has_official_key": True,
+                            "review_section_id": "sec-1",
+                            "statement": "Observe o ECG abaixo e indique o eixo:",
+                            "figure_id": exam_fig_id,
+                            "figure_caption": "Traçado referente à questão 1.",
+                            "is_discursive": False,
+                            "statements": [
+                                {"numeral": "I", "text": "aVL é isoelétrico.", "is_true": True, "explanation": "Perpendicular a D2 (+60°)."}
+                            ],
+                            "alternatives": [
+                                {"letter": "A", "text": "0 graus", "is_correct": False, "explanation": "Exigiria aVF isoelétrico."},
+                                {"letter": "B", "text": "+60 graus", "is_correct": True, "explanation": "D2 positivo máximo com aVL nulo."},
+                            ],
+                            "correct_letter": "B",
+                            "caveat": "Conferir calibração de 25 mm/s.",
+                        },
+                        # Intentional duplicate to verify automatic deduplication!
+                        {
+                            "orig_number": "22",
+                            "title": "Determinação do eixo elétrico em traçado",
+                            "where_it_fell": "SIMULADO BIOFISICA 2024 (Q22)",
+                            "stars": 4,
+                            "has_official_key": True,
+                            "review_section_id": "sec-1",
+                            "statement": "Observe o ECG abaixo e indique o eixo:",
+                            "is_discursive": False,
+                            "alternatives": [
+                                {"letter": "A", "text": "0 graus", "is_correct": False, "explanation": "Errada."},
+                                {"letter": "B", "text": "+60 graus", "is_correct": True, "explanation": "Correta."},
+                            ],
+                            "correct_letter": "B",
+                        },
+                    ]
+                },
+                "openrouter",
+                "google/gemini-2.5-flash",
+            )
+        return (
+            {
+                "gap_fills": [
+                    {
+                        "section_id": "sec-1",
+                        "complement_bullet": "Complemento — Bomba Na+/K+: ejeta 3 Na+ e internaliza 2 K+.",
+                    }
+                ],
+                "rewritten_titles": [],
+                "extra_divergences": [],
+            },
+            "openrouter",
+            "google/gemini-2.5-flash",
+        )
+
+    with (
+        patch("app.services.summary_generator._call_llm_json", side_effect=fake_openrouter_llm),
+        patch(
+            "app.services.summary_generator._call_openrouter_agentic_auditor",
+            new=AsyncMock(
+                return_value={
+                    "gap_fills": [
+                        {
+                            "section_id": "sec-1",
+                            "complement_bullet": "Complemento — Bomba Na+/K+: ejeta 3 Na+ e internaliza 2 K+.",
+                        }
+                    ],
+                    "rewritten_titles": [],
+                    "extra_divergences": [],
+                }
+            ),
+        ),
+    ):
+        doc, used_prov, _ = await generate_study_summary(
+            bundle=bundle,
+            metadata=SummaryMetadata(discipline="Biofísica", exam_name="N1"),
+            provider="openrouter",
+            cfg=cfg,
+        )
+
+    assert used_prov == "openrouter"
+    assert len(doc.sections) == 1
+    assert isinstance(doc.sections[0].subsections[0], SummarySubsection)
+    # Duplicate question Q1 == Q22 was merged into 1 card with both sources!
+    assert len(doc.questions) == 1
+    assert "Q1" in doc.questions[0].where_it_fell and "Q22" in doc.questions[0].where_it_fell
+    assert doc.questions[0].figure_data_uri is not None
+    assert isinstance(doc.questions[0].statements[0], RomanStatement)
+    # Question caveat was promoted into the master divergences ('Atenção') table!
+    assert any("25 mm/s" in d.caveat for d in doc.divergences)
+
+    # Also append a discursive question and verify 2-pass PDF renders figures, V/F, and discursive rubric cleanly!
+    doc.questions.append(
+        QuestionItem(
+            id="q02",
+            number=2,
+            title="Dedução laboratorial da Lei de Beer",
+            priority=2,
+            area="Biofísica Analítica",
+            area_color="area-teal",
+            where_it_fell="Prova 2010-2 (Q21)",
+            stars=4,
+            badge="solved",
+            review_section_id="sec-1",
+            review_section_title="1. Bioeletricidade e ECG",
+            statement="Explique a relação de (At/Ap) x 200 com A = abc.",
+            is_discursive=True,
+            discursive_items=[
+                DiscursivePoint(label="1. Constantes", explanation="Mesmo caminho óptico b e absortividade a."),
+            ],
+            correct_letter="cp = 200 mg/dL",
+        )
+    )
+    final_html, final_pdf = await render_summary_pdf_two_pass(doc)
+    assert final_pdf.startswith(b"%PDF-")
+    assert "· p. 00" not in final_html
+    assert '<span class="toc-page">00</span>' not in final_html
+    assert "Verdadeira." in final_html
+    assert "Gabarito comentado:" in final_html

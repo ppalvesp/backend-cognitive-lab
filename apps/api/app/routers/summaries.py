@@ -67,8 +67,12 @@ async def _run_summary_job(
         job.progress_pct = pct
 
     try:
-        _on_progress("Extraindo conteúdo dos arquivos enviados", 8)
-        bundle = await extract_documents_bundle(files)
+        _on_progress("Extraindo conteúdo e figuras dos arquivos enviados", 6)
+        bundle = await extract_documents_bundle(
+            files,
+            provider=provider,
+            on_progress=_on_progress,
+        )
         if not bundle.chunks:
             raise ValueError("Nenhum texto legível foi extraído dos arquivos enviados.")
 

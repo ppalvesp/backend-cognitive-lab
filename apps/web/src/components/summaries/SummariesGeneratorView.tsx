@@ -416,8 +416,8 @@ export function SummariesGeneratorView() {
               }
               className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
             >
-              <option value="openrouter">OpenRouter API (Padrão · Rápido)</option>
-              <option value="ollama">Ollama Local (Offline)</option>
+              <option value="openrouter">OpenRouter API (Padrão Carbon · Completo)</option>
+              <option value="ollama">Ollama Local (Compacto · Offline)</option>
             </select>
           </div>
         </div>
@@ -462,12 +462,9 @@ export function SummariesGeneratorView() {
 
         {!job ? (
           <div className="rounded-xl border border-dashed border-line bg-canvas/40 p-6 text-center text-xs leading-relaxed text-slate-400">
-            Envie seus PDFs ao lado e clique em{" "}
+            Envie seus slides, apostilas e provas antigas ao lado e clique em{" "}
             <strong className="text-slate-200">Gerar Resumo</strong>.
-            <br />O backend extrai o texto, indexa no{" "}
-            <code className="text-accent">bge-m3</code>, gera o conteúdo por
-            bloco com o <code className="text-accent">qwen3:14b</code> e
-            diagrama o PDF A4 em 2 passadas com numeração real no índice.
+            <br />No modo <code className="text-accent">OpenRouter (Padrão Carbon)</code>, o sistema aplica OCR multimodal em pranchas 2×2 nos slides em imagem, busca exemplos-ouro via <code className="text-accent">RAG + MCP</code>, extrai e audita 100% das questões das provas (com figuras), fecha lacunas de cobertura e diagrama o PDF A4 em 2 passadas.
           </div>
         ) : (
           <div className="space-y-4">

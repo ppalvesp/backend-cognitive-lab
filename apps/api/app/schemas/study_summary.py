@@ -20,7 +20,7 @@ class SummaryMetadata(BaseModel):
     course_period: str = "Resumo para Prova"
     discipline: str
     exam_name: str
-    title: str = "Resumo e banco de questões"
+    title: str = "Resumo completo e banco de questões comentadas"
     description: str = ""
     author_name: str = "Pedro Paulo"
     author_group: str = "Turma 34"
@@ -36,6 +36,24 @@ class SummaryTable(BaseModel):
     rows: list[list[str]] = Field(default_factory=list)
 
 
+class SummarySubsection(BaseModel):
+    """Numbered thematic subsection (<h3>) inside a SummarySection."""
+
+    title: str
+    paragraphs: list[str] = Field(default_factory=list)
+    bullets: list[str] = Field(default_factory=list)
+
+
+class SummaryFigure(BaseModel):
+    """Extracted educational figure rendered inside a section's .figs gallery."""
+
+    figure_id: str
+    data_uri: str
+    caption: str
+    source_filename: str = ""
+    page_number: int = 0
+
+
 class SummarySection(BaseModel):
     """A single thematic section of Part 1 (Resumo)."""
 
@@ -43,9 +61,13 @@ class SummarySection(BaseModel):
     number: int
     title: str
     source_note: str = ""
+    is_supplement: bool = False
+    supplement_notice: str = ""
     paragraphs: list[str] = Field(default_factory=list)
+    subsections: list[SummarySubsection] = Field(default_factory=list)
     bullets: list[str] = Field(default_factory=list)
     tables: list[SummaryTable] = Field(default_factory=list)
+    figures: list[SummaryFigure] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     what_usually_falls: str = ""
 
@@ -65,6 +87,22 @@ class PriorityItem(BaseModel):
     theme: str
     presence: str
     justification: str
+
+
+class RomanStatement(BaseModel):
+    """Roman-numeral or V/F statement inside a multi-statement exam question."""
+
+    numeral: str = ""
+    text: str
+    is_true: bool = True
+    explanation: str = ""
+
+
+class DiscursivePoint(BaseModel):
+    """Structured rubric item for discursive/open-ended exam questions."""
+
+    label: str
+    explanation: str
 
 
 class QuestionAlternative(BaseModel):
@@ -90,30 +128,41 @@ class QuestionItem(BaseModel):
     badge: QuestionBadge | None = None
     review_section_id: str
     review_section_title: str
+    secondary_review_section_id: str | None = None
+    secondary_review_section_title: str | None = None
     statement: str
+    statements: list[RomanStatement] = Field(default_factory=list)
+    figure_data_uri: str | None = None
+    figure_caption: str | None = None
+    is_discursive: bool = False
+    discursive_items: list[DiscursivePoint] = Field(default_factory=list)
     alternatives: list[QuestionAlternative] = Field(default_factory=list)
-    correct_letter: str
+    correct_letter: str = ""
     caveat: str | None = None
     variations: str | None = None
 
 
 class SourceFileReport(BaseModel):
-    """Summary of each processed input PDF."""
+    """Summary of each processed input PDF/PPTX/DOCX/Image."""
 
     filename: str
     pages: int
     extracted_chars: int
     low_text_pages: list[int] = Field(default_factory=list)
+    vision_transcribed_pages: int = 0
+    extracted_figures: int = 0
+    doc_role: str = "lecture"
     notes: str = ""
 
 
 class CoverageGapReport(BaseModel):
-    """Result of comparing key terms from input PDFs against generated summary."""
+    """Result of comparing key terms/formulas/constants from input files against generated summary."""
 
     total_terms_checked: int = 0
     covered_terms: int = 0
     missing_terms: list[str] = Field(default_factory=list)
     coverage_ratio: float = 1.0
+    gap_fills_applied: int = 0
 
 
 class StudySummaryDocument(BaseModel):

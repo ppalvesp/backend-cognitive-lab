@@ -1,0 +1,53 @@
+{
+  "version": "1.0.0",
+  "playbook_rules": {
+    "core_philosophy": "O resumo deve bastar para o leitor APRENDER 100% do conteúdo cobrável de TODOS os arquivos enviados, e não apenas tópicos superficiais. Jamais reduza um slide ou página rica a uma frase genérica: preserve definições exatas, todas as fórmulas com significado de cada variável, valores de referência, unidades, tabelas completas, autores/anos de estudos citados, anotações manuscritas de aula e correlações clínicas.",
+    "anti_spoiler_rule": "TÍTULOS DE QUESTÕES NUNCA PODEM ENTREGAR A RESPOSTA. O título (<h4>) é apenas um rótulo neutro do cenário clínico, do método ou do tema avaliado — jamais o diagnóstico, o íon correto, o ângulo do eixo, a derivação certa ou a conclusão. Exemplos PROIBIDOS: 'Infarto inferior em D2, D3 e aVF', 'Despolarização nodal por cálcio', 'Paciente com presbiopia'. Exemplos CORRETOS: 'Sensibilidade das derivações na parede inferior', 'Íon responsável pela ascensão do potencial marcapasso', 'Caso clínico de paciente de 45 anos com dificuldade visual para perto'.",
+    "honesty_and_gabarito_audit_rule": "Quando o gabarito oficial de uma prova ou simulado contradizer o cálculo matemático, o traçado impresso (ex.: contagem de quadradões no ECG) ou os slides/literatura: NÃO ensine errado nem esconda. Mantenha o registro transparente do gabarito oficial, demonstre o cálculo/conceito correto passo a passo e preencha o campo 'caveat' (caixa âmbar ⚠️) orientando o que marcar e o que confirmar com o professor.",
+    "scope_alignment_rule": "Separe arquivos de AULA/SLIDES de arquivos de PROVAS/SIMULADOS. Se as provas antigas cobrarem temas sem slides na pasta atual, crie um bloco suplementar sinalizado com aviso de escopo (Prioridade 3) e inclua todas as questões das provas para que absolutamente nada fique de fora."
+  },
+  "exemplars": [
+    {
+      "id": "gold-sec-quant-01",
+      "stage": "section",
+      "tags": ["fórmulas", "concentrações", "bioquímica", "biofísica", "cálculos", "osmolaridade", "laboratório", "espectrofotometria", "farmacologia", "doses"],
+      "title": "Padrão-Ouro de Seção Quantitativa e Laboratorial (Fórmulas + Tabela Densa + Complementos)",
+      "content": "EXEMPLO DE DENSIDADE E ESTRUTURA ESPERADA EM SEÇÃO QUANTITATIVA:\n- Parágrafo introdutório situando a diferença conceitual crítica (ex.: osmolaridade como propriedade física da solução em mOsm/L vs tonicidade como resposta volumétrica celular dependente apenas de solutos não penetrantes).\n- Subseções numeradas (ex.: '1.1 Unidades fundamentais e diluições', '1.2 Dissecação do Soro Fisiológico 0,9%', '1.3 Lei de Beer-Lambert aplicada ao laboratório'):\n  • Explicite cada equação com todas as variáveis e unidades: `Eq/L = Molaridade × |z|` (1 Eq/L = 1.000 mEq/L; íons divalentes como Ca²⁺: 1 mmol = 2 mEq); `A = −log₁₀(T) = a · b · c` → como `a` e `b` são iguais no tubo teste e no padrão, `ct = (At / Ap) × cp`.\n  • Destaque conversões práticas de prescrição: `1 g = 1.000 mg = 1.000.000 mcg`; `1 mL = 20 macrogotas = 60 microgotas` (1 gota = 3 microgotas).\n- Tabela comparativa completa (4 colunas: Grandeza/Tubo | Meio/Fórmula | Valores exatos dos slides | Desfecho celular / Aplicação clínica), preservando TODOS os valores dos slides (ex.: LEC vs LIC: Na⁺ 142 vs 10 mEq/L, K⁺ 4 vs 140 mEq/L, Cl⁻ 103 vs 4 mEq/L, HCO₃⁻ 28 vs 10 mEq/L, pH 7,4 vs 7,0).\n- Bullets 'Complemento — tema:' antes do fechamento para cobrir tabelas secundárias, autores/anos (ex.: Ornstein & Davis, 1964; Paba et al., 2003) e notas manuscritas.\n- Fechamento 'O que costuma cair:' enumerando as 3 armadilhas clássicas de prova (ex.: mesma molaridade NÃO garante mesma osmolaridade; meio hipertônico causa crenação com sobrenadante límpido, não hemólise)."
+    },
+    {
+      "id": "gold-sec-physio-02",
+      "stage": "section",
+      "tags": ["fisiologia", "eletrofisiologia", "potencial de ação", "ecg", "eletrocardiograma", "cardiologia", "hemodinâmica", "neurologia", "mecanismos", "canais"],
+      "title": "Padrão-Ouro de Seção Fisiológica e Eletrocardiográfica (Cascata Passo a Passo + Tabela Comparativa)",
+      "content": "EXEMPLO DE DENSIDADE E ESTRUTURA ESPERADA EM SEÇÃO DE MECANISMOS FISIOLÓGICOS:\n- Explique o mecanismo físico/celular em sequência causal numerada: ex. no acoplamento excitação-contração (PA desce pelo Túbulo T → sensor de voltagem DHP → abertura mecânica de Rianodina no RS → Ca²⁺ liga-se à Troponina C → desloca Tropomiosina → pontes cruzadas Actina-Miosina com ATP → relaxamento via bomba SERCA + trocador Na⁺/Ca²⁺).\n- Construa tabelas comparativas lado a lado para conceitos frequentemente confundidos em prova: ex. 'Músculo Esquelético vs Miócito Contrátil Rápido vs Célula Marcapasso Nodal (Nó SA)' comparando Repouso (−90 mV estável vs −60 mV instável por canais Funny If de Na⁺), Fase 0 (Na⁺ rápido vs Ca²⁺ lento aos −40 mV), Fase 2 de Platô (~200–300 ms por equilíbrio entre influxo de Ca²⁺ tipo L e efluxo de K⁺) e Período Refratário Absoluto prolongado (impede tetanização cardíaca).\n- Em temas diagnósticos como ECG/Ausculta/Imagem, ensine o método passo a passo de resolução de questões: (1) quadrante por D1 (0°) e aVF (+90°); (2) pares perpendiculares `D1 ⊥ aVF`, `D2 (+60°) ⊥ aVL (−30°)`, `D3 (+120°) ⊥ aVR (−150°)`; (3) paredes anatômicas (Inferior = D2, D3, aVF; Septal = V1–V2; Anterior = V3–V4; Lateral = V5–V6, D1, aVL)."
+    },
+    {
+      "id": "gold-sec-clin-03",
+      "stage": "section",
+      "tags": ["semiologia", "clínica", "febre", "termorregulação", "anatomia", "patologia", "terapêutica", "indicações", "contraindicações", "classificação"],
+      "title": "Padrão-Ouro de Seção Clínica, Semiológica e Terapêutica (Classificações, Faixas e Contraindicações)",
+      "content": "EXEMPLO DE DENSIDADE EM SEÇÃO CLÍNICA/SEMIOLÓGICA:\n- Liste todas as faixas numéricas limítrofes sem arredondar: ex. temperatura axilar normal 36,5–37,2 °C, abaixo do normal 35,5–36,4 °C, hipotermia < 35,4 °C, subfebril 37,3 °C, febre axilar ≥ 37,5 °C e retal ≥ 38,0 °C.\n- Diferencie síndromes parecidas por fisiopatologia: ex. Febre (elevação REGULADA do set-point hipotalâmico via pirógenos exógenos → IL-1, IL-6, IL-2, IFN, TNF-α → PGE₂; cursa com vasoconstrição e calafrios na subida) vs Hipertermia (elevação NÃO regulada > 41,5 °C acima de set-point normal por falha de dissipação; cursa com rubor/vasodilatação e não responde a antitérmicos).\n- Separe centros anatômicos antagônicos: Hipotálamo Anterior/APO = Termólise (lesão → hipertermia) vs Hipotálamo Posterior = Termogênese (lesão → hipotermia).\n- Explicite na íntegra listas de INDICAÇÕES e CONTRAINDICAÇÕES cobráveis (ex.: contraindicações da termoterapia: vasculopatias periféricas, neoplasias malignas, distúrbios hemorrágicos, gravidez e pacientes anestesiados)."
+    },
+    {
+      "id": "gold-q-audit-04",
+      "stage": "question",
+      "tags": ["questão", "gabarito", "divergência", "ecg", "cálculo", "múltipla escolha", "anti-spoiler"],
+      "title": "Padrão-Ouro de Questão Objetiva Comentada e Auditoria de Gabarito Duvidoso (⚠️)",
+      "content": "EXEMPLO DE CARTÃO DE QUESTÃO PADRÃO-OURO:\n- Título (<h4>) ZERO SPOILER: 'Cálculo da frequência cardíaca em tira de ritmo' (NUNCA escreva 'Bradicardia sinusal de 30 bpm').\n- Onde caiu: 'Simulado N1 2024.2 (Q39)' (se repetida em duas provas, una em um único cartão: 'Prova 2010-2 (Q8) e Simulado N1 2024.2 (Q34)' e eleve o peso para ★★★★★).\n- Justificativa individualizada de TODAS as alternativas (A, B, C, D, E), explicando o erro conceitual/matemático exato de cada distrator e demonstrando a fórmula na correta.\n- Quando o gabarito oficial estiver errado frente à figura/física: mantenha transparência total em `caveat`: 'Gabarito oficial do simulado marcou D (50 bpm), porém medindo o quadriculado impresso há ~9,8 quadradões (~49 quadradinhos) entre ondas R → FC = 1.500 / 49 ≈ 30,6 bpm (Alternativa C). Provável confusão entre ~50 quadradinhos de distância R-R e 50 bpm; confira o critério com o professor caso a figura se repita.'"
+    },
+    {
+      "id": "gold-q-roman-disc-05",
+      "stage": "question",
+      "tags": ["afirmativas", "algarismos romanos", "verdadeiro ou falso", "discursiva", "aberta", "padrão de resposta"],
+      "title": "Padrão-Ouro de Questão com Afirmativas (I, II, III) e Questão Discursiva",
+      "content": "EXEMPLO PARA AFIRMATIVAS I, II, III E QUESTÕES DISCURSIVAS:\n1) Em questões com itens I, II, III, IV, V: preencha a lista `statements` com cada afirmação na ordem original, classifique `is_true` (`true`/`false`) e escreva `explanation` iniciando a razão conceitual exata (ex.: 'A insulina é um hormônio peptídico sinalizador, e NÃO a proteína carreadora; quem transporta a glicose por difusão facilitada é o GLUT4'). Depois justifique também cada letra (A..E).\n2) Em questões discursivas de provas antigas: marque `is_discursive: true`, sintetize a resposta-chave em `correct_letter` / gabarito comentado e decomponha o padrão de resposta em `discursive_items` numerados (ex.: '(a) Diagnóstico', '(b) Conduta/Lente', '(c) Mecanismo biofísico passo a passo')."
+    },
+    {
+      "id": "gold-audit-gaps-06",
+      "stage": "audit",
+      "tags": ["auditoria", "cobertura", "lacunas", "erros dos slides", "divergências", "revisão"],
+      "title": "Padrão-Ouro de Conferência de Cobertura e Tabela 'Atenção: erros dos slides'",
+      "content": "COMO AUDITAR LACUNAS E DIVERGÊNCIAS:\n- Compare os termos técnicos, números, tabelas e citações das páginas extraídas contra o resumo gerado. Para cada conceito presente na fonte mas ausente ou citado apenas de passagem no resumo, gere um bullet rico no formato: `'Complemento — [Nome do subtema]: [explicação completa com os valores exatos da fonte]'` vinculado ao `section_id` correto.\n- Na tabela `divergences` ('Atenção: erros dos slides e gabaritos duvidosos'), registre: (1) gabaritos de provas que contradizem a matemática/fisiologia; (2) erros tipográficos ou conceituais de slides frente à literatura médica padrão (ex.: slide associando febre quartã ao P. falciparum em vez de P. malariae, ou datas/fórmulas truncadas na exportação); (3) textos incompletos de OCR em provas antigas — dizendo sempre qual versão usar na prova e o que perguntar ao professor."
+    }
+  ]
+}
