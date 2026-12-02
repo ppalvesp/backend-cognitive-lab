@@ -326,7 +326,8 @@
       "description": "Integração de provedores via API, controle de latência/custo por tokens, SSE streaming e validação determinística com JSON Schema / Pydantic.",
       "prerequisites": [
         "rest-apis-and-openapi",
-        "realtime-websockets-sse"
+        "realtime-websockets-sse",
+        "resilience-patterns"
       ],
       "is_core": true,
       "position_x": 1780,
@@ -502,6 +503,13 @@
               "match": "estoque_no_banco",
               "explanation": "Representa o dado salvo de forma permanente para que o próximo pedido já enxergue o estoque atualizado.",
               "analogy": "O livro-caixa oficial da despensa que não apaga no fim do dia."
+            },
+            {
+              "term": "\"...\" (Texto)",
+              "title": "Texto entre aspas (string)",
+              "match": "\"Pedido confirmado na cozinha!\"",
+              "explanation": "Aspas indicam um texto literal (mensagem) para o computador guardar exatamente como está escrito, sem confundir com nomes de variáveis.",
+              "analogy": "Frase escrita entre aspas no recibo impresso para o cliente."
             }
           ]
         },
@@ -791,6 +799,13 @@
             "Os espaços no começo das linhas (indentação) avisam ao Python quais passos ficam dentro do `for` e de cada `if / else`."
           ],
           "concept_glossary": [
+            {
+              "term": "[] e .append(...)",
+              "title": "Criar lista e adicionar no fim",
+              "match": ".append(",
+              "explanation": "`[]` cria uma lista em sequência e `.append(...)` acrescenta um novo resultado no final da lista sem apagar os anteriores.",
+              "analogy": "Escrever mais uma linha no fim da comanda."
+            },
             {
               "term": "for ... in ...",
               "title": "Repetição ('para cada')",
@@ -1562,7 +1577,16 @@
           ],
           "correct_option_id": "b",
           "fix_explanation": "Sem um `timeout` definido (`None` significa espera infinita!), qualquer falha silenciosa do outro lado mantém a conexão pendurada. Configurar um limite curto (como `2` ou `3` segundos) permite falhar rápido e avisar o usuário.",
-          "fixed_code": "def preparar_chamada_correios():\n    return {\n        \"host\": \"correios.interno\",\n        \"porta\": 7000,\n        \"timeout_segundos\": 2,\n    }"
+          "fixed_code": "def preparar_chamada_correios():\n    return {\n        \"host\": \"correios.interno\",\n        \"porta\": 7000,\n        \"timeout_segundos\": 2,\n    }",
+          "concept_glossary": [
+            {
+              "term": "None",
+              "title": "Valor vazio / sem limite definido",
+              "match": "None",
+              "explanation": "Em Python, `None` representa ausência de valor — aqui significa 'sem nenhum limite de tempo', deixando a espera infinita.",
+              "analogy": "Deixar o campo de prazo em branco no formulário."
+            }
+          ]
         },
         "rubric_json": {
           "principle_tag": "retrieval_practice",
@@ -2294,6 +2318,13 @@
           ],
           "concept_glossary": [
             {
+              "term": "const ... = await",
+              "title": "Guardar resposta após esperar a rede",
+              "match": "const resposta = await",
+              "explanation": "No JavaScript do navegador, `const` cria uma variável fixa e `await` espera o servidor responder pela internet antes de seguir para a linha de baixo.",
+              "analogy": "Aguardar o garçom trazer a bandeja antes de servir o prato."
+            },
+            {
               "term": "fetch(...)",
               "title": "Pedido HTTP do navegador",
               "match": "fetch(",
@@ -2569,19 +2600,19 @@
           "problem_statement": "Escrever uma função assíncrona tipada que busca a cotação de uma moeda em um serviço externo com tratamento seguro de falha de rede.",
           "language": "python",
           "artifact_name": "cotacao_async.py",
-          "code": "async def consultar_cotacao(moeda: str, cliente_rede) -> dict:\n    try:\n        valor = await cliente_rede.buscar_preco(moeda)\n        return {\"moeda\": moeda, \"cotacao\": valor, \"ok\": True}\n    except TimeoutError:\n        return {\"moeda\": moeda, \"cotacao\": None, \"ok\": False}",
+          "code": "import asyncio\n\nasync def consultar_cotacao(moeda: str, cliente_rede) -> dict:\n    try:\n        valor = await cliente_rede.buscar_preco(moeda)\n        return {\"moeda\": moeda, \"cotacao\": valor, \"ok\": True}\n    except TimeoutError:\n        await asyncio.sleep(0.1)\n        return {\"moeda\": moeda, \"cotacao\": None, \"ok\": False}",
           "line_annotations": [
             {
-              "lines": "1",
-              "note": "`async def` define uma função não-bloqueante; `moeda: str` e `-> dict` documentam que entra texto e sai dicionário."
+              "lines": "1-3",
+              "note": "`import asyncio` carrega o módulo assíncrono do Python; `async def` e `: str -> dict` declaram contrato não-bloqueante tipado."
             },
             {
-              "lines": "2-4",
-              "note": "Dentro do `try:`, `await` aguarda a resposta da rede liberando o servidor para atender outras chamadas nesse intervalo."
+              "lines": "4-6",
+              "note": "Dentro do `try:`, `await` aguarda a rede liberando o servidor para atender outros pedidos."
             },
             {
-              "lines": "5-6",
-              "note": "Se a rede demorar demais (`TimeoutError`), o `except` devolve uma resposta controlada em vez de quebrar o processo."
+              "lines": "7-9",
+              "note": "Se ocorrer `TimeoutError`, `except` captura a falha com segurança sem derrubar o servidor."
             }
           ],
           "key_invariants": [
@@ -2589,6 +2620,13 @@
             "Ao abrir arquivos ou conexões locais, o bloco `with ...:` garante o fechamento automático do recurso mesmo se ocorrer erro."
           ],
           "concept_glossary": [
+            {
+              "term": "import ...",
+              "title": "Carregar ferramenta pronta (módulo)",
+              "match": "import asyncio",
+              "explanation": "Traz um pacote de funções já prontas do Python (ou instalado no `.venv`) para usar neste arquivo `.py`.",
+              "analogy": "Pegar uma caixa de ferramentas específica na oficina antes de começar."
+            },
             {
               "term": "async def / await",
               "title": "Execução não-bloqueante (I/O)",
@@ -3920,7 +3958,16 @@
           ],
           "correct_option_id": "b",
           "fix_explanation": "Transações de banco devem durar **poucos milissegundos**! Grave a reserva e feche o `COMMIT` rapidamente; chamadas de rede lentas (e-mail, nota fiscal) ficam **fora** da transação.",
-          "fixed_code": "async def fechar_pedido(sessao_db, api_fiscal, produto_id: int) -> dict:\n    async with sessao_db.begin():\n        await sessao_db.reservar_estoque_rapido(produto_id)\n    nota = await api_fiscal.emitir_nota_lenta()\n    return {\"nota\": nota}"
+          "fixed_code": "async def fechar_pedido(sessao_db, api_fiscal, produto_id: int) -> dict:\n    async with sessao_db.begin():\n        await sessao_db.reservar_estoque_rapido(produto_id)\n    nota = await api_fiscal.emitir_nota_lenta()\n    return {\"nota\": nota}",
+          "concept_glossary": [
+            {
+              "term": "async with ...begin():",
+              "title": "Bloco automático BEGIN / COMMIT",
+              "match": "async with sessao_db.begin()",
+              "explanation": "Abre a transação SQL ao entrar no bloco e faz `COMMIT` automático ao sair (ou `ROLLBACK` se houver erro).",
+              "analogy": "Porta automática do cofre que tranca e confirma ao sair."
+            }
+          ]
         },
         "rubric_json": {
           "principle_tag": "retrieval_practice",
@@ -4024,15 +4071,15 @@
           "problem_statement": "Carregar autores junto com seus artigos em SQLAlchemy 2.0 assíncrono sem disparar 1 query extra por autor no laço `for`.",
           "language": "python",
           "artifact_name": "repositorio_autores.py",
-          "code": "from sqlalchemy import select\nfrom sqlalchemy.orm import selectinload\n\nasync def listar_autores_com_artigos(sessao) -> list[dict]:\n    consulta = select(Autor).options(selectinload(Autor.artigos))\n    autores = (await sessao.execute(consulta)).scalars().all()\n    return [\n        {\"autor\": a.nome, \"total_artigos\": len(a.artigos)}\n        for a in autores\n    ]",
+          "code": "from sqlalchemy import select\nfrom sqlalchemy.orm import selectinload\n\nasync def listar_autores_com_artigos(sessao) -> list[dict]:\n    consulta = select(Autor).options(selectinload(Autor.artigos))\n    autores = (await sessao.execute(consulta)).scalars().all()\n    resumo = []\n    for autor in autores:\n        resumo.append({\"autor\": autor.nome, \"total_artigos\": len(autor.artigos)})\n    return resumo",
           "line_annotations": [
             {
               "lines": "5-6",
-              "note": "`selectinload(Autor.artigos)` instrui o SQLAlchemy a buscar todos os artigos relacionados em um único lote otimizado."
+              "note": "`selectinload(Autor.artigos)` busca todos os artigos relacionados de uma só vez em lote."
             },
             {
               "lines": "7-10",
-              "note": "No laço sobre `autores`, `a.artigos` já está na memória — zero novas viagens ao banco de dados!"
+              "note": "No `for`, `autor.artigos` já está carregado na memória — zero queries extras ao banco!"
             }
           ],
           "key_invariants": [
@@ -4040,6 +4087,13 @@
             "Use `EXPLAIN ANALYZE` no SQL para confirmar se o banco está usando `Index Scan` em vez de `Seq Scan` em tabelas grandes."
           ],
           "concept_glossary": [
+            {
+              "term": "from ... import ...",
+              "title": "Importar item específico de biblioteca",
+              "match": "from sqlalchemy import",
+              "explanation": "Busca apenas a função desejada (`select`, `selectinload`) de dentro de um pacote instalado.",
+              "analogy": "Pegar apenas a chave inglesa de dentro da maleta em vez da maleta inteira."
+            },
             {
               "term": "select(Autor)",
               "title": "Consulta tipada SQLAlchemy 2.0",
@@ -4204,7 +4258,7 @@
           ],
           "correct_option_id": "b",
           "fix_explanation": "Chamar o banco dentro de um `for` multiplica a latência de rede por `N`! Busque todos os itens dos 200 pedidos em uma única query em lote (`selectinload` ou `WHERE pedido_id IN (...)`).",
-          "fixed_code": "async def carregar_resumo_pedidos(db) -> list[dict]:\n    pedidos = await db.buscar_pedidos_com_itens_em_lote(200)\n    return [{\"id\": p.id, \"qtd\": len(p.itens)} for p in pedidos]"
+          "fixed_code": "async def carregar_resumo_pedidos(db) -> list[dict]:\n    pedidos = await db.buscar_pedidos_com_itens_em_lote(200)\n    saida = []\n    for p in pedidos:\n        saida.append({\"id\": p.id, \"qtd\": len(p.itens)})\n    return saida"
         },
         "rubric_json": {
           "principle_tag": "retrieval_practice",
@@ -4325,11 +4379,11 @@
           ],
           "concept_glossary": [
             {
-              "term": "BaseModel",
-              "title": "Contrato de validação (Pydantic)",
-              "match": "BaseModel",
-              "explanation": "Valida o JSON recebido e gera automaticamente o esquema no OpenAPI (`/docs`).",
-              "analogy": "Um molde rígido na portaria que barra formulários incompletos."
+              "term": "class ...(BaseModel):",
+              "title": "Classe de contrato (Pydantic)",
+              "match": "class NovoPedidoIn(BaseModel):",
+              "explanation": "`class` cria um molde estruturado herdando de `BaseModel`: o FastAPI valida cada campo automaticamente e documenta no OpenAPI.",
+              "analogy": "Formulário oficial com campos e tipos obrigatórios na portaria."
             },
             {
               "term": "Field(gt=0, le=50)",
@@ -4346,11 +4400,11 @@
               "analogy": "Guichê oficial de abertura de novos pedidos."
             },
             {
-              "term": "HTTPException",
-              "title": "Resposta padronizada de erro",
-              "match": "HTTPException",
-              "explanation": "Interrompe a função e envia o código HTTP exato (`404`) com `{\"detail\": ...}`.",
-              "analogy": "Aviso oficial explicando por que o pedido não pôde seguir."
+              "term": "raise HTTPException(...)",
+              "title": "Disparar resposta de erro HTTP",
+              "match": "raise HTTPException",
+              "explanation": "O comando `raise` interrompe a função na hora e devolve o código HTTP de erro (`404`) com a mensagem em JSON.",
+              "analogy": "Acionar o freio e entregar o aviso oficial do motivo da parada."
             }
           ]
         },
@@ -6349,8 +6403,8 @@
           "instructions": "Complete as 3 lacunas para extrair `X-Forwarded-For`, `X-Forwarded-Proto` e verificar se chegou via `https`.",
           "language": "python",
           "artifact_name": "middleware_observabilidade.py",
-          "starter_code": "from fastapi import Request\n\ndef inspecionar_borda(request: Request) -> dict:\n    # Lacuna 1: cabeçalho com o IP original repassado pelo Nginx/Caddy\n    cadeia_ips = request.headers.get(\"___BLANK_1___\", \"\")\n    ip_cliente = cadeia_ips.split(\",\")[0].strip() if cadeia_ips else \"local\"\n    # Lacuna 2: cabeçalho que informa o esquema original (http ou https)\n    protocolo = request.headers.get(\"___BLANK_2___\", request.url.scheme)\n    return {\n        \"ip_cliente\": ip_cliente,\n        \"conexao_segura\": protocolo.lower() == \"___BLANK_3___\",\n    }",
-          "solution_code": "from fastapi import Request\n\ndef inspecionar_borda(request: Request) -> dict:\n    cadeia_ips = request.headers.get(\"X-Forwarded-For\", \"\")\n    ip_cliente = cadeia_ips.split(\",\")[0].strip() if cadeia_ips else \"local\"\n    protocolo = request.headers.get(\"X-Forwarded-Proto\", request.url.scheme)\n    return {\n        \"ip_cliente\": ip_cliente,\n        \"conexao_segura\": protocolo.lower() == \"https\",\n    }",
+          "starter_code": "from fastapi import Request\n\ndef inspecionar_borda(request: Request) -> dict:\n    # Lacuna 1: cabeçalho com o IP original repassado pelo Nginx/Caddy\n    cadeia_ips = request.headers.get(\"___BLANK_1___\", \"\")\n    if cadeia_ips:\n        ip_cliente = cadeia_ips.split(\",\")[0].strip()\n    else:\n        ip_cliente = \"local\"\n    # Lacuna 2: cabeçalho que informa o esquema original (http ou https)\n    protocolo = request.headers.get(\"___BLANK_2___\", request.url.scheme)\n    return {\n        \"ip_cliente\": ip_cliente,\n        \"conexao_segura\": protocolo.lower() == \"___BLANK_3___\",\n    }",
+          "solution_code": "from fastapi import Request\n\ndef inspecionar_borda(request: Request) -> dict:\n    cadeia_ips = request.headers.get(\"X-Forwarded-For\", \"\")\n    if cadeia_ips:\n        ip_cliente = cadeia_ips.split(\",\")[0].strip()\n    else:\n        ip_cliente = \"local\"\n    protocolo = request.headers.get(\"X-Forwarded-Proto\", request.url.scheme)\n    return {\n        \"ip_cliente\": ip_cliente,\n        \"conexao_segura\": protocolo.lower() == \"https\",\n    }",
           "blanks": [
             {
               "id": "blank_1",
@@ -7043,7 +7097,16 @@
           ],
           "correct_option_id": "b",
           "fix_explanation": "Nunca confirme (`ACK`) antes de gravar o resultado! Com `auto_ack=False` e `await msg.ack()` ao final, qualquer queda devolve a mensagem intacta para outro worker assumir.",
-          "fixed_code": "async def iniciar_consumidor(fila) -> None:\n    async for msg in fila.consumir(auto_ack=False):\n        await emitir_nota_pesada(msg)\n        await msg.ack()"
+          "fixed_code": "async def iniciar_consumidor(fila) -> None:\n    async for msg in fila.consumir(auto_ack=False):\n        await emitir_nota_pesada(msg)\n        await msg.ack()",
+          "concept_glossary": [
+            {
+              "term": "async for ... in ...",
+              "title": "Laço assíncrono sobre fila",
+              "match": "async for msg in",
+              "explanation": "Igual ao `for` comum, mas aguarda cada nova mensagem chegar da rede sem bloquear o *event loop*.",
+              "analogy": "Atender cada encomenda conforme chega na esteira rolante."
+            }
+          ]
         },
         "rubric_json": {
           "principle_tag": "retrieval_practice",
@@ -7481,8 +7544,8 @@
           "instructions": "Complete as 3 lacunas para rotear leituras críticas de saldo sempre para o `primary` e leituras públicas para a `replica`.",
           "language": "python",
           "artifact_name": "roteador_banco.py",
-          "starter_code": "async def consultar_dados(primary_db, replica_db, exige_consistencia_forte: bool, sql: str):\n    # Lacuna 1: se exigir consistência forte (CP), seleciona primary_db\n    alvo = ___BLANK_1___ if exige_consistencia_forte else ___BLANK_2___\n    # Lacuna 2 acima foi a réplica; Lacuna 3: aguarda a execução no banco escolhido\n    return ___BLANK_3___ alvo.executar(sql)",
-          "solution_code": "async def consultar_dados(primary_db, replica_db, exige_consistencia_forte: bool, sql: str):\n    alvo = primary_db if exige_consistencia_forte else replica_db\n    return await alvo.executar(sql)",
+          "starter_code": "async def consultar_dados(primary_db, replica_db, exige_consistencia_forte: bool, sql: str):\n    if exige_consistencia_forte:\n        # Lacuna 1: banco líder sem atraso de replicação\n        alvo = ___BLANK_1___\n    else:\n        # Lacuna 2: réplica de leitura escalável\n        alvo = ___BLANK_2___\n    # Lacuna 3: aguarda execução assíncrona\n    return ___BLANK_3___ alvo.executar(sql)",
+          "solution_code": "async def consultar_dados(primary_db, replica_db, exige_consistencia_forte: bool, sql: str):\n    if exige_consistencia_forte:\n        alvo = primary_db\n    else:\n        alvo = replica_db\n    return await alvo.executar(sql)",
           "blanks": [
             {
               "id": "blank_1",
@@ -7889,7 +7952,16 @@
           ],
           "correct_option_id": "b",
           "fix_explanation": "Um `httpx.AsyncClient` compartilhado durante a vida da aplicação reutiliza o mesmo túnel TCP + TLS já aberto (*connection pooling*), derrubando a latência de centenas de milissegundos para 5ms!",
-          "fixed_code": "import httpx\n\nasync def buscar_preco_item(http_pool: httpx.AsyncClient, item_id: str) -> dict:\n    resp = await http_pool.get(f\"https://precos.interno/itens/{item_id}\", timeout=2.0)\n    return resp.json()"
+          "fixed_code": "import httpx\n\nasync def buscar_preco_item(http_pool: httpx.AsyncClient, item_id: str) -> dict:\n    resp = await http_pool.get(f\"https://precos.interno/itens/{item_id}\", timeout=2.0)\n    return resp.json()",
+          "concept_glossary": [
+            {
+              "term": "async with ... as cliente:",
+              "title": "Abrir e destruir recurso assíncrono",
+              "match": "async with httpx.AsyncClient()",
+              "explanation": "Abre o cliente ao entrar e fecha todas as conexões TCP/TLS ao sair — ótimo uma vez no startup, mas desastroso se repetido a cada item!",
+              "analogy": "Montar e desmontar a barraca inteira a cada venda."
+            }
+          ]
         },
         "rubric_json": {
           "principle_tag": "retrieval_practice",

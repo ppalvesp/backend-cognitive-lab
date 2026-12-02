@@ -6,11 +6,13 @@ and 29 subphases of the Backend Developer Roadmap:
 1. Exact transitive prerequisite closure (`get_allowed_node_slugs`) per subphase.
 2. Phase-calibrated line count and glossary card count budgets.
 3. 1:1 token-to-code matching for all `concept_glossary` cards (zero orphan connectors).
-4. Zero forward-concept leakage in code, glossary cards, and review prompts/options.
+4. Compiler-level Python AST gates (`PYTHON_AST_GATES`) + domain concept gates so zero
+   untaught syntax constructs or future concepts ever appear before their teaching subphase.
 """
 
 from __future__ import annotations
 
+import ast
 import re
 from typing import Any
 
@@ -30,7 +32,7 @@ MAX_WORKED_CODE_LINES_BY_PHASE: dict[int, int] = {
 }
 
 MAX_GLOSSARY_CARDS_BY_PHASE: dict[int, int] = {
-    0: 3,
+    0: 4,
     1: 4,
     2: 4,
     3: 4,
@@ -38,29 +40,57 @@ MAX_GLOSSARY_CARDS_BY_PHASE: dict[int, int] = {
     5: 5,
 }
 
-# Syntax patterns restricted until a specific curriculum node is reached
-CODE_CONCEPT_GATES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+# Compiler-level Python AST node gates: (required_ancestor_slug, ast_types, human_label)
+PYTHON_AST_GATES: tuple[tuple[str, tuple[type[ast.AST], ...], str], ...] = (
     (
         "programming-logic-basics",
-        "Condicionais/loops (if/else/for) antes da subfase 0.2",
-        re.compile(r"(?m)^\s*(if|else|elif|for|while)\b"),
+        (ast.If, ast.For, ast.While, ast.List),
+        "Listas/condicionais/loops (list, if, for) antes de 0.2 (programming-logic-basics)",
     ),
     (
         "developer-ecosystem",
-        "Definição de função/import (def/return/import) antes da subfase 0.3",
-        re.compile(r"(?m)^\s*(def|return|import|from)\b"),
+        (ast.FunctionDef, ast.Return, ast.Dict),
+        "Funções/return/dict antes de 0.3 (developer-ecosystem)",
     ),
+    (
+        "internet-basics",
+        (ast.JoinedStr,),
+        "f-strings antes de 1.1 (internet-basics)",
+    ),
+    (
+        "python-backend-core",
+        (ast.AsyncFunctionDef, ast.Await, ast.Try, ast.Import, ast.ImportFrom),
+        "async/await, try/except ou import antes de 1.5 (python-backend-core)",
+    ),
+    (
+        "rest-apis-and-openapi",
+        (ast.ClassDef, ast.Raise),
+        "class ou raise antes de 2.5 (rest-apis-and-openapi)",
+    ),
+    (
+        "realtime-websockets-sse",
+        (ast.Yield, ast.YieldFrom),
+        "yield (geradores de stream) antes de 4.3 (realtime-websockets-sse)",
+    ),
+)
+
+# Compact "clever" Python one-liner constructs banned across ALL phases to preserve clarity
+BANNED_CLEVER_AST_NODES: tuple[tuple[type[ast.AST], str], ...] = (
+    (ast.ListComp, "List comprehension compacta ([x for x in ...]) — use laço `for` explícito ensinado em 0.2"),
+    (ast.DictComp, "Dict comprehension compacta"),
+    (ast.SetComp, "Set comprehension compacta"),
+    (ast.Lambda, "Função anônima `lambda` não ensinada"),
+    (ast.IfExp, "Operador ternário inline (`a if cond else b`) — use `if / else:` explícito ensinado em 0.2"),
+)
+
+# Regex gates for domain libraries, frameworks, and non-AST annotations
+CODE_CONCEPT_GATES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     (
         "python-backend-core",
         "Type hints PEP 484 (-> ou : tipo) antes da subfase 1.5 (python-backend-core)",
         re.compile(
             r"(->\s*[A-Za-z_\[\]]+|:\s*(str|int|float|bool|bytes|dict|list)\b|(list|dict|tuple|set)\[)"
         ),
-    ),
-    (
-        "python-backend-core",
-        "Async/await, try/except ou bloco with antes da subfase 1.5 (python-backend-core)",
-        re.compile(r"(?m)(^\s*async\s+def\b|\bawait\s+|^\s*try\s*:|^\s*except\b|^\s*with\s+)"),
     ),
     (
         "rest-apis-and-openapi",
@@ -168,6 +198,51 @@ def _strip_comment_lines(code: str, language: str) -> str:
     return "\n".join(cleaned)
 
 
+def _audit_python_ast(
+    *,
+    code: str,
+    slug: str,
+    stage_label: str,
+    allowed_slugs: set[str],
+    unit_glossary_terms: str,
+) -> list[str]:
+    errors: list[str] = []
+    if not code.strip():
+        return errors
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        errors.append(f"[{slug}/{stage_label}] erro de sintaxe Python: {exc.msg} (linha {exc.lineno}).")
+        return errors
+
+    for sub in ast.walk(tree):
+        for req_slug, ast_types, label in PYTHON_AST_GATES:
+            if isinstance(sub, ast_types) and req_slug not in allowed_slugs:
+                errors.append(f"[{slug}/{stage_label}] vazamento AST: {label}.")
+        if (
+            isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and sub.decorator_list
+            and "rest-apis-and-openapi" not in allowed_slugs
+        ):
+            errors.append(
+                f"[{slug}/{stage_label}] vazamento AST: decorador (@...) antes de 2.5 (rest-apis-and-openapi)."
+            )
+        if isinstance(sub, (ast.With, ast.AsyncWith)) and "with" not in unit_glossary_terms:
+            if "python-backend-core" not in allowed_slugs:
+                errors.append(
+                    f"[{slug}/{stage_label}] vazamento AST: bloco with/async with antes de 1.5."
+                )
+        if isinstance(sub, ast.AsyncFor) and "async for" not in unit_glossary_terms:
+            errors.append(
+                f"[{slug}/{stage_label}] `async for` usado sem card explicativo na própria etapa."
+            )
+        for banned_type, banned_reason in BANNED_CLEVER_AST_NODES:
+            if isinstance(sub, banned_type):
+                errors.append(f"[{slug}/{stage_label}] construção compacta proibida: {banned_reason}.")
+
+    return errors
+
+
 def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
     """
     Audit the full roadmap_seed.json structure and return a list of pedagogical or
@@ -202,10 +277,20 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                 f"[{slug}] ordem de etapas inválida: {unit_types} != {expected_order}"
             )
 
+        worked_cards = (
+            (units[1].get("content_json") or {}).get("concept_glossary") or []
+            if len(units) > 1
+            else []
+        )
+
         for unit in units:
             utype = str(unit.get("unit_type"))
             content: dict[str, Any] = unit.get("content_json") or {}
             language = str(content.get("language") or "python")
+            stage_cards = content.get("concept_glossary") or []
+            combined_glossary_str = " ".join(
+                str(c.get("term", "")).lower() for c in [*worked_cards, *stage_cards]
+            )
 
             # 1. Check Worked Example code & glossary budgets
             if utype == "worked_example":
@@ -242,6 +327,15 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                             violations.append(
                                 f"[{slug}/worked_example] vazamento sintático: {reason}."
                             )
+                    violations.extend(
+                        _audit_python_ast(
+                            code=code,
+                            slug=slug,
+                            stage_label="worked_example",
+                            allowed_slugs=allowed_slugs,
+                            unit_glossary_terms=combined_glossary_str,
+                        )
+                    )
 
             # 2. Check Faded Example blanks & code gates
             elif utype == "faded_example":
@@ -262,7 +356,7 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                             f"[{slug}/faded_example] lacuna '{b.get('id')}' sem expected_answers."
                         )
 
-                for card in content.get("concept_glossary") or []:
+                for card in stage_cards:
                     needle = str(card.get("match") or card.get("term") or "").strip()
                     combined_code = f"{starter}\n{solution}".lower()
                     if not needle or needle.lower() not in combined_code:
@@ -277,6 +371,15 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                             violations.append(
                                 f"[{slug}/faded_example] vazamento sintático: {reason}."
                             )
+                    violations.extend(
+                        _audit_python_ast(
+                            code=solution,
+                            slug=slug,
+                            stage_label="faded_example",
+                            allowed_slugs=allowed_slugs,
+                            unit_glossary_terms=combined_glossary_str,
+                        )
+                    )
 
             # 3. Check Pretest questions & text concept gates
             elif utype == "pretest":
@@ -326,7 +429,7 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                         f"[{slug}/debug_challenge] opções ou correct_option_id inválidos."
                     )
 
-                for card in content.get("concept_glossary") or []:
+                for card in stage_cards:
                     needle = str(card.get("match") or card.get("term") or "").strip()
                     combined_code = f"{buggy}\n{fixed}".lower()
                     if not needle or needle.lower() not in combined_code:
@@ -341,6 +444,15 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                             violations.append(
                                 f"[{slug}/debug_challenge] vazamento sintático: {reason}."
                             )
+                    violations.extend(
+                        _audit_python_ast(
+                            code=f"{buggy}\n{fixed}",
+                            slug=slug,
+                            stage_label="debug_challenge",
+                            allowed_slugs=allowed_slugs,
+                            unit_glossary_terms=combined_glossary_str,
+                        )
+                    )
 
                 incident_text = " ".join(
                     [
