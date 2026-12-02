@@ -36,7 +36,7 @@ async def test_tutor_status_rag_citations_and_multi_turn_chat(
         chat_resp = await client.post(
             "/api/v1/tutor/chat",
             json={
-                "node_slug": "web-real-life",
+                "node_slug": "python-backend-core",
                 "unit_type": "worked_example",
                 "focus_term": ": str / -> dict",
                 "question": "Se eu passar um número em vez de str no Python puro, dá erro na hora?",
@@ -66,9 +66,9 @@ async def test_tutor_status_rag_citations_and_multi_turn_chat(
         socratic_resp = await client.post(
             "/api/v1/tutor/chat",
             json={
-                "node_slug": "web-real-life",
+                "node_slug": "developer-ecosystem",
                 "unit_type": "faded_example",
-                "focus_term": "def",
+                "focus_term": "def ...:",
                 "question": "Me explica como funciona o def com parâmetros?",
                 "history": [
                     {"role": "user", "content": "O que é def?"},

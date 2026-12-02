@@ -261,9 +261,13 @@ async def answer_tutor_question(
     )
     mcp_tools_used.append("get_active_study_context")
 
-    # 2. MCP Tool: Allowed Vocabulary up to current phase
+    # 2. MCP Tool: Allowed Vocabulary up to current subphase prerequisites
     phase = int(study_ctx.get("phase", 0))
-    vocab_ctx = await tool_get_allowed_vocabulary(session, max_phase=phase)
+    vocab_ctx = await tool_get_allowed_vocabulary(
+        session,
+        max_phase=phase,
+        node_slug=payload.node_slug,
+    )
     mcp_tools_used.append("get_allowed_vocabulary")
 
     # 3. MCP Tool: Hybrid pgvector Official Docs Retrieval (skip unnecessary VRAM swap on pure greetings)
@@ -276,6 +280,7 @@ async def answer_tutor_question(
             query=payload.question,
             focus_term=payload.focus_term,
             max_phase=phase,
+            allowed_node_slugs=vocab_ctx.get("allowed_node_slugs"),
             top_k=3,
         )
         mcp_tools_used.append("search_official_docs")

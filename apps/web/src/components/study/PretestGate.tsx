@@ -18,6 +18,7 @@ import {
   submitStudyAttempt,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { renderInlineMarkdown } from "@/lib/inline-markdown";
 import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import type {
   AttemptSubmissionResponse,
@@ -274,7 +275,7 @@ export function PretestGate({
               >
                 <div className="flex flex-col gap-2.5">
                   <p className="text-sm font-semibold text-slate-100">
-                    {idx + 1}. {q.prompt}
+                    {idx + 1}. {renderInlineMarkdown(q.prompt)}
                   </p>
                   {!result && !anchor && (
                     <button
@@ -349,7 +350,7 @@ export function PretestGate({
                         <kbd className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded border border-line-strong bg-canvas font-mono text-[11px] font-bold uppercase text-indigo-300">
                           {displayLetter}
                         </kbd>
-                        {opt.text}
+                        {renderInlineMarkdown(opt.text)}
                       </button>
                     );
                   })}
@@ -376,7 +377,7 @@ export function PretestGate({
                         </>
                       )}
                     </div>
-                    {fb.explanation}
+                    {renderInlineMarkdown(fb.explanation)}
                   </div>
                 )}
               </div>

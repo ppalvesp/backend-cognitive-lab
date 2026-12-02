@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -14,13 +14,15 @@ from app.mcp_server import (
     tool_search_official_docs,
 )
 from app.models.progress import AttemptLog, UserCardState
-from app.models.roadmap import LearningUnit, RoadmapNode
+from app.models.roadmap import LearningUnit
 from app.models.science import ScienceRef
 from app.models.user import User
 from app.schemas.review import (
     CalibrationFeedbackSchema,
     ReviewEvaluateAnswerRequest,
     ReviewEvaluateAnswerResponse,
+    ReviewEvaluateObjectiveRequest,
+    ReviewEvaluateObjectiveResponse,
     ReviewGradeRequest,
     ReviewGradeResponse,
     ReviewQueueItem,
@@ -31,10 +33,12 @@ from app.services.ai_grader import OllamaUnavailableError, grade_blind_summary
 from app.services.doubt_tracker import (
     record_doubt_from_review_grade,
     record_doubts_from_summary_payload,
+    record_doubts_from_unit_attempt,
 )
 from app.services.fsrs_engine import (
     FSRSCardInput,
     FSRSEngine,
+    FSRSRating,
     default_fsrs_engine,
     score_to_fsrs_rating,
 )
@@ -55,21 +59,41 @@ REVIEWABLE_UNIT_TYPES: tuple[str, ...] = (
 )
 
 
+def _select_rotating_question_id(
+    unit: LearningUnit,
+    attempt_count: int,
+) -> str | None:
+    if unit.unit_type != "pretest":
+        return None
+    questions = (unit.content_json or {}).get("questions") or []
+    if not isinstance(questions, list) or not questions:
+        return None
+    chosen = questions[attempt_count % len(questions)]
+    if isinstance(chosen, dict) and chosen.get("id"):
+        return str(chosen["id"])
+    return None
+
+
 @router.get(
     "/queue",
     response_model=ReviewQueueResponse,
-    summary="Build an interleaved FSRS daily review queue mixing distinct roadmap nodes",
+    summary="Build an interleaved FSRS daily review queue restricted to already-studied units",
 )
 async def get_interleaved_review_queue(
     limit: int = Query(default=20, ge=1, le=50),
     include_new: bool = Query(
         default=False,
-        description="Supplement due reviews with new unstudied active units across distinct nodes.",
+        description="Practice ahead using already-studied cards whose due_date is still in the future.",
+    ),
+    include_ahead: bool = Query(
+        default=False,
+        description="Alias for practicing ahead only on already-studied cards.",
     ),
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ) -> ReviewQueueResponse:
     now = datetime.now(UTC)
+    practice_ahead = include_new or include_ahead
 
     refs_result = await session.execute(select(ScienceRef))
     refs_by_tag = {
@@ -77,32 +101,46 @@ async def get_interleaved_review_queue(
         for ref in refs_result.scalars().all()
     }
 
-    # Fetch all due cards for the current learner joined with unit + node
-    due_stmt = (
+    # Fetch ALL reviewable studied card states for this learner
+    cards_stmt = (
         select(UserCardState)
+        .join(LearningUnit, LearningUnit.id == UserCardState.unit_id)
         .options(
             selectinload(UserCardState.unit).selectinload(LearningUnit.node)
         )
         .where(
             UserCardState.user_id == current_user.id,
-            UserCardState.due_date <= now,
+            LearningUnit.unit_type.in_(REVIEWABLE_UNIT_TYPES),
         )
     )
-    due_cards = list((await session.execute(due_stmt)).scalars().all())
+    all_studied_cards = list((await session.execute(cards_stmt)).scalars().all())
+    total_studied_cards = len(all_studied_cards)
 
-    # Inspect latest attempt per due unit to detect unresolved illusion_of_competence
-    due_unit_ids = [c.unit_id for c in due_cards]
+    due_cards: list[UserCardState] = []
+    future_cards: list[UserCardState] = []
+    for c in all_studied_cards:
+        due_dt = c.due_date if c.due_date.tzinfo is not None else c.due_date.replace(tzinfo=UTC)
+        if due_dt <= now:
+            due_cards.append(c)
+        else:
+            future_cards.append(c)
+
+    studied_unit_ids = [c.unit_id for c in all_studied_cards]
     latest_attempt_by_unit: dict[object, AttemptLog] = {}
-    if due_unit_ids:
+    attempt_count_by_unit: dict[object, int] = {}
+    if studied_unit_ids:
         attempts_stmt = (
             select(AttemptLog)
             .where(
                 AttemptLog.user_id == current_user.id,
-                AttemptLog.unit_id.in_(due_unit_ids),
+                AttemptLog.unit_id.in_(studied_unit_ids),
             )
             .order_by(desc(AttemptLog.created_at))
         )
         for attempt in (await session.execute(attempts_stmt)).scalars().all():
+            attempt_count_by_unit[attempt.unit_id] = (
+                attempt_count_by_unit.get(attempt.unit_id, 0) + 1
+            )
             if attempt.unit_id not in latest_attempt_by_unit:
                 latest_attempt_by_unit[attempt.unit_id] = attempt
 
@@ -157,6 +195,9 @@ async def get_interleaved_review_queue(
                 "illusion_of_competence" if has_illusion else "overdue"
             ),
             urgency_score=urgency,
+            active_question_id=_select_rotating_question_id(
+                unit, attempt_count_by_unit.get(unit.id, 0)
+            ),
             unit_science_tip=refs_by_tag.get(principle_tag),
         )
         candidates.append(
@@ -169,29 +210,25 @@ async def get_interleaved_review_queue(
             )
         )
 
-    # Optional warm-up supplementation with unstudied cards across distinct nodes
-    if include_new and len(candidates) < limit:
-        existing_cards_stmt = select(UserCardState.unit_id).where(
-            UserCardState.user_id == current_user.id
-        )
-        studied_unit_ids = set(
-            (await session.execute(existing_cards_stmt)).scalars().all()
-        )
-        new_units_stmt = (
-            select(LearningUnit)
-            .join(RoadmapNode, RoadmapNode.id == LearningUnit.node_id)
-            .options(selectinload(LearningUnit.node))
-            .where(LearningUnit.unit_type.in_(REVIEWABLE_UNIT_TYPES))
-            .order_by(RoadmapNode.phase.asc(), LearningUnit.order_index.asc())
-        )
-        for unit in (await session.execute(new_units_stmt)).scalars().all():
-            if unit.id in studied_unit_ids:
-                continue
+    # Practice-ahead ONLY over already-studied cards (never pull unstudied future modules!)
+    if practice_ahead and len(candidates) < limit and future_cards:
+        scored_future: list[tuple[float, UserCardState]] = []
+        for card in future_cards:
+            last_dt = card.last_reviewed_at or now
+            if last_dt.tzinfo is None:
+                last_dt = last_dt.replace(tzinfo=UTC)
+            elapsed_days = max(0.0, (now - last_dt).total_seconds() / 86400.0)
+            ret = FSRSEngine.compute_retrievability(card.stability, elapsed_days)
+            scored_future.append((ret, card))
+
+        scored_future.sort(key=lambda pair: (pair[0], pair[1].due_date))
+        for ret, card in scored_future:
+            unit = card.unit
             node = unit.node
             principle_tag = str(unit.rubric_json.get("principle_tag", ""))
-            urgency = round(10.0 - unit.order_index, 4)
+            urgency = round((1.0 - ret) * 40.0 + card.difficulty, 4)
             queue_item = ReviewQueueItem(
-                card_state_id=None,
+                card_state_id=card.id,
                 unit_id=unit.id,
                 node_id=node.id,
                 node_slug=node.slug,
@@ -200,14 +237,17 @@ async def get_interleaved_review_queue(
                 unit_type=unit.unit_type,  # type: ignore[arg-type]
                 content_json=unit.content_json,
                 rubric_json=unit.rubric_json,
-                state="new",
-                stability=0.0,
-                difficulty=0.0,
-                retrievability=0.0,
-                due_date=now,
-                lapses=0,
-                priority_reason="new",
+                state=card.state,  # type: ignore[arg-type]
+                stability=card.stability,
+                difficulty=card.difficulty,
+                retrievability=ret,
+                due_date=card.due_date,
+                lapses=card.lapses,
+                priority_reason="ahead",
                 urgency_score=urgency,
+                active_question_id=_select_rotating_question_id(
+                    unit, attempt_count_by_unit.get(unit.id, 0)
+                ),
                 unit_science_tip=refs_by_tag.get(principle_tag),
             )
             candidates.append(
@@ -234,6 +274,7 @@ async def get_interleaved_review_queue(
     return ReviewQueueResponse(
         generated_at=now,
         total_due=len(due_cards),
+        total_studied_cards=total_studied_cards,
         returned_count=len(items),
         distinct_nodes_count=len(distinct_nodes),
         is_interleaved=is_interleaved,
@@ -409,10 +450,184 @@ async def submit_review_grade_queue_alias(
     return await _process_review_grade(payload, session, current_user)
 
 
+def _compute_objective_fsrs_rating(
+    *,
+    is_correct: bool,
+    score: float,
+    confidence_level: str,
+) -> FSRSRating:
+    if not is_correct:
+        return 1
+    if score < 0.99:
+        return 2
+    if confidence_level == "high":
+        return 4
+    return 3
+
+
+@router.post(
+    "/evaluate-objective",
+    response_model=ReviewEvaluateObjectiveResponse,
+    summary="Deterministically evaluate multiple-choice, debug, or inline-faded review cards and schedule FSRS",
+)
+async def evaluate_objective_review_card(
+    payload: ReviewEvaluateObjectiveRequest,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> ReviewEvaluateObjectiveResponse:
+    unit_result = await session.execute(
+        select(LearningUnit)
+        .options(selectinload(LearningUnit.node))
+        .where(LearningUnit.id == payload.unit_id)
+    )
+    unit = unit_result.scalar_one_or_none()
+    if unit is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learning unit '{payload.unit_id}' not found.",
+        )
+
+    content = dict(unit.content_json or {})
+    rubric = dict(unit.rubric_json or {})
+    user_answer_log: dict[str, Any] = {}
+    feedback: dict[str, Any] = {}
+    is_correct = False
+    score = 0.0
+
+    if unit.unit_type == "pretest":
+        questions: list[dict[str, Any]] = content.get("questions") or []
+        if not questions:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No questions configured in pretest unit.",
+            )
+        target_q = next(
+            (q for q in questions if str(q.get("id")) == str(payload.question_id)),
+            questions[0],
+        )
+        qid = str(target_q.get("id") or "")
+        chosen = str(payload.selected_option_id or "").strip()
+        expected = str(target_q.get("correct_option_id") or "").strip()
+        is_correct = bool(chosen and chosen == expected)
+        score = 1.0 if is_correct else 0.0
+        user_answer_log = {"answers": {qid: chosen}, "question_id": qid}
+        feedback = {
+            "question_id": qid,
+            "selected_option_id": chosen,
+            "correct_option_id": expected,
+            "is_correct": is_correct,
+            "explanation": str(target_q.get("explanation") or ""),
+            "questions": [
+                {
+                    "question_id": qid,
+                    "prompt": str(target_q.get("prompt") or ""),
+                    "selected_option_id": chosen,
+                    "correct_option_id": expected,
+                    "is_correct": is_correct,
+                    "explanation": str(target_q.get("explanation") or ""),
+                }
+            ],
+        }
+
+    elif unit.unit_type == "debug_challenge":
+        chosen = str(payload.selected_option_id or "").strip()
+        expected = str(content.get("correct_option_id") or "").strip()
+        is_correct = bool(chosen and chosen == expected)
+        score = 1.0 if is_correct else 0.0
+        user_answer_log = {"selected_option_id": chosen}
+        feedback = {
+            "selected_option_id": chosen,
+            "correct_option_id": expected,
+            "fix_explanation": str(content.get("fix_explanation") or ""),
+            "fixed_code": str(content.get("fixed_code") or ""),
+        }
+
+    elif unit.unit_type == "faded_example":
+        blanks: list[dict[str, Any]] = content.get("blanks") or []
+        if not blanks:
+            is_correct = True
+            score = 1.0
+            feedback = {"blanks": []}
+        else:
+            hits = 0
+            blank_results: list[dict[str, Any]] = []
+            for blank in blanks:
+                bid = str(blank.get("id") or "")
+                raw_val = str(payload.blanks.get(bid, "")).strip()
+                expected_list = [
+                    str(ans).strip()
+                    for ans in (blank.get("expected_answers") or [])
+                    if str(ans).strip()
+                ]
+                matched = raw_val in set(expected_list)
+                if matched:
+                    hits += 1
+                blank_results.append(
+                    {
+                        "blank_id": bid,
+                        "submitted": raw_val,
+                        "is_correct": matched,
+                        "expected_sample": expected_list[0] if expected_list else "",
+                        "hint": None if matched else blank.get("hint"),
+                    }
+                )
+            score = round(hits / len(blanks), 4)
+            passing = float(rubric.get("passing_score", 0.66))
+            is_correct = score >= passing
+            user_answer_log = {"blanks": payload.blanks}
+            feedback = {
+                "blanks": blank_results,
+                "solution_code": str(content.get("solution_code") or ""),
+            }
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unit type '{unit.unit_type}' uses discursive evaluation (/review/evaluate-answer).",
+        )
+
+    rating = _compute_objective_fsrs_rating(
+        is_correct=is_correct,
+        score=score,
+        confidence_level=payload.confidence_level,
+    )
+    now = datetime.now(UTC)
+    await record_doubts_from_unit_attempt(
+        session,
+        user_id=current_user.id,
+        unit=unit,
+        user_answer=user_answer_log,
+        is_correct=is_correct,
+        feedback=feedback,
+        seen_at=now,
+    )
+    grade_result = await _process_review_grade(
+        payload=ReviewGradeRequest(
+            unit_id=unit.id,
+            rating=rating,
+            confidence_level=payload.confidence_level,
+            user_answer=user_answer_log,
+            device_type=payload.device_type,
+        ),
+        session=session,
+        current_user=current_user,
+        record_review_doubt=False,
+    )
+
+    return ReviewEvaluateObjectiveResponse(
+        unit_id=unit.id,
+        unit_type=unit.unit_type,  # type: ignore[arg-type]
+        node_slug=unit.node.slug,
+        is_correct=is_correct,
+        score=score,
+        feedback=feedback,
+        grade=grade_result,
+    )
+
+
 def _extract_review_prompt_and_rubric(
     unit: LearningUnit,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Build an AI-gradable prompt & rubric for any reviewable unit type."""
+    """Build an AI-gradable prompt & rubric for discursive review (`blind_summary` or fallback)."""
     content = dict(unit.content_json or {})
     rubric = dict(unit.rubric_json or {})
 
@@ -483,7 +698,7 @@ def _extract_review_prompt_and_rubric(
             },
         )
 
-    # faded_example
+    # faded_example fallback
     instructions = str(
         content.get("instructions")
         or "Explique o que falta neste código e por que cada parte é necessária."
@@ -493,7 +708,12 @@ def _extract_review_prompt_and_rubric(
     for idx, blank in enumerate(blanks):
         if not isinstance(blank, dict):
             continue
-        expected = str(blank.get("expected") or "")
+        expected_answers = blank.get("expected_answers") or []
+        expected = (
+            str(expected_answers[0])
+            if isinstance(expected_answers, list) and expected_answers
+            else str(blank.get("expected") or "")
+        )
         hint = str(blank.get("hint") or "")
         required_concepts.append(
             {
@@ -503,7 +723,7 @@ def _extract_review_prompt_and_rubric(
                 "keywords": [
                     k
                     for k in [expected.lower(), *(hint.lower().split())]
-                    if len(k) >= 3
+                    if len(k) >= 2
                 ][:8],
                 "weight": 1.0,
             }
@@ -542,19 +762,22 @@ async def evaluate_discursive_review_answer(
             detail=f"Learning unit '{payload.unit_id}' not found.",
         )
 
-    # Ground discursive review grading in all 3 MCP tools + local vector RAG
+    # Ground discursive review grading in exact subphase ancestor vocabulary + RAG
     await tool_get_active_study_context(
         session,
         node_slug=unit.node.slug,
         unit_type=unit.unit_type,
     )
     vocab_ctx = await tool_get_allowed_vocabulary(
-        session, max_phase=unit.node.phase
+        session,
+        max_phase=unit.node.phase,
+        node_slug=unit.node.slug,
     )
     rag_docs = await tool_search_official_docs(
         session,
         query=f"{unit.node.title} {payload.user_answer_text}",
         max_phase=unit.node.phase,
+        allowed_node_slugs=vocab_ctx.get("allowed_node_slugs"),
         top_k=3,
     )
     mcp_tools_used = [

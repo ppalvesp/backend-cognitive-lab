@@ -15,6 +15,10 @@ import { ConfidenceMeter } from "@/components/review/ConfidenceMeter";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
 import { submitStudyAttempt } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import {
+  formatArtifactMeta,
+  renderInlineMarkdown,
+} from "@/lib/inline-markdown";
 import type {
   AttemptSubmissionResponse,
   ConfidenceLevel,
@@ -94,6 +98,10 @@ export function FadedEditor({
   const title = String(unit.content_json.title ?? "Faded Example");
   const instructions = String(unit.content_json.instructions ?? "");
   const starterCode = String(unit.content_json.starter_code ?? "");
+  const artifactMeta = formatArtifactMeta(
+    unit.content_json,
+    "faded_practice.py"
+  );
   const blanks = useMemo(
     () => (unit.content_json.blanks as FadedBlank[]) ?? [],
     [unit.content_json.blanks]
@@ -204,7 +212,7 @@ export function FadedEditor({
             {title}
           </h2>
           <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
-            {instructions}
+            {renderInlineMarkdown(instructions)}
           </p>
         </div>
 
@@ -218,7 +226,7 @@ export function FadedEditor({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5 text-xs font-mono text-slate-400">
             <span className="inline-flex items-center gap-2">
               <Code2 className="h-4 w-4 text-accent" />
-              <span>faded_practice.py</span>
+              <span>{artifactMeta.filename}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 font-sans text-[11px] text-slate-400">
               <Sparkles className="h-3 w-3 text-accent" />
@@ -369,7 +377,7 @@ export function FadedEditor({
           >
             <MonacoEditor
               height="240px"
-              language="python"
+              language={artifactMeta.monacoLang}
               theme="vs-dark"
               value={synthesizedCode}
               options={{

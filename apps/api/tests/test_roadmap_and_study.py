@@ -20,10 +20,11 @@ async def test_roadmap_graph_lists_all_five_phases_and_valid_dag(
     data = resp.json()
 
     assert data["total_nodes"] == 29
-    assert data["total_seeded_units"] == 30
+    assert data["total_seeded_units"] == 145
     assert [p["phase"] for p in data["phases"]] == [0, 1, 2, 3, 4, 5]
     assert data["phases"][0]["seeded_nodes"] == 3
-    assert data["phases"][1]["seeded_nodes"] == 3
+    assert data["phases"][1]["seeded_nodes"] == 6
+    assert all(p["seeded_nodes"] == p["total_nodes"] for p in data["phases"])
 
     slugs = {node["slug"] for node in data["nodes"]}
     assert {

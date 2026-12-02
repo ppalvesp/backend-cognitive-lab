@@ -9,34 +9,17 @@ import {
 } from "@/components/study/glossary-utils";
 import { submitStudyAttempt } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import {
+  formatArtifactMeta,
+  renderInlineMarkdown,
+} from "@/lib/inline-markdown";
 import type {
   ConceptGlossaryItem,
   LearningUnitRead,
   LineAnnotation,
 } from "@/lib/types";
 
-function renderInlineFormatting(text: string): React.ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((segment, idx) => {
-    if (segment.startsWith("**") && segment.endsWith("**")) {
-      return (
-        <strong key={idx} className="font-semibold text-slate-50">
-          {segment.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (segment.startsWith("`") && segment.endsWith("`")) {
-      return (
-        <code
-          key={idx}
-          className="rounded bg-white/[0.07] px-1.5 py-0.5 font-mono text-[0.9em] text-indigo-200"
-        >
-          {segment.slice(1, -1)}
-        </code>
-      );
-    }
-    return segment;
-  });
-}
+const renderInlineFormatting = renderInlineMarkdown;
 
 export function WorkedExample({
   unit,
@@ -70,6 +53,10 @@ export function WorkedExample({
   const annotations =
     (unit.content_json.line_annotations as LineAnnotation[]) ?? [];
   const invariants = (unit.content_json.key_invariants as string[]) ?? [];
+  const artifactMeta = formatArtifactMeta(
+    unit.content_json,
+    "worked_solution.py"
+  );
 
   const handleComplete = async () => {
     setBusy(true);
@@ -118,9 +105,11 @@ export function WorkedExample({
           <div className="mb-3 flex items-center justify-between border-b border-line pb-2.5 text-xs font-mono text-slate-400">
             <span className="inline-flex items-center gap-2">
               <Code2 className="h-4 w-4 text-accent" />
-              <span>worked_solution.py</span>
+              <span>{artifactMeta.filename}</span>
             </span>
-            <span className="text-[11px] text-slate-500">Python</span>
+            <span className="text-[11px] text-slate-500">
+              {artifactMeta.languageLabel}
+            </span>
           </div>
           <pre
             data-testid="worked-code-block"

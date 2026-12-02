@@ -23,12 +23,13 @@ import { GlossaryConnectorOverlay } from "@/components/study/GlossaryConnectorOv
 import { partitionGlossaryByCodeHalf } from "@/components/study/glossary-utils";
 import { PretestGate } from "@/components/study/PretestGate";
 import { WorkedExample } from "@/components/study/WorkedExample";
-import { fetchNodeStudyCycle } from "@/lib/api";
+import { fetchNodeStudyCycle, fetchRoadmapGraph } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useReadingComfort } from "@/lib/reading-comfort";
 import type {
   ConceptGlossaryItem,
   NodeStudyCycleResponse,
+  RoadmapNodeSummary,
   UnitType,
 } from "@/lib/types";
 
@@ -56,6 +57,7 @@ export default function NodeStudyPage() {
   const { codeFontScale } = useReadingComfort();
 
   const [cycle, setCycle] = useState<NodeStudyCycleResponse | null>(null);
+  const [roadmapNodes, setRoadmapNodes] = useState<RoadmapNodeSummary[]>([]);
   const [pretestUnlocked, setPretestUnlocked] = useState(false);
   const [activeStageIndex, setActiveStageIndex] = useState(0);
   const [completed, setCompleted] = useState<number[]>([]);
@@ -108,6 +110,20 @@ export default function NodeStudyPage() {
       });
     return () => controller.abort();
   }, [slug, token]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchRoadmapGraph(token, controller.signal)
+      .then((g) => {
+        setRoadmapNodes(
+          g.nodes.filter((n) => n.available_units_count > 0)
+        );
+      })
+      .catch(() => {
+        // fallback to default TRACKS
+      });
+    return () => controller.abort();
+  }, [token]);
 
   useEffect(() => {
     setLayoutVersion((v) => v + 1);
@@ -165,9 +181,11 @@ export default function NodeStudyPage() {
   const stageCode =
     activeUnit?.unit_type === "worked_example"
       ? String(activeUnit.content_json.code ?? "")
-      : activeUnit?.unit_type === "debug_challenge"
-        ? String(activeUnit.content_json.buggy_code ?? "")
-        : "";
+      : activeUnit?.unit_type === "faded_example"
+        ? `${String(activeUnit.content_json.starter_code ?? "")}\n${String(activeUnit.content_json.solution_code ?? "")}`
+        : activeUnit?.unit_type === "debug_challenge"
+          ? String(activeUnit.content_json.buggy_code ?? "")
+          : "";
   const debugFullCode =
     activeUnit?.unit_type === "debug_challenge"
       ? `${String(activeUnit.content_json.buggy_code ?? "")}\n${String(activeUnit.content_json.fixed_code ?? "")}`
@@ -178,26 +196,23 @@ export default function NodeStudyPage() {
         | ConceptGlossaryItem[]
         | undefined) ?? [];
 
-    if (activeUnit?.unit_type === "debug_challenge") {
-      // Combine stage-specific new terms (e.g. -> int, {}, [cliente]) with worked_example
-      // terms that actually appear in this debug challenge code.
-      const combined: ConceptGlossaryItem[] = [];
-      const seen = new Set<string>();
-      const codeLower = debugFullCode.toLowerCase();
-
-      for (const item of [...stageExtras, ...workedGlossary]) {
-        if (seen.has(item.term)) continue;
-        const needle = (item.match ?? item.term).trim().toLowerCase();
-        const isStageExtra = stageExtras.some((e) => e.term === item.term);
-        if (isStageExtra || (needle && codeLower.includes(needle))) {
-          seen.add(item.term);
-          combined.push(item);
-        }
-      }
-      return combined;
+    if (activeUnit?.unit_type === "blind_summary") {
+      return workedGlossary;
     }
 
-    return workedGlossary;
+    const combined: ConceptGlossaryItem[] = [];
+    const seen = new Set<string>();
+    const codeLower = debugFullCode.toLowerCase();
+
+    for (const item of [...stageExtras, ...workedGlossary]) {
+      if (seen.has(item.term)) continue;
+      const needle = (item.match ?? item.term).trim().toLowerCase();
+      if (needle && codeLower.includes(needle)) {
+        seen.add(item.term);
+        combined.push(item);
+      }
+    }
+    return combined;
   }, [activeUnit, workedGlossary, debugFullCode]);
   const showSideGlossary =
     pretestUnlocked && activeStageIndex > 0 && moduleGlossary.length > 0;
@@ -206,7 +221,11 @@ export default function NodeStudyPage() {
     activeUnit?.unit_type === "worked_example" ||
     activeUnit?.unit_type === "debug_challenge";
   const dualRails = useMemo(() => {
-    if (!supportsCodeConnectors || !stageCode || moduleGlossary.length === 0) {
+    if (
+      !supportsCodeConnectors ||
+      !stageCode ||
+      moduleGlossary.length < 5
+    ) {
       return null;
     }
     const split = partitionGlossaryByCodeHalf(stageCode, moduleGlossary);
@@ -277,24 +296,35 @@ export default function NodeStudyPage() {
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {switcherOpen && (
-              <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-line-strong bg-overlay p-1.5 shadow-2xl shadow-black/40">
-                {TRACKS.map((track) => (
+              <div className="absolute right-0 top-11 z-20 max-h-80 w-72 overflow-y-auto rounded-2xl border border-line-strong bg-overlay p-1.5 shadow-2xl shadow-black/40">
+                {(roadmapNodes.length > 0
+                  ? roadmapNodes.map((n) => ({
+                      slug: n.slug,
+                      label: n.title,
+                      phase: n.phase,
+                    }))
+                  : TRACKS
+                ).map((track) => (
                   <Link
                     key={track.slug}
                     href={`/study/${track.slug}`}
                     onClick={() => setSwitcherOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] transition-colors ${
                       slug === track.slug
                         ? "bg-accent/15 text-indigo-100"
                         : "text-slate-300 hover:bg-white/5"
                     }`}
                   >
-                    <span>{track.label}</span>
-                    {track.phase === 0 && (
-                      <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-                        Fase 0
-                      </span>
-                    )}
+                    <span className="truncate">{track.label}</span>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        track.phase === 0
+                          ? "bg-emerald-400/10 text-emerald-300"
+                          : "bg-white/5 text-slate-400"
+                      }`}
+                    >
+                      F{track.phase}
+                    </span>
                   </Link>
                 ))}
               </div>

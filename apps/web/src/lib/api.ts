@@ -20,6 +20,7 @@ import type {
   PretestGenerateResponse,
   RetentionDashboardResponse,
   ReviewEvaluateAnswerResponse,
+  ReviewEvaluateObjectiveResponse,
   ReviewGradeResponse,
   ReviewQueueResponse,
   RoadmapGraphResponse,
@@ -378,6 +379,30 @@ export async function submitReviewGrade(params: {
     },
   });
   return parseOrThrow<ReviewGradeResponse>(res);
+}
+
+export async function evaluateObjectiveReviewCard(params: {
+  token: string;
+  unitId: string;
+  confidenceLevel: ConfidenceLevel;
+  questionId?: string | null;
+  selectedOptionId?: string | null;
+  blanks?: Record<string, string>;
+  deviceType?: DeviceType;
+}): Promise<ReviewEvaluateObjectiveResponse> {
+  const res = await apiFetch("/api/v1/review/evaluate-objective", {
+    method: "POST",
+    token: params.token,
+    body: {
+      unit_id: params.unitId,
+      confidence_level: params.confidenceLevel,
+      question_id: params.questionId ?? null,
+      selected_option_id: params.selectedOptionId ?? null,
+      blanks: params.blanks ?? {},
+      device_type: params.deviceType ?? detectDeviceType(),
+    },
+  });
+  return parseOrThrow<ReviewEvaluateObjectiveResponse>(res);
 }
 
 export async function evaluateDiscursiveReviewAnswer(params: {

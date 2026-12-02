@@ -227,14 +227,16 @@ export interface ReviewQueueItem {
   retrievability: number;
   due_date: string;
   lapses: number;
-  priority_reason: "illusion_of_competence" | "overdue" | "new";
+  priority_reason: "illusion_of_competence" | "overdue" | "ahead" | "new";
   urgency_score: number;
+  active_question_id?: string | null;
   unit_science_tip: ScienceRef | null;
 }
 
 export interface ReviewQueueResponse {
   generated_at: string;
   total_due: number;
+  total_studied_cards?: number;
   returned_count: number;
   distinct_nodes_count: number;
   is_interleaved: boolean;
@@ -494,6 +496,16 @@ export interface BackupImportSummaryResponse {
   restored_study_sessions: number;
   experience_level: string;
   message: string;
+}
+
+export interface ReviewEvaluateObjectiveResponse {
+  unit_id: string;
+  unit_type: UnitType;
+  node_slug: string;
+  is_correct: boolean;
+  score: number;
+  feedback: Record<string, unknown>;
+  grade: ReviewGradeResponse;
 }
 
 export interface ReviewEvaluateAnswerResponse {

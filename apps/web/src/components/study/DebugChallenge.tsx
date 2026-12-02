@@ -18,6 +18,7 @@ import {
 } from "@/components/study/glossary-utils";
 import { submitStudyAttempt } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { renderInlineMarkdown } from "@/lib/inline-markdown";
 import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import type {
   AttemptSubmissionResponse,
@@ -126,7 +127,7 @@ export function DebugChallenge({
             {title}
           </h2>
           <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
-            {incident}
+            {renderInlineMarkdown(incident)}
           </p>
         </div>
 
@@ -184,7 +185,7 @@ export function DebugChallenge({
                 <kbd className="mr-2.5 inline-flex h-5 w-5 items-center justify-center rounded border border-line-strong bg-surface font-mono text-[11px] font-bold uppercase text-indigo-300">
                   {opt.id}
                 </kbd>
-                {opt.diagnosis}
+                {renderInlineMarkdown(opt.diagnosis)}
               </button>
             );
           })}

@@ -134,6 +134,31 @@ async def compute_embedding(
     return deterministic_hash_embedding(text, EMBEDDING_DIM), "local-trigram-1024"
 
 
+_DOC_NODE_GATE_CACHE: tuple[float, dict[str, str]] | None = None
+
+
+def _get_doc_introduced_slug_map() -> dict[str, str]:
+    """Return mapping of doc_chunk.slug -> introduced_in_slug from official_docs_seed.json."""
+    global _DOC_NODE_GATE_CACHE
+    docs_seed_path = get_seeds_dir() / "official_docs_seed.json"
+    try:
+        mtime = docs_seed_path.stat().st_mtime
+    except OSError:
+        return {}
+    if _DOC_NODE_GATE_CACHE is not None and _DOC_NODE_GATE_CACHE[0] == mtime:
+        return _DOC_NODE_GATE_CACHE[1]
+    raw_items: list[dict[str, object]] = json.loads(
+        docs_seed_path.read_text(encoding="utf-8")
+    )
+    mapping = {
+        str(item["slug"]): str(item["introduced_in_slug"]).strip()
+        for item in raw_items
+        if item.get("slug") and item.get("introduced_in_slug")
+    }
+    _DOC_NODE_GATE_CACHE = (mtime, mapping)
+    return mapping
+
+
 async def ensure_official_docs_seeded(
     session: AsyncSession,
     force_reembed: bool = False,
@@ -148,7 +173,20 @@ async def ensure_official_docs_seeded(
     )
     by_slug = {row.slug: row for row in existing_rows}
 
-    if len(by_slug) >= len(raw_items) and not force_reembed:
+    needs_sync = force_reembed or len(by_slug) < len(raw_items)
+    if not needs_sync:
+        for item in raw_items:
+            row = by_slug.get(str(item["slug"]))
+            if (
+                row is None
+                or row.min_phase != int(item.get("min_phase", 0))  # type: ignore[call-overload]
+                or row.title != str(item["title"])
+                or row.content != str(item["content"])
+            ):
+                needs_sync = True
+                break
+
+    if not needs_sync:
         return len(by_slug)
 
     ollama_up = (
@@ -211,6 +249,7 @@ async def hybrid_retrieve_docs(
     focus_term: str | None = None,
     stack_filter: str | None = None,
     max_phase: int | None = None,
+    allowed_node_slugs: set[str] | None = None,
     top_k: int = 3,
 ) -> list[RetrievedDocChunk]:
     """
@@ -268,10 +307,20 @@ async def hybrid_retrieve_docs(
     norm_query = _normalize_text(query)
     query_words = set(re.findall(r"[a-z0-9_#@.>=-]{2,}", norm_query))
     norm_focus = _normalize_text(focus_term or "")
+    doc_gate_map = _get_doc_introduced_slug_map()
 
     scored: list[RetrievedDocChunk] = []
     vec_backend = "pgvector" if dialect_name == "postgresql" else "sqlite-vec"
     for chunk, dist in rows_with_distance:
+        required_slug = doc_gate_map.get(chunk.slug)
+        if allowed_node_slugs is not None:
+            if required_slug and required_slug not in allowed_node_slugs:
+                continue
+            if max_phase is not None and chunk.min_phase > max_phase:
+                continue
+        elif max_phase is not None and chunk.min_phase > max_phase:
+            continue
+
         vector_sim = max(0.0, 1.0 - dist)
 
         symbol_boost = 0.0

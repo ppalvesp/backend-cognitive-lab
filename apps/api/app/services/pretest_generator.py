@@ -297,11 +297,16 @@ async def generate_dynamic_pretest_variant(
     await tool_get_active_study_context(
         session, node_slug=node_slug, unit_type="pretest"
     )
-    vocab_ctx = await tool_get_allowed_vocabulary(session, max_phase=phase)
+    vocab_ctx = await tool_get_allowed_vocabulary(
+        session,
+        max_phase=phase,
+        node_slug=node_slug,
+    )
     rag_docs = await tool_search_official_docs(
         session,
         query=f"{node_title} conceitos fundamentais",
         max_phase=phase,
+        allowed_node_slugs=vocab_ctx.get("allowed_node_slugs"),
         top_k=3,
     )
     mcp_tools_used = [

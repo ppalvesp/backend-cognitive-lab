@@ -10,7 +10,7 @@ from app.schemas.study import ConfidenceLevel, DeviceType
 from app.services.ai_grader import ConceptBreakdownItem, GraderMode, TutorTone
 from app.services.fsrs_engine import CalibrationStatus, CardStateName, FSRSRating
 
-PriorityReason = Literal["illusion_of_competence", "overdue", "new"]
+PriorityReason = Literal["illusion_of_competence", "overdue", "ahead", "new"]
 
 
 class ReviewQueueItem(BaseModel):
@@ -31,12 +31,14 @@ class ReviewQueueItem(BaseModel):
     lapses: int
     priority_reason: PriorityReason
     urgency_score: float
+    active_question_id: str | None = None
     unit_science_tip: ScienceRefRead | None = None
 
 
 class ReviewQueueResponse(BaseModel):
     generated_at: datetime
     total_due: int
+    total_studied_cards: int = 0
     returned_count: int
     distinct_nodes_count: int
     is_interleaved: bool
@@ -82,6 +84,25 @@ class ReviewGradeResponse(BaseModel):
     lapses: int
     last_reviewed_at: datetime
     calibration: CalibrationFeedbackSchema
+
+
+class ReviewEvaluateObjectiveRequest(BaseModel):
+    unit_id: uuid.UUID
+    confidence_level: ConfidenceLevel = "medium"
+    device_type: DeviceType = "desktop"
+    question_id: str | None = None
+    selected_option_id: str | None = None
+    blanks: dict[str, str] = Field(default_factory=dict)
+
+
+class ReviewEvaluateObjectiveResponse(BaseModel):
+    unit_id: uuid.UUID
+    unit_type: UnitType
+    node_slug: str
+    is_correct: bool
+    score: float = Field(ge=0.0, le=1.0)
+    feedback: dict[str, Any]
+    grade: ReviewGradeResponse
 
 
 class ReviewEvaluateAnswerRequest(BaseModel):

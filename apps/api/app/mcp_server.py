@@ -2,8 +2,9 @@
 Model Context Protocol (MCP) Server for Backend Cognitive Lab.
 
 Exposes structured tools so local models (e.g. Qwen3 8B via Ollama) and external
-MCP clients can inspect the learner's active code stage, allowed phase vocabulary,
-and official stack documentation indexed in PostgreSQL + pgvector without hallucinating.
+MCP clients can inspect the learner's active code stage, allowed subphase vocabulary
+(via transitive roadmap prerequisites), and official stack documentation indexed in
+PostgreSQL + pgvector without hallucinating or leaking future concepts.
 
 Run standalone over stdio:
     python -m app.mcp_server
@@ -18,7 +19,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import AsyncSessionLocal
 from app.models.roadmap import LearningUnit, RoadmapNode
+from app.services.curriculum_validator import get_allowed_node_slugs
 from app.services.rag_retriever import hybrid_retrieve_docs
+from app.services.summary_rag import get_carbon_playbook_rules, retrieve_gold_exemplars
 
 mcp = MCPServer("backend-cognitive-lab-mcp")
 
@@ -61,10 +64,17 @@ async def tool_get_active_study_context(
             active_unit = unit
 
     glossary: list[dict[str, Any]] = []
+    if active_unit and isinstance(active_unit.content_json, dict):
+        stage_glossary = active_unit.content_json.get("concept_glossary")
+        if isinstance(stage_glossary, list):
+            glossary.extend(g for g in stage_glossary if isinstance(g, dict))
     if worked_unit and isinstance(worked_unit.content_json, dict):
         raw_glossary = worked_unit.content_json.get("concept_glossary")
         if isinstance(raw_glossary, list):
-            glossary = [g for g in raw_glossary if isinstance(g, dict)]
+            seen_terms = {str(g.get("term")) for g in glossary}
+            for g in raw_glossary:
+                if isinstance(g, dict) and str(g.get("term")) not in seen_terms:
+                    glossary.append(g)
 
     matched_card: dict[str, Any] | None = None
     if focus_term:
@@ -118,25 +128,50 @@ async def tool_get_active_study_context(
 async def tool_get_allowed_vocabulary(
     session: AsyncSession,
     *,
-    max_phase: int,
+    max_phase: int = 0,
+    node_slug: str | None = None,
 ) -> dict[str, Any]:
-    """Return concepts taught up to max_phase so explanations never require untaught jargon."""
-    nodes = list(
+    """
+    Return concepts taught up to `node_slug` (via transitive prerequisite closure)
+    or `max_phase` fallback so explanations never require untaught jargon.
+    """
+    all_nodes = list(
         (
             await session.execute(
                 select(RoadmapNode)
                 .options(selectinload(RoadmapNode.learning_units))
-                .where(RoadmapNode.phase <= max_phase)
-                .order_by(RoadmapNode.phase.asc(), RoadmapNode.title.asc())
+                .order_by(
+                    RoadmapNode.phase.asc(),
+                    RoadmapNode.position_y.asc(),
+                    RoadmapNode.title.asc(),
+                )
             )
         )
         .scalars()
         .all()
     )
 
+    nodes_by_slug = {
+        n.slug: {
+            "slug": n.slug,
+            "phase": n.phase,
+            "prerequisites": list(n.prerequisites or []),
+        }
+        for n in all_nodes
+    }
+
+    if node_slug and node_slug in nodes_by_slug:
+        allowed_slugs = get_allowed_node_slugs(nodes_by_slug, node_slug)
+        effective_phase = int(nodes_by_slug[node_slug]["phase"])
+        scoped_nodes = [n for n in all_nodes if n.slug in allowed_slugs]
+    else:
+        effective_phase = max_phase
+        scoped_nodes = [n for n in all_nodes if n.phase <= max_phase]
+        allowed_slugs = {n.slug for n in scoped_nodes}
+
     taught_modules: list[str] = []
     taught_terms: list[str] = []
-    for n in nodes:
+    for n in scoped_nodes:
         taught_modules.append(f"Fase {n.phase}: {n.title}")
         for u in n.learning_units:
             if u.unit_type == "worked_example" and isinstance(u.content_json, dict):
@@ -147,10 +182,12 @@ async def tool_get_allowed_vocabulary(
                             taught_terms.append(term_label)
 
     return {
-        "max_phase": max_phase,
+        "max_phase": effective_phase,
+        "node_slug": node_slug,
+        "allowed_node_slugs": sorted(allowed_slugs),
         "pedagogical_rule": (
-            "Explique usando apenas conceitos já introduzidos até esta fase. "
-            "Se precisar mencionar algo novo, defina-o antes em linguagem simples."
+            "Explique usando APENAS conceitos já introduzidos nas subfases concluídas até aqui. "
+            "PROIBIDO exigir sintaxe, bibliotecas ou protocolos de subfases futuras."
         ),
         "taught_modules": taught_modules,
         "taught_terms": taught_terms[:32],
@@ -164,15 +201,18 @@ async def tool_search_official_docs(
     focus_term: str | None = None,
     stack: str | None = None,
     max_phase: int | None = None,
+    allowed_node_slugs: set[str] | list[str] | None = None,
     top_k: int = 3,
 ) -> list[dict[str, Any]]:
-    """Run hybrid pgvector search over official stack documentation."""
+    """Run hybrid pgvector search over official stack documentation within allowed curriculum scope."""
+    slug_filter = set(allowed_node_slugs) if allowed_node_slugs is not None else None
     chunks = await hybrid_retrieve_docs(
         session,
         query=query,
         focus_term=focus_term,
         stack_filter=stack,
         max_phase=max_phase,
+        allowed_node_slugs=slug_filter,
         top_k=top_k,
     )
     return [
@@ -210,16 +250,21 @@ async def mcp_get_active_study_context(
 
 @mcp.tool(
     name="get_allowed_vocabulary",
-    description="Lista os módulos e símbolos já ensinados até a fase atual para evitar jargão ainda não visto.",
+    description="Lista os módulos e símbolos já ensinados nos pré-requisitos da subfase atual para evitar jargão futuro.",
 )
-async def mcp_get_allowed_vocabulary(max_phase: int = 0) -> dict[str, Any]:
+async def mcp_get_allowed_vocabulary(
+    max_phase: int = 0,
+    node_slug: str | None = None,
+) -> dict[str, Any]:
     async with AsyncSessionLocal() as session:
-        return await tool_get_allowed_vocabulary(session, max_phase=max_phase)
+        return await tool_get_allowed_vocabulary(
+            session, max_phase=max_phase, node_slug=node_slug
+        )
 
 
 @mcp.tool(
     name="search_official_docs",
-    description="Busca híbrida no pgvector na documentação oficial da stack (Python 3.12, FastAPI, HTTP/RFC, DNS).",
+    description="Busca híbrida no pgvector na documentação oficial da stack respeitando o escopo da subfase.",
 )
 async def mcp_search_official_docs(
     query: str,
@@ -237,6 +282,42 @@ async def mcp_search_official_docs(
             max_phase=max_phase,
             top_k=top_k,
         )
+
+
+def tool_get_summary_gold_playbook(
+    *,
+    topic_query: str = "",
+    stage: str | None = None,
+    top_k: int = 2,
+) -> dict[str, Any]:
+    """Return Carbon Medium gold-standard rules and best-matching few-shot exemplars via RAG."""
+    return {
+        "playbook_rules": get_carbon_playbook_rules(),
+        "matched_exemplars": retrieve_gold_exemplars(
+            topic_query,
+            stage=stage,
+            top_k=max(1, min(6, top_k)),
+        ),
+    }
+
+
+@mcp.tool(
+    name="get_summary_gold_playbook",
+    description=(
+        "Retorna as diretrizes padrão-ouro (Carbon Medium) e busca via RAG os melhores exemplos few-shot "
+        "para redação de resumos densos, questões comentadas sem spoiler e auditoria de gabaritos/lacunas."
+    ),
+)
+async def mcp_get_summary_gold_playbook(
+    topic_query: str = "",
+    stage: str | None = None,
+    top_k: int = 2,
+) -> dict[str, Any]:
+    return tool_get_summary_gold_playbook(
+        topic_query=topic_query,
+        stage=stage,
+        top_k=top_k,
+    )
 
 
 if __name__ == "__main__":

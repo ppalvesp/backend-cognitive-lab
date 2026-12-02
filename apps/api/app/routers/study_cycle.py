@@ -567,12 +567,15 @@ async def evaluate_blind_summary(
         unit_type="blind_summary",
     )
     vocab_ctx = await tool_get_allowed_vocabulary(
-        session, max_phase=unit.node.phase
+        session,
+        max_phase=unit.node.phase,
+        node_slug=unit.node.slug,
     )
     rag_docs = await tool_search_official_docs(
         session,
         query=f"{unit.node.title} {payload.summary_text}",
         max_phase=unit.node.phase,
+        allowed_node_slugs=vocab_ctx.get("allowed_node_slugs"),
         top_k=3,
     )
     mcp_tools_used = [
