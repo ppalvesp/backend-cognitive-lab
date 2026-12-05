@@ -379,7 +379,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "Ela funciona como o cardápio na mesa do **Cliente**: mostra as opções e envia o pedido para a cozinha do restaurante preparar."
+                  "text": "Ela funciona como o cardápio na mesa do Cliente: mostra as opções e envia o pedido para a cozinha do restaurante preparar."
                 },
                 {
                   "id": "c",
@@ -431,7 +431,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "Em um **Banco de Dados** permanente (como um livro-caixa salvo em disco seguro), que preserva tudo mesmo após desligar."
+                  "text": "Em um Banco de Dados permanente (como um livro-caixa salvo em disco seguro), que preserva tudo mesmo após desligar."
                 },
                 {
                   "id": "c",
@@ -1054,7 +1054,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "**JSON** — texto estruturado em pares de etiqueta e valor, como `{\"produto\": \"Livro\", \"preco\": 45}`."
+                  "text": "JSON — texto estruturado em pares de etiqueta e valor, como `{\"produto\": \"Livro\", \"preco\": 45}`."
                 },
                 {
                   "id": "c",
@@ -1300,7 +1300,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "`127.0.0.1` (`localhost`) aceita conexões **apenas de programas dentro do seu próprio computador**, ignorando pedidos vindos de outros aparelhos da rede (que exigiriam escutar em `0.0.0.0`)."
+                  "text": "`127.0.0.1` (`localhost`) aceita conexões apenas de programas dentro do seu próprio computador, ignorando pedidos vindos de outros aparelhos da rede (que exigiriam escutar em `0.0.0.0`)."
                 },
                 {
                   "id": "c",
@@ -1322,7 +1322,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Porque o **TCP** numera os pacotes, confere se todos chegaram na ordem certa e reenvia automaticamente qualquer pedaço perdido no caminho."
+                  "text": "Porque o TCP numera os pacotes, confere se todos chegaram na ordem certa e reenvia automaticamente qualquer pedaço perdido no caminho."
                 },
                 {
                   "id": "b",
@@ -1356,7 +1356,7 @@
                 },
                 {
                   "id": "c",
-                  "text": "Identifica **qual programa específico** dentro daquele computador deve receber a mensagem que chegou naquele IP."
+                  "text": "Identifica qual programa específico dentro daquele computador deve receber a mensagem que chegou naquele IP."
                 },
                 {
                   "id": "d",
@@ -1638,7 +1638,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "Não consegue ler o caminho, os cabeçalhos nem o conteúdo JSON: o túnel **TLS** embaralha (criptografa) toda a mensagem HTTP antes do envio."
+                  "text": "Não consegue ler o caminho, os cabeçalhos nem o conteúdo JSON: o túnel TLS embaralha (criptografa) toda a mensagem HTTP antes do envio."
                 },
                 {
                   "id": "c",
@@ -1877,7 +1877,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "O servidor respondeu código **`200 OK`** (que significa sucesso em HTTP) mesmo quando a operação falhou, em vez de usar um código de erro `4xx` (como `409 Conflict` ou `400 Bad Request`)."
+              "diagnosis": "O servidor respondeu código `200 OK` (que significa sucesso em HTTP) mesmo quando a operação falhou, em vez de usar um código de erro `4xx` (como `409 Conflict` ou `400 Bad Request`)."
             },
             {
               "id": "c",
@@ -1916,7 +1916,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "Registro **`A`** para apontar para o IPv4 fixo, e **`CNAME`** no subdomínio para apontar como apelido para outro nome."
+                  "text": "Registro `A` para apontar para o IPv4 fixo, e `CNAME` no subdomínio para apontar como apelido para outro nome."
                 },
                 {
                   "id": "c",
@@ -1964,7 +1964,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Não: registros `A` e `CNAME` devolvem **apenas o endereço IP** (sem porta); o navegador conecta na porta padrão `443` do `https`, onde o servidor de entrada recebe o pedido."
+                  "text": "Não: registros `A` e `CNAME` devolvem apenas o endereço IP (sem porta); o navegador conecta na porta padrão `443` do `https`, onde o servidor de entrada recebe o pedido."
                 },
                 {
                   "id": "b",
@@ -2174,7 +2174,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Registros DNS do tipo `A` aceitam **exclusivamente o endereço IPv4 puro** (`203.0.113.50`), pois o DNS não guarda número de porta (`:8000`)."
+              "diagnosis": "Registros DNS do tipo `A` aceitam exclusivamente o endereço IPv4 puro (`203.0.113.50`), pois o DNS não guarda número de porta (`:8000`)."
             },
             {
               "id": "c",
@@ -2209,7 +2209,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "A função **`fetch()`** do JavaScript, que dispara uma requisição HTTP em segundo plano e lê o JSON devolvido pela API."
+                  "text": "A função `fetch()` do JavaScript, que dispara uma requisição HTTP em segundo plano e lê o JSON devolvido pela API."
                 },
                 {
                   "id": "b",
@@ -2239,7 +2239,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "O próprio navegador, aplicando a **Política de Mesma Origem (*Same-Origin Policy* / CORS)** salvo se o Backend autorizar explicitamente aquela origem."
+                  "text": "O próprio navegador, aplicando a Política de Mesma Origem (*Same-Origin Policy* / CORS) salvo se o Backend autorizar explicitamente aquela origem."
                 },
                 {
                   "id": "c",
@@ -2261,7 +2261,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Porque tudo que vai para o Frontend roda no computador do próprio usuário e pode ser inspecionado na aba **Rede / Inspecionar (F12)** do navegador."
+                  "text": "Porque tudo que vai para o Frontend roda no computador do próprio usuário e pode ser inspecionado na aba Rede / Inspecionar (F12) do navegador."
                 },
                 {
                   "id": "b",
@@ -2477,7 +2477,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Chaves secretas de infraestrutura jamais podem ir para o Frontend (onde qualquer visitante lê no `F12`); o navegador deve chamar **o próprio Backend**, que guarda a chave em segredo no servidor."
+              "diagnosis": "Chaves secretas de infraestrutura jamais podem ir para o Frontend (onde qualquer visitante lê no `F12`); o navegador deve chamar o próprio Backend, que guarda a chave em segredo no servidor."
             },
             {
               "id": "c",
@@ -2564,7 +2564,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Enquanto aguarda (`await`) a rede ou o banco responderem, o Python libera o trabalhador para atender **outros clientes simultaneamente** sem ficar parado ocioso."
+                  "text": "Enquanto aguarda (`await`) a rede ou o banco responderem, o Python libera o trabalhador para atender outros clientes simultaneamente sem ficar parado ocioso."
                 },
                 {
                   "id": "b",
@@ -2819,7 +2819,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Para desenvolver e testar a mudança de forma isolada, mantendo a `main` sempre estável até que o código seja revisado em um **Pull Request**."
+                  "text": "Para desenvolver e testar a mudança de forma isolada, mantendo a `main` sempre estável até que o código seja revisado em um Pull Request."
                 },
                 {
                   "id": "b",
@@ -2849,7 +2849,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "O Git pausa a junção e sinaliza um **conflito de merge**, mostrando as duas versões lado a lado para um humano decidir qual código final deve ficar."
+                  "text": "O Git pausa a junção e sinaliza um conflito de merge, mostrando as duas versões lado a lado para um humano decidir qual código final deve ficar."
                 },
                 {
                   "id": "c",
@@ -2871,7 +2871,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Listar arquivos locais ou sensíveis (como `.env` com senhas e a pasta `.venv`) que o Git **nunca** deve enviar para o GitHub."
+                  "text": "Listar arquivos locais ou sensíveis (como `.env` com senhas e a pasta `.venv`) que o Git nunca deve enviar para o GitHub."
                 },
                 {
                   "id": "b",
@@ -3080,7 +3080,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "`git add .` adicionou todos os arquivos da pasta (incluindo o `.env` com senhas por não estar no `.gitignore`), exigindo **trocar/revogar a senha imediatamente** além de configurar o `.gitignore`."
+              "diagnosis": "`git add .` adicionou todos os arquivos da pasta (incluindo o `.env` com senhas por não estar no `.gitignore`), exigindo trocar/revogar a senha imediatamente além de configurar o `.gitignore`."
             },
             {
               "id": "c",
@@ -3115,7 +3115,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Garantir que cada linha tenha um **identificador único e não nulo**, impedindo dois cadastros com o mesmo ID."
+                  "text": "Garantir que cada linha tenha um identificador único e não nulo, impedindo dois cadastros com o mesmo ID."
                 },
                 {
                   "id": "b",
@@ -3374,7 +3374,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Faltou a cláusula **`WHERE id = 10`**, fazendo o PostgreSQL atualizar **todas as linhas** da tabela `produtos`."
+              "diagnosis": "Faltou a cláusula `WHERE id = 10`, fazendo o PostgreSQL atualizar todas as linhas da tabela `produtos`."
             },
             {
               "id": "c",
@@ -3433,7 +3433,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Impedir que seja gravado um pedido apontando para um `usuario_id` que **não existe** na tabela `usuarios`."
+                  "text": "Impedir que seja gravado um pedido apontando para um `usuario_id` que não existe na tabela `usuarios`."
                 },
                 {
                   "id": "b",
@@ -3461,7 +3461,7 @@
                 },
                 {
                   "id": "b",
-                  "text": "Criando uma **tabela associativa** (ex.: `matriculas`) contendo `aluno_id` e `curso_id` como chaves estrangeiras."
+                  "text": "Criando uma tabela associativa (ex.: `matriculas`) contendo `aluno_id` e `curso_id` como chaves estrangeiras."
                 },
                 {
                   "id": "c",
@@ -3659,7 +3659,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Usar **`ON DELETE CASCADE`** em registros fiscais fez a exclusão do fornecedor apagar em cascata todas as notas; deveria usar **`ON DELETE RESTRICT`** (ou inativação lógica `ativo = FALSE`)."
+              "diagnosis": "Usar `ON DELETE CASCADE` em registros fiscais fez a exclusão do fornecedor apagar em cascata todas as notas; deveria usar `ON DELETE RESTRICT` (ou inativação lógica `ativo = FALSE`)."
             },
             {
               "id": "c",
@@ -3694,7 +3694,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**Atomicidade** (`BEGIN ... COMMIT / ROLLBACK`): trata múltiplos comandos como uma unidade indivisível 'tudo ou nada'."
+                  "text": "Atomicidade (`BEGIN ... COMMIT / ROLLBACK`): trata múltiplos comandos como uma unidade indivisível 'tudo ou nada'."
                 },
                 {
                   "id": "b",
@@ -3718,7 +3718,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Usando **`SELECT ... FOR UPDATE`** dentro da transação para travar aquela linha até o primeiro comprador concluir o `COMMIT`."
+                  "text": "Usando `SELECT ... FOR UPDATE` dentro da transação para travar aquela linha até o primeiro comprador concluir o `COMMIT`."
                 },
                 {
                   "id": "b",
@@ -3945,7 +3945,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Chamar `api_fiscal.emitir_nota_lenta()` **dentro** do bloco de transação manteve o lock da linha preso durante toda a espera de rede, bloqueando todos os outros compradores."
+              "diagnosis": "Chamar `api_fiscal.emitir_nota_lenta()` dentro do bloco de transação manteve o lock da linha preso durante toda a espera de rede, bloqueando todos os outros compradores."
             },
             {
               "id": "c",
@@ -3989,7 +3989,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Um **Seq Scan** (leitura sequencial linha por linha das 5 milhões de linhas), como procurar uma palavra lendo um livro inteiro desde a página 1."
+                  "text": "Um Seq Scan (leitura sequencial linha por linha das 5 milhões de linhas), como procurar uma palavra lendo um livro inteiro desde a página 1."
                 },
                 {
                   "id": "b",
@@ -4245,7 +4245,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Clássico **N+1 Queries**: `await db.buscar_itens_do_pedido(p.id)` dentro do `for` faz 200 viagens separadas ao banco em vez de buscar todos os itens de uma vez (`WHERE pedido_id IN (...)` / `selectinload`)."
+              "diagnosis": "Clássico N+1 Queries: `await db.buscar_itens_do_pedido(p.id)` dentro do `for` faz 200 viagens separadas ao banco em vez de buscar todos os itens de uma vez (`WHERE pedido_id IN (...)` / `selectinload`)."
             },
             {
               "id": "c",
@@ -4304,7 +4304,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "O FastAPI rejeita a entrada antes de entrar na sua função, devolvendo status **`422 Unprocessable Content`** com o campo exato que falhou e documentando tudo no **OpenAPI (`/docs`)**."
+                  "text": "O FastAPI rejeita a entrada antes de entrar na sua função, devolvendo status `422 Unprocessable Content` com o campo exato que falhou e documentando tudo no OpenAPI (`/docs`)."
                 },
                 {
                   "id": "b",
@@ -4538,7 +4538,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "A rota devolveu o registro interno do banco diretamente sem filtrar por um **schema de saída (`response_model` / `UsuarioPublicoOut`)**, expondo colunas sensíveis como `password_hash`."
+              "diagnosis": "A rota devolveu o registro interno do banco diretamente sem filtrar por um schema de saída (`response_model` / `UsuarioPublicoOut`), expondo colunas sensíveis como `password_hash`."
             },
             {
               "id": "c",
@@ -4573,7 +4573,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Não: o `payload` é apenas codificado em **Base64** (qualquer um pode ler, nunca ponha senhas nele!), mas a **assinatura criptográfica** impede que alguém altere o `user_id` sem a chave secreta do servidor."
+                  "text": "Não: o `payload` é apenas codificado em Base64 (qualquer um pode ler, nunca ponha senhas nele!), mas a assinatura criptográfica impede que alguém altere o `user_id` sem a chave secreta do servidor."
                 },
                 {
                   "id": "b",
@@ -4855,7 +4855,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Porque Argon2id/bcrypt são **propositalmente lentos e usam salt único por senha**, impedindo que placas de vídeo testem bilhões de combinações por segundo caso o banco vaze."
+                  "text": "Porque Argon2id/bcrypt são propositalmente lentos e usam salt único por senha, impedindo que placas de vídeo testem bilhões de combinações por segundo caso o banco vaze."
                 },
                 {
                   "id": "b",
@@ -4879,7 +4879,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Usar **queries parametrizadas / bind parameters** (ex.: `WHERE email = :email`), nunca concatenando variáveis com `f\"SELECT ... '{email}'\"`."
+                  "text": "Usar queries parametrizadas / bind parameters (ex.: `WHERE email = :email`), nunca concatenando variáveis com `f\"SELECT ... '{email}'\"`."
                 },
                 {
                   "id": "b",
@@ -4903,7 +4903,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**BOLA / IDOR (*Broken Object Level Authorization*)**: a rota checou apenas se estava logado, mas esqueceu de conferir se `fatura.usuario_id == usuario_logado.id`!"
+                  "text": "BOLA / IDOR (*Broken Object Level Authorization*): a rota checou apenas se estava logado, mas esqueceu de conferir se `fatura.usuario_id == usuario_logado.id`!"
                 },
                 {
                   "id": "b",
@@ -5103,7 +5103,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Montar o SQL com **`f-string`** injetou as aspas digitadas pelo usuário direto no comando SQL (**SQL Injection**); deve-se usar marcador `:codigo` separado do dicionário de parâmetros."
+              "diagnosis": "Montar o SQL com `f-string` injetou as aspas digitadas pelo usuário direto no comando SQL (SQL Injection); deve-se usar marcador `:codigo` separado do dicionário de parâmetros."
             },
             {
               "id": "c",
@@ -5138,7 +5138,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "O **unitário** testa uma função/regra pura em memória em milissegundos; o de **integração** exercita a rota HTTP real junto ao banco de dados para validar queries, constraints e contratos."
+                  "text": "O unitário testa uma função/regra pura em memória em milissegundos; o de integração exercita a rota HTTP real junto ao banco de dados para validar queries, constraints e contratos."
                 },
                 {
                   "id": "b",
@@ -5420,7 +5420,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Consulta primeiro o **Redis** (em memória RAM); se achar (*cache hit*), devolve na hora; se não achar (*cache miss*), busca no PostgreSQL, salva no Redis com **TTL** e devolve."
+                  "text": "Consulta primeiro o Redis (em memória RAM); se achar (*cache hit*), devolve na hora; se não achar (*cache miss*), busca no PostgreSQL, salva no Redis com TTL e devolve."
                 },
                 {
                   "id": "b",
@@ -5444,7 +5444,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Os clientes continuarão vendo o **preço antigo defasado (*stale data*)** até o `TTL` do Redis expirar!"
+                  "text": "Os clientes continuarão vendo o preço antigo defasado (*stale data*) até o `TTL` do Redis expirar!"
                 },
                 {
                   "id": "b",
@@ -5668,7 +5668,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "`redis_cli.set(...)` foi chamado **sem tempo de expiração (`ex=...` / `TTL`)**, acumulando chaves eternamente na memória RAM."
+              "diagnosis": "`redis_cli.set(...)` foi chamado sem tempo de expiração (`ex=...` / `TTL`), acumulando chaves eternamente na memória RAM."
             },
             {
               "id": "c",
@@ -5703,7 +5703,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "A **Imagem** é o pacote imutável (molde com código + Python + bibliotecas); o **Container** é um processo isolado em execução criado a partir dessa imagem."
+                  "text": "A Imagem é o pacote imutável (molde com código + Python + bibliotecas); o Container é um processo isolado em execução criado a partir dessa imagem."
                 },
                 {
                   "id": "b",
@@ -5751,7 +5751,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Todos os dados gravados apenas na camada temporária do container **são perdidos**; volumes guardam os dados fora do ciclo de vida do container."
+                  "text": "Todos os dados gravados apenas na camada temporária do container são perdidos; volumes guardam os dados fora do ciclo de vida do container."
                 },
                 {
                   "id": "b",
@@ -5986,7 +5986,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Subir um ambiente limpo automaticamente e rodar **lint, checagem de tipos e `pytest`**, bloqueando o merge se qualquer verificação falhar."
+                  "text": "Subir um ambiente limpo automaticamente e rodar lint, checagem de tipos e `pytest`, bloqueando o merge se qualquer verificação falhar."
                 },
                 {
                   "id": "b",
@@ -6010,7 +6010,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Padrão **Expand-Contract**: (1) adiciona a nova coluna opcional, (2) atualiza o código gravando nas duas, (3) migra dados antigos e só num deploy futuro remove a coluna velha."
+                  "text": "Padrão Expand-Contract: (1) adiciona a nova coluna opcional, (2) atualiza o código gravando nas duas, (3) migra dados antigos e só num deploy futuro remove a coluna velha."
                 },
                 {
                   "id": "b",
@@ -6034,7 +6034,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Nos **GitHub Encrypted Secrets** (`${{ secrets.DEPLOY_TOKEN }}`), nunca escritas em texto aberto dentro do arquivo `.yml`."
+                  "text": "Nos GitHub Encrypted Secrets (`${{ secrets.DEPLOY_TOKEN }}`), nunca escritas em texto aberto dentro do arquivo `.yml`."
                 },
                 {
                   "id": "b",
@@ -6234,7 +6234,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Por padrão, jobs no GitHub Actions rodam **em paralelo**; faltou declarar **`needs: test`** (e restringir `if: github.ref == 'refs/heads/main'`) no job `deploy`."
+              "diagnosis": "Por padrão, jobs no GitHub Actions rodam em paralelo; faltou declarar `needs: test` (e restringir `if: github.ref == 'refs/heads/main'`) no job `deploy`."
             },
             {
               "id": "c",
@@ -6269,7 +6269,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Para receber conexões públicas na porta `443`, gerenciar certificados **TLS/HTTPS**, comprimir respostas e encaminhar o tráfego limpo para `127.0.0.1:8000` (ou container interno)."
+                  "text": "Para receber conexões públicas na porta `443`, gerenciar certificados TLS/HTTPS, comprimir respostas e encaminhar o tráfego limpo para `127.0.0.1:8000` (ou container interno)."
                 },
                 {
                   "id": "b",
@@ -6293,7 +6293,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**Logs estruturados (JSON), Métricas e Traces**; o `request_id` etiqueta todas as linhas de log de um mesmo pedido para rastrear um erro do começo ao fim."
+                  "text": "Logs estruturados (JSON), Métricas e Traces; o `request_id` etiqueta todas as linhas de log de um mesmo pedido para rastrear um erro do começo ao fim."
                 },
                 {
                   "id": "b",
@@ -6579,7 +6579,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Nasce um **monolito distribuído**: qualquer mudança de coluna em um serviço quebra o outro imediatamente, somando a dor da rede ao acoplamento de banco!"
+                  "text": "Nasce um monolito distribuído: qualquer mudança de coluna em um serviço quebra o outro imediatamente, somando a dor da rede ao acoplamento de banco!"
                 },
                 {
                   "id": "b",
@@ -6603,7 +6603,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Configurações em **variáveis de ambiente** e processos **stateless** (estado durável apenas em bancos/caches externos para escalar réplicas livremente)."
+                  "text": "Configurações em variáveis de ambiente e processos stateless (estado durável apenas em bancos/caches externos para escalar réplicas livremente)."
                 },
                 {
                   "id": "b",
@@ -6802,7 +6802,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Guardar estado em variável global na RAM viola o princípio **stateless**: cada container tem sua própria memória isolada, então requisições alternadas caem em réplicas diferentes! O estado deve ir para Redis ou PostgreSQL."
+              "diagnosis": "Guardar estado em variável global na RAM viola o princípio stateless: cada container tem sua própria memória isolada, então requisições alternadas caem em réplicas diferentes! O estado deve ir para Redis ou PostgreSQL."
             },
             {
               "id": "c",
@@ -6861,7 +6861,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Sendo um **Consumidor Idempotente**: registra o `event_id` já processado no banco e ignora reentregas repetidas com segurança."
+                  "text": "Sendo um Consumidor Idempotente: registra o `event_id` já processado no banco e ignora reentregas repetidas com segurança."
                 },
                 {
                   "id": "b",
@@ -6885,7 +6885,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Após um limite de tentativas (ex.: 3 falhas), move a mensagem problemática para a **DLQ** para inspeção e alerta, destravando o resto da fila!"
+                  "text": "Após um limite de tentativas (ex.: 3 falhas), move a mensagem problemática para a DLQ para inspeção e alerta, destravando o resto da fila!"
                 },
                 {
                   "id": "b",
@@ -7084,7 +7084,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "`auto_ack=True` confirma e remove a mensagem do broker **antes** de `emitir_nota_pesada` terminar; se o processo cair no meio, o pedido some! O `ack()` deve ser manual apenas após concluir com sucesso."
+              "diagnosis": "`auto_ack=True` confirma e remove a mensagem do broker antes de `emitir_nota_pesada` terminar; se o processo cair no meio, o pedido some! O `ack()` deve ser manual apenas após concluir com sucesso."
             },
             {
               "id": "c",
@@ -7128,7 +7128,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Porque **SSE** funciona sobre HTTP comum unidirecional (`text/event-stream`), atravessa proxies facilmente e já possui **reconexão automática** nativa no navegador!"
+                  "text": "Porque SSE funciona sobre HTTP comum unidirecional (`text/event-stream`), atravessa proxies facilmente e já possui reconexão automática nativa no navegador!"
                 },
                 {
                   "id": "b",
@@ -7176,7 +7176,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Usando um barramento **Pub/Sub** compartilhado (ex.: Redis Pub/Sub): a Réplica 1 publica no canal e todas as réplicas inscritas entregam aos seus clientes conectados!"
+                  "text": "Usando um barramento Pub/Sub compartilhado (ex.: Redis Pub/Sub): a Réplica 1 publica no canal e todas as réplicas inscritas entregam aos seus clientes conectados!"
                 },
                 {
                   "id": "b",
@@ -7375,7 +7375,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Pela especificação SSE, um único `\\n` apenas continua o mesmo bloco; é obrigatório terminar cada evento com **duas quebras de linha (`\\n\\n`)** para o navegador processar a mensagem."
+              "diagnosis": "Pela especificação SSE, um único `\\n` apenas continua o mesmo bloco; é obrigatório terminar cada evento com duas quebras de linha (`\\n\\n`) para o navegador processar a mensagem."
             },
             {
               "id": "c",
@@ -7410,7 +7410,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**Replication Lag (atraso de replicação)**: a cópia assíncrona levou alguns milissegundos para chegar na réplica; leituras críticas pós-escrita (*read-your-writes*) devem ler do **Primary**!"
+                  "text": "Replication Lag (atraso de replicação): a cópia assíncrona levou alguns milissegundos para chegar na réplica; leituras críticas pós-escrita (*read-your-writes*) devem ler do Primary!"
                 },
                 {
                   "id": "b",
@@ -7434,7 +7434,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Gera um **Hot Shard (partição sobrecarregada)**: 98% do tráfego e dos dados se concentram em 1 máquina enquanto as outras ficam ociosas! Uma chave bem distribuída como `tenant_id` ou `user_id` espalha uniformemente."
+                  "text": "Gera um Hot Shard (partição sobrecarregada): 98% do tráfego e dos dados se concentram em 1 máquina enquanto as outras ficam ociosas! Uma chave bem distribuída como `tenant_id` ou `user_id` espalha uniformemente."
                 },
                 {
                   "id": "b",
@@ -7458,7 +7458,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Escolher entre **Consistência (`CP`)** — recusar a operação até confirmar o dado mais recente — ou **Disponibilidade (`AP`)** — responder mesmo podendo devolver um dado temporariamente defasado."
+                  "text": "Escolher entre Consistência (`CP`) — recusar a operação até confirmar o dado mais recente — ou Disponibilidade (`AP`) — responder mesmo podendo devolver um dado temporariamente defasado."
                 },
                 {
                   "id": "b",
@@ -7657,7 +7657,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Validar saldo em `replica_db` sofreu **replication lag** (dado defasado); operações financeiras devem ler e travar (`FOR UPDATE`) diretamente no **`primary_db`** dentro da mesma transação!"
+              "diagnosis": "Validar saldo em `replica_db` sofreu replication lag (dado defasado); operações financeiras devem ler e travar (`FOR UPDATE`) diretamente no `primary_db` dentro da mesma transação!"
             },
             {
               "id": "c",
@@ -7692,7 +7692,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Ocorre um **Thundering Herd** (manada sincronizada derrubando o parceiro de novo); somar **Jitter** (atraso aleatório extra) espalha as retentativas suavemente no tempo!"
+                  "text": "Ocorre um Thundering Herd (manada sincronizada derrubando o parceiro de novo); somar Jitter (atraso aleatório extra) espalha as retentativas suavemente no tempo!"
                 },
                 {
                   "id": "b",
@@ -7716,7 +7716,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Enviando a mesma **`Idempotency-Key`** única daquela compra: se o primeiro pedido já tiver sido processado, o servidor devolve o recibo salvo sem cobrar novamente!"
+                  "text": "Enviando a mesma `Idempotency-Key` única daquela compra: se o primeiro pedido já tiver sido processado, o servidor devolve o recibo salvo sem cobrar novamente!"
                 },
                 {
                   "id": "b",
@@ -7740,7 +7740,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**Abrir o circuito** após `N` falhas seguidas: para de esperar timeouts lentos, responde imediatamente com um **fallback gracioso** (ex.: lista de mais vendidos em cache) e testa recuperação periódica (*half-open*)."
+                  "text": "Abrir o circuito após `N` falhas seguidas: para de esperar timeouts lentos, responde imediatamente com um fallback gracioso (ex.: lista de mais vendidos em cache) e testa recuperação periódica (*half-open*)."
                 },
                 {
                   "id": "b",
@@ -7983,7 +7983,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Porque sem **Structured Outputs (`json_schema` / validação Pydantic)** o modelo pode incluir texto antes do JSON (`'Claro! Aqui está:'`) ou errar tipos, quebrando o `json.loads()` da sua API!"
+                  "text": "Porque sem Structured Outputs (`json_schema` / validação Pydantic) o modelo pode incluir texto antes do JSON (`'Claro! Aqui está:'`) ou errar tipos, quebrando o `json.loads()` da sua API!"
                 },
                 {
                   "id": "b",
@@ -8031,7 +8031,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Transmitindo os tokens conforme nascem via **SSE Streaming**, entregando as primeiras palavras em ~300ms (*Time To First Token*)."
+                  "text": "Transmitindo os tokens conforme nascem via SSE Streaming, entregando as primeiras palavras em ~300ms (*Time To First Token*)."
                 },
                 {
                   "id": "b",
@@ -8230,7 +8230,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Pedir JSON apenas em texto livre sem **`response_format` / JSON Schema estrito** permite que o modelo adicione saudações e blocos Markdown que quebram `json.loads()`."
+              "diagnosis": "Pedir JSON apenas em texto livre sem `response_format` / JSON Schema estrito permite que o modelo adicione saudações e blocos Markdown que quebram `json.loads()`."
             },
             {
               "id": "c",
@@ -8265,7 +8265,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Uma lista de números decimais que representa o **significado semântico** de um trecho de texto, deixando frases de sentido parecido próximas no espaço matemático mesmo com palavras diferentes!"
+                  "text": "Uma lista de números decimais que representa o significado semântico de um trecho de texto, deixando frases de sentido parecido próximas no espaço matemático mesmo com palavras diferentes!"
                 },
                 {
                   "id": "b",
@@ -8313,7 +8313,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**Diretamente na query SQL do `pgvector` ANTES de enviar trechos ao LLM**, garantindo que documentos de outra empresa jamais entrem no contexto do modelo!"
+                  "text": "Diretamente na query SQL do `pgvector` ANTES de enviar trechos ao LLM, garantindo que documentos de outra empresa jamais entrem no contexto do modelo!"
                 },
                 {
                   "id": "b",
@@ -8516,7 +8516,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "O operador `<=>` retorna **distância** de cosseno (`0` = idêntico, maior = mais distante); ordenar com **`DESC`** trouxe os piores trechos em vez dos mais próximos (**`ASC`**)!"
+              "diagnosis": "O operador `<=>` retorna distância de cosseno (`0` = idêntico, maior = mais distante); ordenar com `DESC` trouxe os piores trechos em vez dos mais próximos (`ASC`)!"
             },
             {
               "id": "c",
@@ -8551,7 +8551,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**O seu Servidor Backend**: o LLM apenas devolve um pedido estruturado (`nome_da_tool` + argumentos JSON); seu Backend valida permissões, executa a função com segurança e devolve o resultado!"
+                  "text": "O seu Servidor Backend: o LLM apenas devolve um pedido estruturado (`nome_da_tool` + argumentos JSON); seu Backend valida permissões, executa a função com segurança e devolve o resultado!"
                 },
                 {
                   "id": "b",
@@ -8575,7 +8575,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "Cria um **protocolo aberto e padronizado** de *Tools*, *Resources* e *Prompts* tipados, evitando ter que reescrever integrações proprietárias diferentes para cada modelo ou cliente!"
+                  "text": "Cria um protocolo aberto e padronizado de *Tools*, *Resources* e *Prompts* tipados, evitando ter que reescrever integrações proprietárias diferentes para cada modelo ou cliente!"
                 },
                 {
                   "id": "b",
@@ -8599,7 +8599,7 @@
               "options": [
                 {
                   "id": "a",
-                  "text": "**Princípio do menor privilégio + confirmação humana/política determinística no Backend** para ações destrutivas ou financeiras, nunca dando ferramentas irrestritas ao loop do agente!"
+                  "text": "Princípio do menor privilégio + confirmação humana/política determinística no Backend para ações destrutivas ou financeiras, nunca dando ferramentas irrestritas ao loop do agente!"
                 },
                 {
                   "id": "b",
@@ -8799,7 +8799,7 @@
             },
             {
               "id": "b",
-              "diagnosis": "Expor execução arbitrária de SQL com credencial administrativa viola o **menor privilégio** e abre brecha total para *Prompt Injection*; deve-se expor apenas **tools específicas de leitura parametrizada** presas ao `usuario_id` autenticado!"
+              "diagnosis": "Expor execução arbitrária de SQL com credencial administrativa viola o menor privilégio e abre brecha total para *Prompt Injection*; deve-se expor apenas tools específicas de leitura parametrizada presas ao `usuario_id` autenticado!"
             },
             {
               "id": "c",

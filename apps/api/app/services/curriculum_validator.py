@@ -395,6 +395,11 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                         violations.append(
                             f"[{slug}/pretest] questão '{q.get('id')}' com opções/gabarito inválidos."
                         )
+                    for o in opts:
+                        if "**" in str(o.get("text") or ""):
+                            violations.append(
+                                f"[{slug}/pretest/{q.get('id')}] alternativa '{o.get('id')}' contém negrito (**), entregando visualmente o gabarito."
+                            )
                     q_text = " ".join(
                         [
                             str(q.get("prompt") or ""),
@@ -428,6 +433,11 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                     violations.append(
                         f"[{slug}/debug_challenge] opções ou correct_option_id inválidos."
                     )
+                for o in opts:
+                    if "**" in str(o.get("diagnosis") or ""):
+                        violations.append(
+                            f"[{slug}/debug_challenge] alternativa '{o.get('id')}' contém negrito (**), entregando visualmente o gabarito."
+                        )
 
                 for card in stage_cards:
                     needle = str(card.get("match") or card.get("term") or "").strip()
