@@ -327,7 +327,7 @@ export function BlindSummary({
                   data-testid="discuss-summary-with-tutor-btn"
                   onClick={() =>
                     onDiscussWithTutor(
-                      `Escrevi o seguinte resumo sobre "${title}": "${summaryText.trim().slice(0, 320)}". Pode me ajudar a entender melhor os pontos que faltaram na minha explicação?`
+                      `Escrevi o seguinte resumo sobre "${title}": "${summaryText.trim().slice(0, 2400)}". Pode me ajudar a entender melhor os pontos que faltaram na minha explicação?`
                     )
                   }
                   className="inline-flex h-10 items-center gap-2 rounded-xl border border-accent/35 bg-accent/10 px-4 text-xs font-semibold text-indigo-200 transition-colors hover:border-accent hover:bg-accent/20 hover:text-white"

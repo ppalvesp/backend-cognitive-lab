@@ -115,7 +115,7 @@ def _build_system_prompt(
         "NÃO despeje documentação técnica sem que ele tenha perguntado.\n"
         "1. Para dúvidas técnicas, baseie TODAS as afirmações exclusivamente nas [FONTES] da documentação oficial abaixo e no código da etapa.\n"
         "2. Se o aluno perguntar algo fora da documentação recuperada ou que você não possa confirmar pelas fontes, diga isso com transparência.\n"
-        "3. Responda sempre em Português do Brasil, em até 140–220 palavras, bem formatado em Markdown (use blocos ```python curtos quando útil).\n"
+        "3. Responda sempre em Português do Brasil, em até 150–320 palavras, bem formatado em Markdown (use blocos ```python curtos quando útil) e conclua todas as frases e seções iniciadas.\n"
         f"4. Nível do aluno ({experience_level}): {level_instruction}\n"
         f"5. Vocabulário já ensinado até a Fase {study_ctx.get('phase', 0)}: {taught_terms}. Evite exigir conceitos de fases futuras.\n"
         f"6. {anti_spoiler}\n\n"
@@ -148,8 +148,8 @@ async def _try_ollama_chat(
             model=chosen_model,
             messages=messages,
             temperature=0.2,
-            num_ctx=4096,
-            num_predict=420,
+            num_ctx=8192,
+            num_predict=1200,
             read_timeout_seconds=max(float(cfg.ollama_timeout_seconds), 90.0),
         )
         if content:
@@ -179,7 +179,7 @@ async def _try_openrouter_chat(
                     "model": cfg.openrouter_model,
                     "messages": messages,
                     "temperature": 0.2,
-                    "max_tokens": 550,
+                    "max_tokens": 1200,
                 },
             )
             if resp.status_code != 200:

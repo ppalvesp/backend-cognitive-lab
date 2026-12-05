@@ -14,7 +14,7 @@ class TutorChatRequest(BaseModel):
     node_slug: str = Field(min_length=1, max_length=120)
     unit_type: str = Field(default="worked_example", max_length=40)
     focus_term: str | None = Field(default=None, max_length=120)
-    question: str = Field(min_length=2, max_length=1200)
+    question: str = Field(min_length=2, max_length=4000)
     history: list[TutorChatTurn] = Field(default_factory=list, max_length=40)
 
     @field_validator("history", mode="before")
