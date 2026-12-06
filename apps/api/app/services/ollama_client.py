@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 import json
 import logging
 import re
@@ -80,7 +81,7 @@ async def resolve_ollama_chat_model(
         return qwen_match or non_embed or None
 
 
-async def ollama_chat_stream(
+async def ollama_chat_iter_deltas(
     *,
     base_url: str,
     model: str,
@@ -90,10 +91,9 @@ async def ollama_chat_stream(
     num_predict: int = 2048,
     response_format: str | dict[str, Any] | None = None,
     read_timeout_seconds: float = 120.0,
-) -> str:
+) -> AsyncIterator[str]:
     """
-    Call Ollama /api/chat with stream=True and a num_predict cap so long generations
-    never hang silently until ReadTimeout.
+    Stream incremental content deltas from Ollama /api/chat (filtering out any <think>...</think> blocks).
     """
     base = base_url.rstrip("/")
     payload: dict[str, Any] = {
@@ -110,7 +110,8 @@ async def ollama_chat_stream(
     if response_format is not None:
         payload["format"] = response_format
 
-    chunks_buf: list[str] = []
+    in_think = False
+    pending = ""
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(read_timeout_seconds, connect=10.0)
     ) as client:
@@ -122,8 +123,55 @@ async def ollama_chat_stream(
                 piece = json.loads(line)
                 msg = piece.get("message") or {}
                 if isinstance(msg, dict) and msg.get("content"):
-                    chunks_buf.append(str(msg["content"]))
+                    chunk = str(msg["content"])
+                    pending += chunk
+                    while pending:
+                        if in_think:
+                            end_idx = pending.find("</think>")
+                            if end_idx == -1:
+                                pending = ""
+                                break
+                            pending = pending[end_idx + len("</think>") :]
+                            in_think = False
+                        else:
+                            start_idx = pending.find("<think>")
+                            if start_idx == -1:
+                                yield pending
+                                pending = ""
+                                break
+                            if start_idx > 0:
+                                yield pending[:start_idx]
+                            pending = pending[start_idx + len("<think>") :]
+                            in_think = True
                 if piece.get("done"):
                     break
 
+
+async def ollama_chat_stream(
+    *,
+    base_url: str,
+    model: str,
+    messages: list[dict[str, str]],
+    temperature: float = 0.2,
+    num_ctx: int = 8192,
+    num_predict: int = 2048,
+    response_format: str | dict[str, Any] | None = None,
+    read_timeout_seconds: float = 120.0,
+) -> str:
+    """
+    Call Ollama /api/chat with stream=True and a num_predict cap so long generations
+    never hang silently until ReadTimeout.
+    """
+    chunks_buf: list[str] = []
+    async for delta in ollama_chat_iter_deltas(
+        base_url=base_url,
+        model=model,
+        messages=messages,
+        temperature=temperature,
+        num_ctx=num_ctx,
+        num_predict=num_predict,
+        response_format=response_format,
+        read_timeout_seconds=read_timeout_seconds,
+    ):
+        chunks_buf.append(delta)
     return "".join(chunks_buf).strip()

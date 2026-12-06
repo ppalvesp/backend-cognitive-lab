@@ -15,7 +15,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { askConceptTutor, fetchTutorStatus } from "@/lib/api";
+import { askConceptTutorStream, fetchTutorStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatExplainSelectionPrompt,
@@ -39,6 +39,7 @@ interface RichChatMessage {
   citations?: TutorCitationRead[];
   mcpToolsUsed?: string[];
   socraticMode?: boolean;
+  isStreaming?: boolean;
 }
 
 function renderFormattedMarkdown(text: string): React.ReactNode[] {
@@ -228,6 +229,8 @@ export function ConceptTutorDrawer({
       role: "user",
       content: trimmed,
     };
+    const assistantMsgId = `a-${Date.now() + 1}`;
+    let streamStarted = false;
 
     setScopedMessages((prev) => [...prev, userMsg]);
     setInputValue("");
@@ -235,31 +238,65 @@ export function ConceptTutorDrawer({
     setError(null);
 
     try {
-      const res = await askConceptTutor({
+      const res = await askConceptTutorStream({
         token,
         nodeSlug,
         unitType,
         focusTerm,
         question: trimmed,
         history: historyPayload,
+        onMeta: (meta) => {
+          streamStarted = true;
+          setScopedMessages((prev) => [
+            ...prev,
+            {
+              id: assistantMsgId,
+              role: "assistant",
+              content: "",
+              provider: meta.provider,
+              modelUsed: meta.model_used,
+              citations: meta.citations,
+              mcpToolsUsed: meta.mcp_tools_used,
+              socraticMode: meta.socratic_mode,
+              isStreaming: true,
+            },
+          ]);
+        },
+        onDelta: (delta) => {
+          setScopedMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId
+                ? { ...m, content: m.content + delta }
+                : m
+            )
+          );
+        },
       });
 
-      const assistantMsg: RichChatMessage = {
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        content: res.answer,
-        provider: res.provider,
-        modelUsed: res.model_used,
-        citations: res.citations,
-        mcpToolsUsed: res.mcp_tools_used,
-        socraticMode: res.socratic_mode,
-      };
-      setScopedMessages((prev) => [...prev, assistantMsg]);
+      setScopedMessages((prev) => {
+        const finalized: RichChatMessage = {
+          id: assistantMsgId,
+          role: "assistant",
+          content: res.answer,
+          provider: res.provider,
+          modelUsed: res.model_used,
+          citations: res.citations,
+          mcpToolsUsed: res.mcp_tools_used,
+          socraticMode: res.socratic_mode,
+          isStreaming: false,
+        };
+        if (streamStarted || prev.some((m) => m.id === assistantMsgId)) {
+          return prev.map((m) => (m.id === assistantMsgId ? finalized : m));
+        }
+        return [...prev, finalized];
+      });
       if (res.follow_up_suggestions.length > 0) {
         setSuggestions(res.follow_up_suggestions);
       }
     } catch (err: unknown) {
-      setScopedMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+      setScopedMessages((prev) =>
+        prev.filter((m) => m.id !== userMsg.id && m.id !== assistantMsgId)
+      );
       setInputValue(trimmed);
       setError(
         err instanceof Error
@@ -471,9 +508,19 @@ export function ConceptTutorDrawer({
                     : "border border-line bg-canvas text-slate-200"
                 }`}
               >
-                {msg.role === "assistant"
-                  ? renderFormattedMarkdown(msg.content)
-                  : msg.content}
+                {msg.role === "assistant" ? (
+                  <>
+                    {renderFormattedMarkdown(msg.content)}
+                    {msg.isStreaming && (
+                      <span
+                        data-testid="tutor-streaming-cursor"
+                        className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-accent align-middle"
+                      />
+                    )}
+                  </>
+                ) : (
+                  msg.content
+                )}
 
                 {msg.role === "assistant" && (
                   <div className="mt-3 space-y-2 border-t border-line pt-2.5">
@@ -526,7 +573,7 @@ export function ConceptTutorDrawer({
             </div>
           ))}
 
-          {loading && (
+          {loading && !messages.some((m) => m.isStreaming) && (
             <div className="inline-flex items-center gap-2 rounded-2xl border border-line bg-canvas px-4 py-3 text-xs text-slate-400">
               <Sparkles className="h-3.5 w-3.5 animate-pulse text-accent" />
               Consultando contexto MCP + documentação no pgvector...

@@ -13,6 +13,8 @@ if os.environ.get("BCL_TEST_POSTGRES", "").strip() != "1":
     _PYTEST_DATA_DIR = tempfile.mkdtemp(prefix="bcl_pytest_sqlite_")
     os.environ["BCL_DESKTOP_MODE"] = "1"
     os.environ["BCL_DATA_DIR"] = _PYTEST_DATA_DIR
+    os.environ["PREFER_LOCAL_OLLAMA"] = "false"
+    os.environ["OPENROUTER_API_KEY"] = ""
     os.environ.pop("BCL_DESKTOP_TOKEN", None)
 
 from app.core.database import AsyncSessionLocal, engine, init_database_schema  # noqa: E402

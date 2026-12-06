@@ -7,8 +7,25 @@
     "source_url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works",
     "min_phase": 0,
     "introduced_in_slug": "web-real-life",
-    "symbols": ["pedido_do_cliente", "estoque_atualizado =", "estoque_no_banco", "cliente", "servidor", "banco de dados", "="],
-    "keywords": ["cliente", "frontend", "servidor", "backend", "banco de dados", "persistencia", "regra de negocio", "variavel"],
+    "symbols": [
+      "pedido_do_cliente",
+      "estoque_atualizado =",
+      "estoque_no_banco",
+      "cliente",
+      "servidor",
+      "banco de dados",
+      "="
+    ],
+    "keywords": [
+      "cliente",
+      "frontend",
+      "servidor",
+      "backend",
+      "banco de dados",
+      "persistencia",
+      "regra de negocio",
+      "variavel"
+    ],
     "content": "Na arquitetura web, responsabilidades são separadas em 3 papéis:\n1. **Cliente (Navegador / App Mobile):** mostra a tela e envia pedidos. Como roda no aparelho do usuário, nunca decide saldo ou preço sozinho.\n2. **Servidor (Backend):** recebe o pedido, aplica as regras e calcula os novos valores.\n3. **Banco de Dados:** guarda os dados de forma permanente em disco para não sumirem se o servidor reiniciar.\nEm código, o sinal `=` guarda o valor calculado à direita dentro do nome à esquerda (ex.: `estoque_no_banco = estoque_atualizado`)."
   },
   {
@@ -19,8 +36,20 @@
     "source_url": "https://docs.python.org/3.12/tutorial/introduction.html",
     "min_phase": 0,
     "introduced_in_slug": "web-real-life",
-    "symbols": ["#", "comentario", "="],
-    "keywords": ["comentario", "cerquilha", "hashtag", "ignora", "anotacao", "variavel", "guardar"],
+    "symbols": [
+      "#",
+      "comentario",
+      "="
+    ],
+    "keywords": [
+      "comentario",
+      "cerquilha",
+      "hashtag",
+      "ignora",
+      "anotacao",
+      "variavel",
+      "guardar"
+    ],
     "content": "Em Python, qualquer trecho que começa com `#` (fora de aspas) é um comentário informativo para humanos; o computador ignora essa linha na execução. Já o sinal `=` atribui (guarda) um valor dentro de uma variável nomeada:\n```python\n# Saldo inicial guardado\nsaldo_no_banco = 100\nnovo_saldo = saldo_no_banco - 40\n```"
   },
   {
@@ -31,8 +60,26 @@
     "source_url": "https://docs.python.org/3.12/tutorial/controlflow.html#if-statements",
     "min_phase": 0,
     "introduced_in_slug": "programming-logic-basics",
-    "symbols": ["if / else:", "if", "else:", ">=", ">= 50", "==", ">"],
-    "keywords": ["if", "else", "se", "senao", "comparacao", "maior", "igual", "booleano", "fronteira"],
+    "symbols": [
+      "if / else:",
+      "if",
+      "else:",
+      ">=",
+      ">= 50",
+      "==",
+      ">"
+    ],
+    "keywords": [
+      "if",
+      "else",
+      "se",
+      "senao",
+      "comparacao",
+      "maior",
+      "igual",
+      "booleano",
+      "fronteira"
+    ],
     "content": "O comando `if condicao:` executa o bloco recuado abaixo quando a comparação é verdadeira; caso contrário, executa o bloco `else:`.\nDiferença essencial de fronteira:\n- `> 50` aceita apenas valores estritamente maiores (`51` em diante, rejeitando `50`).\n- `>= 50` aceita valores maiores **ou exatamente iguais** a `50`.\n- `==` compara se dois valores são iguais, enquanto `=` apenas guarda um valor em uma variável."
   },
   {
@@ -43,8 +90,23 @@
     "source_url": "https://docs.python.org/3.12/tutorial/controlflow.html#for-statements",
     "min_phase": 0,
     "introduced_in_slug": "programming-logic-basics",
-    "symbols": ["for ... in ...", "for valor in", "[]", "for", ".append("],
-    "keywords": ["lista", "list", "for", "loop", "repeticao", "iterar", "append", "colchetes"],
+    "symbols": [
+      "for ... in ...",
+      "for valor in",
+      "[]",
+      "for",
+      ".append("
+    ],
+    "keywords": [
+      "lista",
+      "list",
+      "for",
+      "loop",
+      "repeticao",
+      "iterar",
+      "append",
+      "colchetes"
+    ],
     "content": "Uma lista (`[30, 60, 50]`) guarda vários valores em sequência e permite adicionar novos itens ao final com `.append(item)`.\nO laço `for valor in lista:` percorre cada elemento um por vez, do primeiro ao último, executando o bloco indentado para cada item automaticamente."
   },
   {
@@ -55,8 +117,21 @@
     "source_url": "https://docs.python.org/3.12/tutorial/controlflow.html#defining-functions",
     "min_phase": 0,
     "introduced_in_slug": "developer-ecosystem",
-    "symbols": ["def ...:", "def", "return", "funcao"],
-    "keywords": ["def", "return", "funcao", "parametro", "retornar", "arquivo", "terminal"],
+    "symbols": [
+      "def ...:",
+      "def",
+      "return",
+      "funcao"
+    ],
+    "keywords": [
+      "def",
+      "return",
+      "funcao",
+      "parametro",
+      "retornar",
+      "arquivo",
+      "terminal"
+    ],
     "content": "A palavra `def` cria uma função reutilizável em um arquivo `.py`. As linhas recuadas abaixo de `def nome(parametro):` formam o corpo da função, e o comando `return resultado` encerra a execução entregando o valor calculado para quem chamou."
   },
   {
@@ -67,8 +142,21 @@
     "source_url": "https://docs.python.org/3.12/tutorial/datastructures.html#dictionaries",
     "min_phase": 0,
     "introduced_in_slug": "developer-ecosystem",
-    "symbols": ["{ \"chave\": valor }", "dict", "json", "{"],
-    "keywords": ["dicionario", "dict", "chave", "valor", "json", "etiqueta", "resposta"],
+    "symbols": [
+      "{ \"chave\": valor }",
+      "dict",
+      "json",
+      "{"
+    ],
+    "keywords": [
+      "dicionario",
+      "dict",
+      "chave",
+      "valor",
+      "json",
+      "etiqueta",
+      "resposta"
+    ],
     "content": "Um dicionário Python (`{\"aluno\": nome, \"servidor\": \"online\"}`) organiza dados em pares `chave: valor` entre chaves `{}`. Essa estrutura corresponde diretamente ao **JSON**, o idioma padrão de texto estruturado que permite a qualquer aplicativo mobile ou navegador conversar com o Backend."
   },
   {
@@ -79,8 +167,25 @@
     "source_url": "https://docs.python.org/3.12/library/socket.html",
     "min_phase": 1,
     "introduced_in_slug": "internet-basics",
-    "symbols": ["127.0.0.1", "0.0.0.0", "porta_servico", "timeout_segundos", "TCP", "UDP"],
-    "keywords": ["tcp", "udp", "loopback", "127.0.0.1", "0.0.0.0", "porta", "timeout", "localhost", "ip"],
+    "symbols": [
+      "127.0.0.1",
+      "0.0.0.0",
+      "porta_servico",
+      "timeout_segundos",
+      "TCP",
+      "UDP"
+    ],
+    "keywords": [
+      "tcp",
+      "udp",
+      "loopback",
+      "127.0.0.1",
+      "0.0.0.0",
+      "porta",
+      "timeout",
+      "localhost",
+      "ip"
+    ],
     "content": "1. **IP e Porta:** o IP identifica o computador na rede e a Porta identifica qual programa atende lá dentro (`8000` API, `5432` PostgreSQL, `443` HTTPS).\n2. **`127.0.0.1` vs `0.0.0.0`:** `127.0.0.1` (*loopback*) aceita conexões apenas da própria máquina local; `0.0.0.0` escuta em todas as interfaces de rede disponíveis.\n3. **TCP vs UDP e Timeout:** o TCP garante entrega completa e ordenada com retransmissão; configurar `timeout` evita espera infinita quando o destino fica silencioso."
   },
   {
@@ -91,8 +196,19 @@
     "source_url": "https://docs.python.org/3.12/tutorial/inputoutput.html#formatted-string-literals",
     "min_phase": 1,
     "introduced_in_slug": "internet-basics",
-    "symbols": ["f\"{ip}:{porta}\"", "f\"", "f'"],
-    "keywords": ["f-string", "fstring", "interpolar", "chaves", "texto dinamico", "formatar"],
+    "symbols": [
+      "f\"{ip}:{porta}\"",
+      "f\"",
+      "f'"
+    ],
+    "keywords": [
+      "f-string",
+      "fstring",
+      "interpolar",
+      "chaves",
+      "texto dinamico",
+      "formatar"
+    ],
     "content": "Colocar `f` antes das aspas (`f\"{ip}:{porta}\"`) cria uma *f-string*: o Python substitui automaticamente cada `{variavel}` pelo seu valor atual convertido em texto."
   },
   {
@@ -103,8 +219,32 @@
     "source_url": "https://datatracker.ietf.org/doc/html/rfc9110",
     "min_phase": 1,
     "introduced_in_slug": "http-https",
-    "symbols": ["GET", "POST", "POST /pedidos", "Content-Type:", "201 Created", "401", "403", "404", "HTTPS"],
-    "keywords": ["http", "https", "tls", "get", "post", "200", "201", "401", "403", "404", "header", "status"],
+    "symbols": [
+      "GET",
+      "POST",
+      "POST /pedidos",
+      "Content-Type:",
+      "201 Created",
+      "401",
+      "403",
+      "404",
+      "HTTPS",
+      "Authorization:"
+    ],
+    "keywords": [
+      "http",
+      "https",
+      "tls",
+      "get",
+      "post",
+      "200",
+      "201",
+      "401",
+      "403",
+      "404",
+      "header",
+      "status"
+    ],
     "content": "1. **Métodos HTTP:** `GET` apenas consulta dados sem causar efeitos colaterais; `POST` envia corpo (`body`) para criar recursos ou disparar ações.\n2. **Códigos de Status:** `200 OK` / `201 Created` indicam sucesso; `401 Unauthorized` falta de identificação; `403 Forbidden` autenticado porém sem permissão; `404 Not Found` recurso inexistente; `500` erro interno no servidor.\n3. **HTTPS / TLS:** criptografa caminho, cabeçalhos (`Authorization`) e corpo JSON antes da transmissão na rede."
   },
   {
@@ -115,8 +255,22 @@
     "source_url": "https://datatracker.ietf.org/doc/html/rfc1035",
     "min_phase": 1,
     "introduced_in_slug": "dns-and-hosting",
-    "symbols": ["A / AAAA", "CNAME", "TTL (60)", "TTL"],
-    "keywords": ["dns", "cname", "registro a", "aaaa", "ttl", "cache", "subdominio", "porta 443"],
+    "symbols": [
+      "A / AAAA",
+      "CNAME",
+      "TTL (60)",
+      "TTL"
+    ],
+    "keywords": [
+      "dns",
+      "cname",
+      "registro a",
+      "aaaa",
+      "ttl",
+      "cache",
+      "subdominio",
+      "porta 443"
+    ],
     "content": "1. **Registros DNS:** `A` aponta nome para IPv4; `AAAA` para IPv6; `CNAME` cria apelido de um subdomínio para outro nome de domínio.\n2. **TTL (Time-To-Live):** tempo em segundos que provedores guardam o IP em cache; deve ser reduzido com antecedência antes de migrar de servidor.\n3. **Sem porta no DNS:** registros `A` e `CNAME` guardam apenas o IP ou domínio, nunca `:8000`; navegadores usam `443` por padrão no `https`."
   },
   {
@@ -127,8 +281,21 @@
     "source_url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
     "min_phase": 1,
     "introduced_in_slug": "frontend-essentials",
-    "symbols": ["fetch(...)", "resposta.ok", "resposta.json()", "CORS"],
-    "keywords": ["fetch", "json", "frontend", "cors", "origem", "navegador", "f12"],
+    "symbols": [
+      "fetch(...)",
+      "resposta.ok",
+      "resposta.json()",
+      "CORS"
+    ],
+    "keywords": [
+      "fetch",
+      "json",
+      "frontend",
+      "cors",
+      "origem",
+      "navegador",
+      "f12"
+    ],
     "content": "No navegador, `fetch(url)` envia requisições HTTP assíncronas, `resposta.ok` verifica se o status está entre `200` e `299`, e `await resposta.json()` lê o corpo JSON. Chaves secretas nunca devem ficar no código do navegador (visível no F12), e chamadas entre origens diferentes passam pela proteção de CORS do navegador."
   },
   {
@@ -139,8 +306,26 @@
     "source_url": "https://docs.python.org/3.12/library/asyncio.html",
     "min_phase": 1,
     "introduced_in_slug": "python-backend-core",
-    "symbols": [": str / -> dict", "async def / await", "try / except", "-> dict", "await"],
-    "keywords": ["type hint", "anotacao", "tipo", "str", "dict", "async", "await", "try", "except", "venv", "event loop"],
+    "symbols": [
+      ": str / -> dict",
+      "async def / await",
+      "try / except",
+      "-> dict",
+      "await"
+    ],
+    "keywords": [
+      "type hint",
+      "anotacao",
+      "tipo",
+      "str",
+      "dict",
+      "async",
+      "await",
+      "try",
+      "except",
+      "venv",
+      "event loop"
+    ],
     "content": "1. **Type Hints (`: str -> dict`):** documentam tipos de entrada e saída das funções.\n2. **`try / except`:** captura exceções previstas sem derrubar o servidor.\n3. **`async def / await`:** libera o *event loop* para atender outros clientes enquanto aguarda I/O de rede ou banco (evitando bloqueios síncronos como `time.sleep`)."
   },
   {
@@ -151,68 +336,615 @@
     "source_url": "https://git-scm.com/book/en/v2",
     "min_phase": 1,
     "introduced_in_slug": "git-and-github",
-    "symbols": ["git switch -c", "git commit -m", "git push", ".gitignore"],
-    "keywords": ["git", "branch", "commit", "push", "pull request", "merge", "conflito", "gitignore", ".env"],
+    "symbols": [
+      "git switch -c",
+      "git commit -m",
+      "git push",
+      ".gitignore"
+    ],
+    "keywords": [
+      "git",
+      "branch",
+      "commit",
+      "push",
+      "pull request",
+      "merge",
+      "conflito",
+      "gitignore",
+      ".env"
+    ],
     "content": "`git switch -c nome` cria uma branch isolada da `main`; `git add` seleciona arquivos; `git commit -m` registra um ponto atômico na história; e `git push` publica a branch para revisão via Pull Request. O arquivo `.gitignore` impede que segredos locais (`.env`) e ambientes (`.venv`) sejam enviados ao repositório."
   },
   {
     "slug": "postgresql-sql-acid-indexes",
     "stack": "postgresql",
-    "title": "PostgreSQL Relacional, Chaves Estrangeiras, Transações ACID e Índices",
-    "source_name": "PostgreSQL 16 Official Documentation — SQL, Transactions & Indexes",
-    "source_url": "https://www.postgresql.org/docs/16/index.html",
+    "title": "PostgreSQL: CREATE TABLE, Constraints (PRIMARY KEY, NOT NULL, CHECK), TIMESTAMPTZ e JOIN",
+    "source_name": "PostgreSQL 16 Official Documentation — §5 Data Definition & §7 Queries",
+    "source_url": "https://www.postgresql.org/docs/16/ddl-constraints.html",
     "min_phase": 2,
     "introduced_in_slug": "postgresql-fundamentals",
-    "symbols": ["PRIMARY KEY", "FOREIGN KEY", "JOIN", "BEGIN", "COMMIT", "FOR UPDATE", "CREATE INDEX", "selectinload"],
-    "keywords": ["postgresql", "sql", "join", "foreign key", "normalizacao", "acid", "transacao", "for update", "indice", "n+1", "sqlalchemy"],
-    "content": "No PostgreSQL, `PRIMARY KEY` e `FOREIGN KEY` garantem integridade referencial entre tabelas normalizadas; blocos `BEGIN ... COMMIT / ROLLBACK` com `SELECT ... FOR UPDATE` asseguram atomicidade e isolamento ACID em operações concorrentes; e índices B-Tree (`CREATE INDEX`) somados a `selectinload` no SQLAlchemy eliminam gargalos de leitura e o problema de N+1 queries."
+    "symbols": [
+      "PRIMARY KEY",
+      "CHECK (... >= 0)",
+      "TIMESTAMPTZ",
+      "INNER JOIN",
+      "WHERE",
+      "ORDER BY",
+      "UPDATE"
+    ],
+    "keywords": [
+      "postgresql",
+      "sql",
+      "primary key",
+      "not null",
+      "check",
+      "timestamptz",
+      "utc",
+      "centavos",
+      "join",
+      "where",
+      "order by",
+      "update"
+    ],
+    "content": "No PostgreSQL, constraints protegem a integridade diretamente na tabela:\n1. **`PRIMARY KEY` e `NOT NULL`:** garantem identificador único obrigatório sem valores vazios.\n2. **`CHECK (preco_centavos >= 0)` e `INTEGER`:** evitam preços negativos e erros de arredondamento usando centavos inteiros.\n3. **`TIMESTAMPTZ`:** normaliza datas e horários em UTC para evitar divergências de fuso.\n4. **`INNER JOIN` e `WHERE`:** cruzam tabelas relacionadas (`u.id = p.usuario_id`) e filtram linhas — lembre-se de sempre incluir `WHERE` em comandos `UPDATE` e `DELETE`."
+  },
+  {
+    "slug": "postgresql-normalization-foreign-keys",
+    "stack": "postgresql",
+    "title": "Modelagem Relacional (1:N, N:N), Normalização (1NF–3NF) e Chaves Estrangeiras",
+    "source_name": "PostgreSQL 16 Official Documentation — §5.4.5 Foreign Keys",
+    "source_url": "https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK",
+    "min_phase": 2,
+    "introduced_in_slug": "data-modeling-normalization",
+    "symbols": [
+      "REFERENCES",
+      "FOREIGN KEY",
+      "ON DELETE RESTRICT",
+      "ON DELETE CASCADE",
+      "PRIMARY KEY (a, b)"
+    ],
+    "keywords": [
+      "normalizacao",
+      "1nf",
+      "3nf",
+      "foreign key",
+      "references",
+      "1:n",
+      "n:n",
+      "associativa",
+      "restrict",
+      "cascade",
+      "integridade referencial"
+    ],
+    "content": "1. **Normalização (1NF a 3NF):** armazena cada dado cadastral em um único lugar, evitando listas separadas por vírgula e anomalias de atualização.\n2. **Relação `1:N` e `FOREIGN KEY` (`REFERENCES`):** a chave estrangeira fica na tabela do lado 'muitos', impedindo registros órfãos.\n3. **Relação `N:N`:** usa tabela associativa intermediária com chave primária composta `PRIMARY KEY (aluno_id, curso_id)`.\n4. **Exclusão segura:** `ON DELETE RESTRICT` bloqueia apagar registros-pai com histórico financeiro/fiscal vinculado, evitando perdas em cascata (`CASCADE`)."
+  },
+  {
+    "slug": "postgresql-transactions-acid-for-update",
+    "stack": "postgresql",
+    "title": "Transações SQL (BEGIN, COMMIT, ROLLBACK), Garantias ACID e SELECT FOR UPDATE",
+    "source_name": "PostgreSQL 16 Official Documentation — §13 Concurrency Control & Row-Level Locks",
+    "source_url": "https://www.postgresql.org/docs/16/mvcc.html",
+    "min_phase": 2,
+    "introduced_in_slug": "transactions-and-acid",
+    "symbols": [
+      "BEGIN / COMMIT",
+      "BEGIN;",
+      "COMMIT;",
+      "ROLLBACK",
+      "FOR UPDATE",
+      "async with ...begin():"
+    ],
+    "keywords": [
+      "transacao",
+      "acid",
+      "atomicidade",
+      "isolamento",
+      "durabilidade",
+      "wal",
+      "begin",
+      "commit",
+      "rollback",
+      "for update",
+      "race condition",
+      "lock"
+    ],
+    "content": "1. **Atomicidade e Durabilidade:** `BEGIN ... COMMIT` aplica múltiplos comandos como unidade indivisível gravada em *WAL* no disco (ou desfaz tudo com `ROLLBACK`).\n2. **Isolamento e `SELECT ... FOR UPDATE`:** bloqueia temporariamente a linha lida até o fim da transação, prevenindo condições de corrida (*race conditions*) em saldos e último ingresso.\n3. **Transações curtas:** nunca aguarde chamadas HTTP lentas dentro de uma transação aberta para não reter locks e esgotar conexões."
+  },
+  {
+    "slug": "sqlalchemy-indexes-btree-selectinload",
+    "stack": "postgresql",
+    "title": "Índices B-Tree (EXPLAIN ANALYZE) e Eliminação de N+1 Queries com selectinload",
+    "source_name": "PostgreSQL 16 Indexes & SQLAlchemy 2.0 Relationship Loading Techniques",
+    "source_url": "https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html#select-in-loading",
+    "min_phase": 2,
+    "introduced_in_slug": "indexes-and-n-plus-one",
+    "symbols": [
+      "CREATE INDEX",
+      "B-Tree",
+      "Seq Scan",
+      "select(Autor)",
+      "selectinload(...)",
+      ".scalars().all()"
+    ],
+    "keywords": [
+      "indice",
+      "index",
+      "b-tree",
+      "seq scan",
+      "explain analyze",
+      "orm",
+      "sqlalchemy",
+      "n+1",
+      "selectinload",
+      "eager loading",
+      "foreign key"
+    ],
+    "content": "1. **Índices B-Tree vs `Seq Scan`:** índices aceleram filtros `WHERE`, `JOIN` e chaves estrangeiras em poucos saltos, mas adicionam custo em `INSERT`/`UPDATE`/`DELETE` (use `EXPLAIN ANALYZE` para medir).\n2. **Problema N+1 Queries:** buscar `N` registros em 1 query e disparar `+ N` queries individuais dentro de um laço `for` multiplica a latência de rede.\n3. **Solução em lote (`selectinload`):** no SQLAlchemy 2.0, `.options(selectinload(Autor.artigos))` carrega todos os itens filhos em uma única query adicional (`WHERE id IN (...)`)."
   },
   {
     "slug": "fastapi-routing-decorators-json",
     "stack": "fastapi",
-    "title": "APIs REST no FastAPI, Validação Pydantic, JWT e Segurança OWASP",
-    "source_name": "FastAPI Official Documentation & OWASP API Security Top 10",
-    "source_url": "https://fastapi.tiangolo.com/",
+    "title": "Design de APIs REST no FastAPI, Schemas Pydantic (BaseModel), Status 422 e Paginação",
+    "source_name": "FastAPI Official Documentation — Request Body, Response Model & OpenAPI",
+    "source_url": "https://fastapi.tiangolo.com/tutorial/body/",
     "min_phase": 2,
     "introduced_in_slug": "rest-apis-and-openapi",
-    "symbols": ["BaseModel", "@router.post", "HTTPException", "Depends", "JWT", "bcrypt", "argon2"],
-    "keywords": ["fastapi", "pydantic", "rest", "openapi", "422", "jwt", "oauth", "httponly", "bcrypt", "argon2", "sql injection", "idor", "owasp"],
-    "content": "No FastAPI, schemas `BaseModel` do Pydantic validam payloads automaticamente (retornando `422` em entradas inválidas), `Depends` injeta autenticação (como tokens JWT assinados com `exp` curto ou cookies `HttpOnly`), senhas são armazenadas exclusivamente com hash lento (`Argon2id`/`bcrypt`) e queries parametrizadas + verificação de dono do recurso previnem SQL Injection e Broken Object Level Authorization (IDOR)."
+    "symbols": [
+      "class ...(BaseModel):",
+      "BaseModel",
+      "Field(gt=0, le=50)",
+      "@router.post(..., 201)",
+      "raise HTTPException(...)"
+    ],
+    "keywords": [
+      "rest",
+      "fastapi",
+      "pydantic",
+      "basemodel",
+      "field",
+      "422",
+      "openapi",
+      "httpexception",
+      "paginacao",
+      "cursor",
+      "response_model"
+    ],
+    "content": "1. **Modelagem REST:** URLs nomeiam coleções com substantivos (`/pedidos`) enquanto métodos e status HTTP expressam a ação (`POST` → `201`, `GET` → `200`/`404`).\n2. **Validação Pydantic + OpenAPI:** classes `BaseModel` com `Field(gt=0)` validam tipos na entrada, retornam `422 Unprocessable Content` automaticamente e geram o contrato `/docs`.\n3. **Segurança e Escala:** separe schemas de entrada e saída (`response_model`) para nunca expor colunas internas como `password_hash`, e aplique paginação (`LIMIT` / cursor) em listagens."
+  },
+  {
+    "slug": "auth-jwt-refresh-cookies-oauth2",
+    "stack": "security",
+    "title": "Autenticação: JWT Assinado (HS256), Refresh Tokens, Depends e Cookies HttpOnly / OAuth 2.0",
+    "source_name": "IETF RFC 7519 (JWT), RFC 6749 (OAuth 2.0) & FastAPI Security Docs",
+    "source_url": "https://datatracker.ietf.org/doc/html/rfc7519",
+    "min_phase": 2,
+    "introduced_in_slug": "authentication-jwt-oauth",
+    "symbols": [
+      "jwt.decode(...)",
+      "algorithms=[\"HS256\"]",
+      "Depends(...)",
+      "HttpOnly",
+      "Refresh Token"
+    ],
+    "keywords": [
+      "jwt",
+      "base64",
+      "assinatura",
+      "hs256",
+      "exp",
+      "access token",
+      "refresh token",
+      "depends",
+      "httponly",
+      "cookie",
+      "xss",
+      "oauth"
+    ],
+    "content": "1. **Integridade vs Sigilo no JWT:** o payload em Base64 é legível por qualquer pessoa (nunca guarde senhas nele!), mas a assinatura criptográfica validada com `jwt.decode(..., algorithms=[\"HS256\"])` impede adulteração.\n2. **Access Curto + Refresh Revogável:** limita a janela de risco de tokens *stateless* e permite revogar sessões no banco em caso de logout.\n3. **`Depends` e `HttpOnly`:** `Depends` injeta validação reutilizável nas rotas FastAPI (`401` em falhas), enquanto cookies `HttpOnly` ocultam tokens de scripts JavaScript maliciosos (XSS)."
+  },
+  {
+    "slug": "owasp-hashing-sqli-bola-idor",
+    "stack": "security",
+    "title": "Segurança Web e OWASP API Top 10: Argon2id/bcrypt, Queries Parametrizadas e Anti-IDOR",
+    "source_name": "OWASP API Security Top 10 (2023) & Password Storage Cheat Sheet",
+    "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+    "min_phase": 2,
+    "introduced_in_slug": "web-security-owasp",
+    "symbols": [
+      "WHERE id = :fid",
+      "dono_id != usuario_logado_id",
+      "status_code=403",
+      "bcrypt",
+      "Argon2id"
+    ],
+    "keywords": [
+      "owasp",
+      "bcrypt",
+      "argon2",
+      "salt",
+      "hash",
+      "sql injection",
+      "parametrizada",
+      "bola",
+      "idor",
+      "403",
+      "cors"
+    ],
+    "content": "1. **Hashing de Senhas:** armazene exclusivamente hashes lentos com *salt* único (`Argon2id` ou `bcrypt`), jamais texto puro ou hashes rápidos de arquivo.\n2. **Prevenção de SQL Injection:** use sempre parâmetros vinculados (`text(\"... WHERE id = :fid\")`), nunca concatenando entradas com `f-string`.\n3. **Prevenção de BOLA / IDOR:** além de autenticar o usuário, valide em toda rota se `recurso.dono_id == usuario_logado_id` antes de retornar ou editar dados (`403 Forbidden`)."
   },
   {
     "slug": "production-testing-redis-docker-proxy",
-    "stack": "devops",
-    "title": "Pytest, Cache-Aside com Redis, Containers Docker, CI/CD e Reverse Proxy",
-    "source_name": "Pytest, Redis, Docker & Nginx Official Documentation",
-    "source_url": "https://docs.docker.com/get-started/",
+    "stack": "testing",
+    "title": "Testes Unitários e de Integração Assíncronos com pytest, AsyncClient e Isolamento",
+    "source_name": "pytest Official Documentation & FastAPI Async Testing Guide",
+    "source_url": "https://fastapi.tiangolo.com/advanced/async-tests/",
     "min_phase": 3,
     "introduced_in_slug": "automated-testing",
-    "symbols": ["pytest", "SETEX", "Dockerfile", "X-Forwarded-Proto", "X-Forwarded-For"],
-    "keywords": ["pytest", "integracao", "redis", "cache-aside", "docker", "container", "ci/cd", "expand-contract", "nginx", "reverse proxy", "observabilidade", "logs"],
-    "content": "Em produção confiável: testes de integração com `pytest` validam contratos reais; Redis aplica Cache-Aside com TTL e invalidação explícita; containers Docker rodam processos isolados sem `root` escutando em `0.0.0.0`; pipelines CI/CD executam lint/testes e migrações *expand-contract*; e o Reverse Proxy (Nginx/Caddy) termina o TLS na `:443`, repassa `X-Forwarded-For`/`X-Forwarded-Proto` e integra logs estruturados com métricas RED."
+    "symbols": [
+      "test_...()",
+      "api_client: AsyncClient",
+      "assert ... ==",
+      "assert",
+      "pytest"
+    ],
+    "keywords": [
+      "pytest",
+      "teste unitario",
+      "integracao",
+      "asyncclient",
+      "assert",
+      "mock",
+      "flaky",
+      "isolamento",
+      "422"
+    ],
+    "content": "1. **Unitários vs Integração:** testes unitários validam funções puras em memória; testes de integração usam `httpx.AsyncClient` contra rotas reais e banco de teste.\n2. **Asserções reais (`assert`):** verifique sempre o `status_code` exato (`201`, `422`, `401`) e o corpo retornado — nunca apenas `assert resposta is not None`.\n3. **Isolamento e Mocks:** isole os dados de cada teste para evitar *flaky tests*, e evite mockar seu próprio banco SQL para não esconder erros reais de constraints e queries."
+  },
+  {
+    "slug": "redis-cache-aside-ttl-invalidation",
+    "stack": "redis",
+    "title": "Caching com Redis: Padrão Cache-Aside, Expiração TTL e Invalidação na Escrita",
+    "source_name": "Redis Official Documentation — Caching Patterns & Key Eviction",
+    "source_url": "https://redis.io/docs/latest/develop/use/patterns/",
+    "min_phase": 3,
+    "introduced_in_slug": "caching-and-nosql",
+    "symbols": [
+      "redis_cli.get(chave)",
+      "ex=120",
+      "json.dumps / loads",
+      "redis_cli.delete"
+    ],
+    "keywords": [
+      "redis",
+      "nosql",
+      "cache",
+      "cache-aside",
+      "hit",
+      "miss",
+      "ttl",
+      "invalidacao",
+      "delete",
+      "ram",
+      "stampede"
+    ],
+    "content": "1. **Fluxo Cache-Aside:** lê primeiro do Redis em RAM (`get`); em *cache miss*, consulta o PostgreSQL (fonte oficial da verdade) e grava no Redis serializado em JSON (`set(..., ex=120)`).\n2. **TTL Obrigatório (`ex=...`):** impede que chaves antigas esgotem 100% da memória RAM do servidor.\n3. **Invalidação explícita:** ao atualizar dados no PostgreSQL, remova imediatamente a chave correspondente no Redis (`delete`) para evitar dados defasados (*stale data*)."
+  },
+  {
+    "slug": "docker-containers-layers-volumes-security",
+    "stack": "docker",
+    "title": "Docker em Produção: Imagens vs Containers, Cache de Camadas, Volumes e Usuário Sem Root",
+    "source_name": "Docker Official Documentation — Dockerfile Best Practices & Volumes",
+    "source_url": "https://docs.docker.com/build/building/best-practices/",
+    "min_phase": 3,
+    "introduced_in_slug": "docker-and-containers",
+    "symbols": [
+      "FROM python:3.12-slim",
+      "USER appuser",
+      "\"--host\", \"0.0.0.0\"",
+      "COPY",
+      "Dockerfile"
+    ],
+    "keywords": [
+      "docker",
+      "imagem",
+      "container",
+      "dockerfile",
+      "volume",
+      "0.0.0.0",
+      "user",
+      "root",
+      "camada",
+      "dockerignore"
+    ],
+    "content": "1. **Imagem vs Container e Volumes:** a Imagem é o pacote imutável; o Container é o processo isolado e descartável em execução (bancos exigem **Volumes** externos para persistência).\n2. **Cache e Segurança no `Dockerfile`:** copie `requirements.txt` antes do código para aproveitar cache de camadas, use `.dockerignore` (excluindo `.env`/`.venv`) e rode como usuário não-root (`USER appuser`).\n3. **Rede do Container:** inicie o servidor ouvindo em `0.0.0.0` (e não `127.0.0.1`) para receber tráfego pela interface de rede virtual do Docker."
+  },
+  {
+    "slug": "cicd-github-actions-secrets-expand-contract",
+    "stack": "devops",
+    "title": "Pipelines CI/CD no GitHub Actions, Encrypted Secrets, Rollback e Migrações Expand-Contract",
+    "source_name": "GitHub Actions Official Documentation — Workflows, Secrets & Deployment",
+    "source_url": "https://docs.github.com/en/actions/writing-workflows",
+    "min_phase": 3,
+    "introduced_in_slug": "ci-cd-pipelines",
+    "symbols": [
+      "on: [push, pull_request]",
+      "runs-on: ubuntu-latest",
+      "run: pytest ...",
+      "needs",
+      "secrets"
+    ],
+    "keywords": [
+      "ci",
+      "cd",
+      "github actions",
+      "yaml",
+      "needs",
+      "secrets",
+      "rollback",
+      "expand-contract",
+      "downtime",
+      "migracao"
+    ],
+    "content": "1. **Portão de CI e Ordem (`needs: test`):** jobs no GitHub Actions rodam em paralelo por padrão; declare `needs: test` no deploy para bloquear publicação caso o `pytest` falhe.\n2. **Segredos e Rollback:** armazene chaves exclusivamente em `Encrypted Secrets` (`${{ secrets.KEY }}`), valide `/health` após o deploy e mantenha imagem anterior pronta para rollback.\n3. **Migração *Expand-Contract*:** adicione novas colunas de forma compatível antes de remover colunas antigas em deploy futuro, evitando queda em produção."
+  },
+  {
+    "slug": "reverse-proxy-nginx-headers-observability",
+    "stack": "observability",
+    "title": "Reverse Proxy (Nginx/Caddy), Cabeçalhos X-Forwarded-* e Pilares da Observabilidade RED",
+    "source_name": "MDN X-Forwarded Headers, Caddy/Nginx Docs & OpenTelemetry Concepts",
+    "source_url": "https://opentelemetry.io/docs/concepts/signals/",
+    "min_phase": 3,
+    "introduced_in_slug": "reverse-proxy-observability",
+    "symbols": [
+      "X-Request-ID",
+      "X-Forwarded-Proto",
+      "X-Forwarded-For",
+      "duracao_ms",
+      "HTTPSRedirectMiddleware"
+    ],
+    "keywords": [
+      "reverse proxy",
+      "nginx",
+      "caddy",
+      "443",
+      "tls",
+      "x-forwarded-proto",
+      "x-forwarded-for",
+      "observabilidade",
+      "logs",
+      "request_id",
+      "metricas",
+      "red",
+      "traces"
+    ],
+    "content": "1. **Reverse Proxy na `:443`:** Nginx/Caddy termina o HTTPS na borda pública e encaminha à API interna anexando `X-Forwarded-For` (IP real) e `X-Forwarded-Proto` (`https` — essencial configurar `--proxy-headers` para evitar loops de redirecionamento).\n2. **Três Pilares da Observabilidade:** Métricas **RED** (*Rate, Errors, Duration*), **Logs JSON estruturados** correlacionados por `X-Request-ID` (sem jamais logar senhas/tokens) e **Traces** distribuídos."
   },
   {
     "slug": "distributed-messaging-resilience-cap",
-    "stack": "distributed",
-    "title": "Mensageria Assíncrona, SSE/WebSockets, Replicação/CAP e Padrões de Resiliência",
-    "source_name": "Twelve-Factor App, RabbitMQ/Kafka Docs & AWS Builders' Library",
+    "stack": "architecture",
+    "title": "Monolito Modular vs Microsserviços, Fronteiras de Domínio e Metodologia Twelve-Factor App",
+    "source_name": "The Twelve-Factor App (12factor.net) & Martin Fowler — MonolithFirst",
     "source_url": "https://12factor.net/",
     "min_phase": 4,
     "introduced_in_slug": "monolith-vs-microservices",
-    "symbols": ["Idempotency-Key", "DLQ", "WebSocket", "SSE", "Circuit Breaker"],
-    "keywords": ["monolito", "microsservicos", "12-factor", "rabbitmq", "kafka", "dlq", "idempotente", "websocket", "sse", "replicacao", "sharding", "cap", "backoff", "jitter", "circuit breaker"],
-    "content": "Em escala distribuída: filas e eventos exigem consumidores idempotentes e Dead Letter Queues (DLQ); SSE atende streaming unidirecional sobre HTTP enquanto WebSockets atendem comunicação bidirecional; réplicas de leitura introduzem *replication lag*; e chamadas entre serviços exigem timeouts curtos, retries com *exponential backoff + jitter*, `Idempotency-Key` contra cobrança duplicada e *Circuit Breaker* com degradação graciosa."
+    "symbols": [
+      "os.environ[...]",
+      "servico_catalogo",
+      "APP_ENV",
+      "stateless"
+    ],
+    "keywords": [
+      "monolito modular",
+      "microsservicos",
+      "monolito distribuido",
+      "12-factor",
+      "environ",
+      "stateless",
+      "fronteira",
+      "replica"
+    ],
+    "content": "1. **Monolito Modular vs Microsserviços:** organizar domínios desacoplados em deploy único evita latência e falhas de rede prematuras; em microsserviços reais, nunca compartilhe as mesmas tabelas SQL entre serviços (*monolito distribuído*).\n2. **Twelve-Factor App:** injete configurações por variáveis de ambiente (`os.environ`) e mantenha processos web **stateless** (guardando sessões/carrinhos no Redis ou PostgreSQL) para escalar réplicas horizontalmente."
+  },
+  {
+    "slug": "messaging-brokers-ack-idempotent-dlq",
+    "stack": "messaging",
+    "title": "Message Brokers (RabbitMQ / Kafka), ACK Manual, Consumidor Idempotente e Dead Letter Queue",
+    "source_name": "RabbitMQ Consumer Acknowledgements & Apache Kafka Documentation",
+    "source_url": "https://www.rabbitmq.com/docs/confirms",
+    "min_phase": 4,
+    "introduced_in_slug": "async-messaging-brokers",
+    "symbols": [
+      "evento_id",
+      "ignorado_duplicado",
+      "marcar_processado",
+      "async for ... in ...",
+      "DLQ"
+    ],
+    "keywords": [
+      "rabbitmq",
+      "kafka",
+      "fila",
+      "worker",
+      "ack",
+      "auto_ack",
+      "at-least-once",
+      "idempotente",
+      "dlq",
+      "dead letter",
+      "outbox"
+    ],
+    "content": "1. **Desacoplamento e `ACK` Manual:** filas tiram tarefas lentas da rota HTTP; desative `auto_ack` e envie `ack()` somente após concluir o processamento para não perder mensagens.\n2. **Entrega `at-least-once` + Idempotência:** como reentregas podem ocorrer se a rede oscilar antes do `ACK`, registre o `evento_id` processado para nunca duplicar efeitos.\n3. **Dead Letter Queue (DLQ) e Outbox:** isole mensagens com falhas repetidas na DLQ após limite de tentativas e use tabela `outbox` transacional para publicação confiável."
+  },
+  {
+    "slug": "realtime-sse-websockets-pubsub",
+    "stack": "realtime",
+    "title": "Tempo Real: Server-Sent Events (SSE text/event-stream) vs WebSockets, Heartbeats e Pub/Sub",
+    "source_name": "WHATWG HTML Standard — Server-Sent Events & RFC 6455 (WebSockets)",
+    "source_url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+    "min_phase": 4,
+    "introduced_in_slug": "realtime-websockets-sse",
+    "symbols": [
+      "yield f\"data: ...\\n\\n\"",
+      "StreamingResponse",
+      "text/event-stream",
+      "WebSocket",
+      "Pub/Sub"
+    ],
+    "keywords": [
+      "sse",
+      "websocket",
+      "streamingresponse",
+      "yield",
+      "event-stream",
+      "heartbeat",
+      "ping",
+      "pubsub",
+      "redis",
+      "tempo real"
+    ],
+    "content": "1. **SSE vs WebSockets:** prefira **SSE** (`StreamingResponse` com `text/event-stream` e gerador `yield`) para fluxos unidirecionais Servidor → Cliente com reconexão automática; use **WebSockets** para comunicação bidirecional intensa.\n2. **Delimitador SSE Obrigatório:** cada evento SSE começa com `data: ` e deve terminar com **dupla quebra de linha (`\\n\\n`)**.\n3. **Heartbeats e Escala:** envie *heartbeats* periódicos para evitar cortes em proxies e use **Pub/Sub** (ex.: Redis) para distribuir eventos entre múltiplas réplicas."
+  },
+  {
+    "slug": "distributed-replication-sharding-cap",
+    "stack": "distributed",
+    "title": "Replicação Líder-Réplica (Replication Lag), Sharding por Chave e Teorema CAP",
+    "source_name": "PostgreSQL High Availability / Replication & Brewer's CAP Theorem",
+    "source_url": "https://www.postgresql.org/docs/16/high-availability.html",
+    "min_phase": 4,
+    "introduced_in_slug": "distributed-data-cap",
+    "symbols": [
+      "pool_primary",
+      "pool_replica",
+      "tenant_id % total_shards",
+      "CAP"
+    ],
+    "keywords": [
+      "replicacao",
+      "primary",
+      "read replica",
+      "lag",
+      "read-your-writes",
+      "sharding",
+      "shard key",
+      "hot shard",
+      "cap",
+      "consistencia",
+      "disponibilidade"
+    ],
+    "content": "1. **Primary vs Read Replicas:** escritas e validações financeiras/estoque (`FOR UPDATE`), bem como leituras *Read-Your-Writes*, devem usar o **Primary** para não sofrer com o atraso assíncrono (*replication lag*) das réplicas.\n2. **Sharding:** particiona linhas horizontalmente por uma *Shard Key* de alta cardinalidade (`tenant_id`), evitando *hot shards* concentrados.\n3. **Teorema CAP:** sob partição de rede (`P`), sistemas escolhem entre Consistência estrita (`CP`, finanças) ou Disponibilidade contínua (`AP`, catálogos/feeds)."
+  },
+  {
+    "slug": "resilience-backoff-jitter-idempotency-circuit-breaker",
+    "stack": "resilience",
+    "title": "Resiliência: Timeouts, Backoff Exponencial + Jitter, Idempotency-Key, Circuit Breaker e Pool HTTP",
+    "source_name": "AWS Builders' Library — Timeouts, Retries and Backoff with Jitter & HTTPX Pool Docs",
+    "source_url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+    "min_phase": 4,
+    "introduced_in_slug": "resilience-patterns",
+    "symbols": [
+      "http_pool: AsyncClient",
+      "Idempotency-Key",
+      "degradado: True",
+      "Circuit Breaker",
+      "TIME_WAIT"
+    ],
+    "keywords": [
+      "timeout",
+      "retry",
+      "backoff",
+      "jitter",
+      "idempotency-key",
+      "circuit breaker",
+      "fallback",
+      "degradacao graciosa",
+      "asyncclient",
+      "time_wait",
+      "429"
+    ],
+    "content": "1. **Timeouts e Backoff + Jitter:** combine timeouts curtos com espera exponencial (`2 ** tentativa`) somada a atraso aleatório (*jitter*) para evitar efeito manada (*Thundering Herd*).\n2. **`Idempotency-Key` e Circuit Breaker:** envie `Idempotency-Key` para repetir `POST`s sem cobrança dupla, e abra o *Circuit Breaker* com *fallback* (degradação graciosa) quando dependências caírem.\n3. **Pool Reutilizável:** compartilhe uma única instância `httpx.AsyncClient` no ciclo de vida da aplicação para reaproveitar conexões TLS e evitar exaustão de sockets `TIME_WAIT`."
   },
   {
     "slug": "ai-engineering-structured-rag-mcp",
     "stack": "ai",
-    "title": "LLMs com Structured Outputs, Busca Vetorial pgvector (RAG) e Servidores MCP",
-    "source_name": "Model Context Protocol Specification & pgvector Documentation",
-    "source_url": "https://modelcontextprotocol.io/",
+    "title": "Engenharia de LLMs: Structured Outputs (JSON Schema + Pydantic), Orçamento de Tokens e Streaming",
+    "source_name": "Pydantic v2 JSON Schema Docs & OpenAI / Ollama Structured Outputs Guide",
+    "source_url": "https://docs.pydantic.dev/latest/concepts/json_schema/",
     "min_phase": 5,
     "introduced_in_slug": "llm-engineering-structured-outputs",
-    "symbols": ["response_format", "<=>", "pgvector", "@mcp.tool"],
-    "keywords": ["llm", "structured output", "json schema", "embedding", "pgvector", "cosseno", "rag", "chunking", "tool calling", "mcp", "prompt injection"],
-    "content": "Na engenharia de IA para Backend: respostas de LLMs em fluxos de aplicação são validadas por JSON Schema / Pydantic (*Structured Outputs*) com controle de tokens e timeout; pipelines RAG combinam embeddings semânticos no `pgvector` (`<=>` distância de cosseno) com filtros de metadados e citações verificáveis; e ferramentas MCP expõem ações tipadas protegidas por *allowlists*, autorização explícita e defesas contra *prompt injection*."
+    "symbols": [
+      "Literal[...]",
+      "model_json_schema()",
+      "model_validate_json(...)",
+      "max_tokens",
+      "response_format"
+    ],
+    "keywords": [
+      "llm",
+      "tokens",
+      "max_tokens",
+      "temperature",
+      "structured outputs",
+      "json schema",
+      "pydantic",
+      "model_json_schema",
+      "model_validate_json",
+      "streaming"
+    ],
+    "content": "1. **Structured Outputs Determinísticos:** passe `BaseModel.model_json_schema()` em `response_format` (usando `Literal[...]` para opções fechadas) e valide o retorno com `model_validate_json()`, eliminando quebras de `JSONDecodeError`.\n2. **Custo e Latência:** trunque entradas excessivas do usuário, configure `max_tokens`, `timeout` explícito e `temperature` baixa (`0.0–0.2`) em tarefas técnicas.\n3. **UX de Baixa Latência:** em respostas longas de chat, transmita tokens via SSE Streaming para reduzir o *Time To First Token*."
+  },
+  {
+    "slug": "pgvector-embeddings-hnsw-rag-security",
+    "stack": "ai",
+    "title": "Embeddings Semânticos, Chunking, Busca Vetorial no pgvector (<=> e HNSW) e Segurança em RAG",
+    "source_name": "pgvector Official Documentation — Vector Cosine Distance & HNSW Indexing",
+    "source_url": "https://github.com/pgvector/pgvector",
+    "min_phase": 5,
+    "introduced_in_slug": "embeddings-pgvector-rag",
+    "symbols": [
+      "USING hnsw",
+      "<=> (Cosine Distance)",
+      "<=>",
+      "WHERE tenant_id = ...",
+      "pgvector"
+    ],
+    "keywords": [
+      "embedding",
+      "vetor",
+      "chunking",
+      "pgvector",
+      "hnsw",
+      "distancia de cosseno",
+      "asc",
+      "rag",
+      "busca hibrida",
+      "permissao"
+    ],
+    "content": "1. **Chunking e Mesmo Modelo:** divida documentos em trechos coesos e gere embeddings da indexação e da pergunta sempre com **exatamente o mesmo modelo**.\n2. **Distância de Cosseno (`<=>`) e `HNSW`:** no `pgvector`, `<=>` mede **distância** (`0` = idêntico); ordene sempre de forma crescente (`ORDER BY embedding <=> :vetor ASC LIMIT k`) acelerado por índice `USING hnsw`.\n3. **Segurança Determinística:** aplique filtros de acesso (`WHERE tenant_id = :id`) diretamente na query SQL **antes** de enviar trechos ao LLM."
+  },
+  {
+    "slug": "mcp-tool-calling-agents-guardrails",
+    "stack": "ai",
+    "title": "Tool Calling (Function Calling), Loops Agênticos (max_steps), MCP e Defesa contra Prompt Injection",
+    "source_name": "Model Context Protocol (MCP) Official Specification & OWASP LLM Top 10",
+    "source_url": "https://modelcontextprotocol.io/introduction",
+    "min_phase": 5,
+    "introduced_in_slug": "tool-calling-agents-mcp",
+    "symbols": [
+      "MCPServer(...)",
+      "@mcp.tool(...)",
+      "dono_id=sessao_usuario_id",
+      "range(max_steps)"
+    ],
+    "keywords": [
+      "tool calling",
+      "function calling",
+      "agente",
+      "max_steps",
+      "mcp",
+      "mcpserver",
+      "prompt injection",
+      "menor privilegio"
+    ],
+    "content": "1. **Execução no Backend:** em *Tool Calling*, o LLM apenas solicita argumentos estruturados; quem valida permissões e executa o código no banco é sempre o seu Servidor Backend.\n2. **Protocolo MCP e Teto de Passos:** `MCPServer` e `@mcp.tool` expõem ferramentas tipadas padronizadas, enquanto loops agênticos exigem teto rígido `range(max_steps)` e timeout.\n3. **Defesa contra *Prompt Injection*:** nunca exponha SQL/shell livre ao modelo e fixe `dono_id=sessao_usuario_id` a partir da sessão autenticada no Python."
   }
 ]

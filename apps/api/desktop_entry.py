@@ -85,7 +85,14 @@ def main() -> None:
     parser.add_argument("--parent-pid", type=int, default=0)
     parser.add_argument("--data-dir", default="")
     parser.add_argument("--ipc-token", default="")
+    parser.add_argument("--sandbox-worker", action="store_true")
     args = parser.parse_args()
+
+    if args.sandbox_worker:
+        from app.services.python_sandbox import run_cli_sandbox_worker
+
+        run_cli_sandbox_worker()
+        return
 
     os.environ["BCL_DESKTOP_MODE"] = "1"
     if args.data_dir.strip():

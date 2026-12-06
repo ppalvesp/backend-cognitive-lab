@@ -30,6 +30,8 @@ from app.schemas.study import (
     PretestAnchorResponse,
     PretestGenerateRequest,
     PretestGenerateResponse,
+    RunPythonSandboxRequest,
+    RunPythonSandboxResponse,
 )
 from app.services.ai_grader import (
     OllamaUnavailableError,
@@ -52,6 +54,7 @@ from app.services.pretest_generator import (
     generate_dynamic_pretest_variant,
     verify_pretest_variant_token,
 )
+from app.services.python_sandbox import run_python_in_sandbox
 
 router = APIRouter(prefix="/study", tags=["study"])
 
@@ -666,3 +669,15 @@ async def evaluate_blind_summary(
         mcp_tools_used=evaluation.mcp_tools_used,
         rag_citations=evaluation.rag_citations,
     )
+
+
+@router.post(
+    "/run-python",
+    response_model=RunPythonSandboxResponse,
+    summary="Execute learner Python code safely inside an AST-guarded, timeout-bounded sandbox",
+)
+async def execute_learner_python_code(
+    payload: RunPythonSandboxRequest,
+) -> RunPythonSandboxResponse:
+    result = await run_python_in_sandbox(payload.code, timeout_seconds=2.0)
+    return RunPythonSandboxResponse(**result)

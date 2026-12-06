@@ -30,6 +30,14 @@ def test_all_twenty_nine_subphases_pass_curriculum_scaffolding_linter() -> None:
         foundations = units[1]["content_json"].get("foundations") or []
         assert len(foundations) >= 4, f"Expected >= 4 foundations in {slug}, got {len(foundations)}"
 
+    docs_path = get_seeds_dir() / "official_docs_seed.json"
+    docs_payload = json.loads(docs_path.read_text(encoding="utf-8"))
+    covered_doc_slugs = {d.get("introduced_in_slug") for d in docs_payload}
+    all_node_slugs = {n["slug"] for n in payload["nodes"]}
+    assert all_node_slugs.issubset(covered_doc_slugs), (
+        f"Missing RAG official docs for subphases: {sorted(all_node_slugs - covered_doc_slugs)}"
+    )
+
 
 async def test_mcp_vocabulary_and_rag_respect_subphase_prerequisites(
     seeded_db: None,

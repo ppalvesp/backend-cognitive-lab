@@ -615,3 +615,11 @@ export interface SummaryJobStatusResponse {
   pdf_ready: boolean;
   html_ready: boolean;
 }
+
+export interface PythonSandboxResponse {
+  ok: boolean;
+  stdout: string;
+  error: string | null;
+  state_preview: string[];
+  duration_ms: number;
+}

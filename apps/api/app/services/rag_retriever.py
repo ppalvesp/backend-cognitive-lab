@@ -77,12 +77,22 @@ def deterministic_hash_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[fl
     return [round(v / magnitude, 6) for v in vec]
 
 
-async def _is_ollama_online(base_url: str) -> bool:
+async def _is_ollama_online(base_url: str, required_model: str | None = None) -> bool:
     try:
         timeout = httpx.Timeout(2.0, connect=0.25)
         async with httpx.AsyncClient(timeout=timeout) as client:
             r = await client.get(f"{base_url.rstrip('/')}/api/tags")
-            return r.status_code == 200
+            if r.status_code != 200:
+                return False
+            if not required_model:
+                return True
+            target = required_model.strip().lower()
+            models = [
+                str(m.get("name", "")).lower()
+                for m in (r.json().get("models") or [])
+                if isinstance(m, dict)
+            ]
+            return any(m == target or m.startswith(f"{target}:") for m in models)
     except Exception:
         return False
 
@@ -103,7 +113,9 @@ async def compute_embedding(
         reachable = (
             ollama_online
             if ollama_online is not None
-            else await _is_ollama_online(active_cfg.ollama_base_url)
+            else await _is_ollama_online(
+                active_cfg.ollama_base_url, active_cfg.ollama_embed_model
+            )
         )
         if reachable:
             try:
@@ -190,24 +202,53 @@ async def ensure_official_docs_seeded(
         return len(by_slug)
 
     ollama_up = (
-        await _is_ollama_online(settings.ollama_base_url)
+        await _is_ollama_online(settings.ollama_base_url, settings.ollama_embed_model)
         if settings.prefer_local_ollama and settings.ollama_base_url
         else False
     )
 
+    prepared: list[tuple[dict[str, object], list[str], list[str], str]] = []
     for item in raw_items:
-        slug = str(item["slug"])
-        title = str(item["title"])
-        content = str(item["content"])
         symbols = [str(s) for s in (item.get("symbols") or [])]  # type: ignore[union-attr]
         keywords = [str(k) for k in (item.get("keywords") or [])]  # type: ignore[union-attr]
         embed_input = (
-            f"{title}\nSymbols: {', '.join(symbols)}\n"
-            f"Keywords: {', '.join(keywords)}\n{content}"
+            f"{item['title']}\nSymbols: {', '.join(symbols)}\n"
+            f"Keywords: {', '.join(keywords)}\n{item['content']}"
         )
-        vec, model_name = await compute_embedding(
-            embed_input, ollama_online=ollama_up
-        )
+        prepared.append((item, symbols, keywords, embed_input))
+
+    batch_vectors: list[tuple[list[float], str]] | None = None
+    if ollama_up and prepared:
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=0.5)) as client:
+                resp = await client.post(
+                    f"{settings.ollama_base_url.rstrip('/')}/api/embed",
+                    json={
+                        "model": settings.ollama_embed_model,
+                        "input": [p[3] for p in prepared],
+                    },
+                )
+                if resp.status_code == 200:
+                    raw_embs = resp.json().get("embeddings") or []
+                    if (
+                        len(raw_embs) == len(prepared)
+                        and all(isinstance(v, list) and len(v) == EMBEDDING_DIM for v in raw_embs)
+                    ):
+                        batch_vectors = [
+                            ([float(x) for x in v], settings.ollama_embed_model)
+                            for v in raw_embs
+                        ]
+        except Exception:
+            batch_vectors = None
+
+    for idx, (item, symbols, keywords, embed_input) in enumerate(prepared):
+        slug = str(item["slug"])
+        title = str(item["title"])
+        content = str(item["content"])
+        if batch_vectors is not None:
+            vec, model_name = batch_vectors[idx]
+        else:
+            vec, model_name = deterministic_hash_embedding(embed_input, EMBEDDING_DIM), "local-trigram-1024"
 
         existing = by_slug.get(slug)
         if existing is None:

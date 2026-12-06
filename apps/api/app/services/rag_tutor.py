@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+import json
 import logging
 import re
 import unicodedata
@@ -22,6 +24,7 @@ from app.schemas.tutor import (
     TutorRuntimeStatusResponse,
 )
 from app.services.ollama_client import (
+    ollama_chat_iter_deltas,
     ollama_chat_stream,
     resolve_ollama_chat_model,
 )
@@ -361,6 +364,244 @@ async def answer_tutor_question(
             payload.focus_term, socratic
         ),
     )
+
+
+def _format_sse_event(payload: dict[str, Any]) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+async def _iter_ollama_tutor_deltas(
+    messages: list[dict[str, str]],
+    model_name: str,
+    cfg: Settings,
+) -> AsyncIterator[str]:
+    async for delta in ollama_chat_iter_deltas(
+        base_url=cfg.ollama_base_url,
+        model=model_name,
+        messages=messages,
+        temperature=0.2,
+        num_ctx=8192,
+        num_predict=1200,
+        read_timeout_seconds=max(float(cfg.ollama_timeout_seconds), 90.0),
+    ):
+        if delta:
+            yield delta
+
+
+async def _iter_openrouter_tutor_deltas(
+    messages: list[dict[str, str]],
+    cfg: Settings,
+) -> AsyncIterator[str]:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=8.0)) as client:
+        async with client.stream(
+            "POST",
+            f"{cfg.openrouter_base_url.rstrip('/')}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {cfg.openrouter_api_key.strip()}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": cfg.openrouter_model,
+                "messages": messages,
+                "temperature": 0.2,
+                "max_tokens": 1200,
+                "stream": True,
+            },
+        ) as resp:
+            resp.raise_for_status()
+            async for raw_line in resp.aiter_lines():
+                line = raw_line.strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                data_str = line[5:].strip()
+                if data_str == "[DONE]":
+                    break
+                piece = json.loads(data_str)
+                choices = piece.get("choices") or []
+                if choices:
+                    delta_txt = (choices[0].get("delta") or {}).get("content")
+                    if delta_txt:
+                        yield str(delta_txt)
+
+
+async def prepare_tutor_sse_stream(
+    session: AsyncSession,
+    *,
+    payload: TutorChatRequest,
+    experience_level: str = "zero",
+    cfg: Settings | None = None,
+) -> AsyncIterator[str]:
+    """
+    Gather MCP + RAG context, verify provider availability upfront (raising
+    TutorUnavailableError -> HTTP 503 in desktop mode when offline), and return
+    an SSE event generator yielding `meta`, `delta`, and `done` events.
+    """
+    active_cfg = cfg or settings
+    mcp_tools_used: list[str] = []
+
+    study_ctx = await tool_get_active_study_context(
+        session,
+        node_slug=payload.node_slug,
+        unit_type=payload.unit_type,
+        focus_term=payload.focus_term,
+    )
+    mcp_tools_used.append("get_active_study_context")
+
+    phase = int(study_ctx.get("phase", 0))
+    vocab_ctx = await tool_get_allowed_vocabulary(
+        session,
+        max_phase=phase,
+        node_slug=payload.node_slug,
+    )
+    mcp_tools_used.append("get_allowed_vocabulary")
+
+    is_greeting = _is_short_greeting(payload.question) and not payload.focus_term
+    if is_greeting:
+        rag_docs: list[dict[str, Any]] = []
+    else:
+        rag_docs = await tool_search_official_docs(
+            session,
+            query=payload.question,
+            focus_term=payload.focus_term,
+            max_phase=phase,
+            allowed_node_slugs=vocab_ctx.get("allowed_node_slugs"),
+            top_k=3,
+        )
+        mcp_tools_used.append("search_official_docs")
+
+    system_prompt = _build_system_prompt(
+        experience_level=experience_level,
+        study_ctx=study_ctx,
+        vocab_ctx=vocab_ctx,
+        rag_docs=rag_docs,
+    )
+
+    chat_messages: list[dict[str, str]] = [
+        {"role": "system", "content": system_prompt}
+    ]
+    for turn in payload.history[-6:]:
+        chat_messages.append({"role": turn.role, "content": turn.content})
+    chat_messages.append({"role": "user", "content": payload.question})
+
+    socratic = bool(study_ctx.get("evaluative_stage"))
+    citations = [
+        TutorCitationRead(
+            slug=str(doc["slug"]),
+            stack=str(doc["stack"]),
+            title=str(doc["title"]),
+            source_name=str(doc["source_name"]),
+            source_url=str(doc["source_url"]),
+            score=float(doc["score"]),
+        )
+        for doc in rag_docs
+    ]
+    suggestions = _build_follow_up_suggestions(payload.focus_term, socratic)
+
+    chosen_provider: TutorProvider = "deterministic_rag"
+    chosen_model = "pgvector-grounded-synthesis"
+    first_delta = ""
+    live_gen: AsyncIterator[str] | None = None
+
+    # 1. Try local Ollama streaming (prime first delta to confirm health)
+    if active_cfg.prefer_local_ollama and active_cfg.ollama_base_url:
+        try:
+            resolved_model = await resolve_ollama_chat_model(
+                active_cfg.ollama_base_url,
+                active_cfg.ollama_chat_model,
+            )
+            if resolved_model:
+                candidate = _iter_ollama_tutor_deltas(
+                    chat_messages, resolved_model, active_cfg
+                )
+                try:
+                    first_delta = await anext(candidate)
+                    live_gen = candidate
+                    chosen_provider = "ollama_local"
+                    chosen_model = resolved_model
+                except Exception:
+                    await candidate.aclose()  # type: ignore[attr-defined]
+        except Exception as exc:
+            logger.warning("Ollama SSE tutor init failed (%s): %s", type(exc).__name__, exc)
+
+    # 2. Try OpenRouter SSE streaming
+    if live_gen is None and active_cfg.openrouter_api_key.strip():
+        candidate_or = _iter_openrouter_tutor_deltas(chat_messages, active_cfg)
+        try:
+            first_delta = await anext(candidate_or)
+            live_gen = candidate_or
+            chosen_provider = "openrouter_rag"
+            chosen_model = active_cfg.openrouter_model
+        except Exception:
+            await candidate_or.aclose()  # type: ignore[attr-defined]
+
+    # 3. Desktop mode surfaces 503 if neither live provider is reachable
+    if live_gen is None and active_cfg.bcl_desktop_mode:
+        raise TutorUnavailableError(
+            f"O modelo local Ollama ({active_cfg.ollama_chat_model}) não respondeu a tempo ou está offline. "
+            "Verifique se o Ollama está rodando na aba de Desenvolvedor (>_) ou tente enviar novamente."
+        )
+
+    fallback_text = (
+        ""
+        if live_gen is not None
+        else _build_deterministic_rag_answer(
+            question=payload.question,
+            study_ctx=study_ctx,
+            rag_docs=rag_docs,
+        )
+    )
+
+    citations_json = [c.model_dump() for c in citations]
+
+    async def _event_generator() -> AsyncIterator[str]:
+        yield _format_sse_event(
+            {
+                "type": "meta",
+                "provider": chosen_provider,
+                "model_used": chosen_model,
+                "socratic_mode": socratic,
+                "mcp_tools_used": mcp_tools_used,
+                "citations": citations_json,
+                "follow_up_suggestions": suggestions,
+            }
+        )
+
+        collected: list[str] = []
+        if live_gen is not None:
+            try:
+                if first_delta:
+                    collected.append(first_delta)
+                    yield _format_sse_event({"type": "delta", "content": first_delta})
+                async for delta in live_gen:
+                    collected.append(delta)
+                    yield _format_sse_event({"type": "delta", "content": delta})
+            except Exception as exc:
+                logger.warning("Tutor SSE mid-stream interruption: %s", exc)
+            finally:
+                await live_gen.aclose()  # type: ignore[attr-defined]
+        else:
+            # Emit deterministic RAG answer in smooth paragraphs/chunks
+            paragraphs = fallback_text.split("\n\n")
+            for idx, para in enumerate(paragraphs):
+                piece = para if idx == 0 else f"\n\n{para}"
+                collected.append(piece)
+                yield _format_sse_event({"type": "delta", "content": piece})
+
+        final_answer = "".join(collected).strip()
+        yield _format_sse_event(
+            {
+                "type": "done",
+                "answer": final_answer,
+                "provider": chosen_provider,
+                "model_used": chosen_model,
+                "socratic_mode": socratic,
+                "mcp_tools_used": mcp_tools_used,
+                "citations": citations_json,
+                "follow_up_suggestions": suggestions,
+            }
+        )
+
+    return _event_generator()
 
 
 async def inspect_tutor_runtime_status(

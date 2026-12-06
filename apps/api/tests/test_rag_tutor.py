@@ -232,3 +232,96 @@ async def test_dynamic_pretest_generation_and_hmac_grading(
         assert len(att["feedback"]["questions"]) == 3
 
 
+@pytest.mark.asyncio
+async def test_tutor_sse_streaming_endpoint_and_doubt_tracking(
+    monkeypatch: pytest.MonkeyPatch,
+    seeded_db: None,
+) -> None:
+    import json as _json
+    from uuid import uuid4
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": f"ssetutor-{uuid4().hex[:8]}@backendlab.dev",
+                "password": "Password123!",
+                "name": "SSE Tutor Learner",
+            },
+        )
+        assert reg.status_code == 201
+        headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+        # 1. Mock Ollama streaming tokens incrementally
+        ollama_cfg = Settings(
+            bcl_desktop_mode=True,
+            prefer_local_ollama=True,
+            ollama_base_url="http://localhost:11434",
+            ollama_chat_model="qwen3:8b",
+            openrouter_api_key="",
+        )
+        monkeypatch.setattr(rag_tutor, "settings", ollama_cfg)
+
+        async def fake_resolve_model(base_url: str, preferred: str) -> str:
+            return "qwen3:8b"
+
+        async def fake_iter_deltas(messages, model_name, cfg):  # type: ignore[no-untyped-def]
+            for piece in ["O operador ", "`<=>` ", "mede distância de cosseno."]:
+                yield piece
+
+        monkeypatch.setattr(rag_tutor, "resolve_ollama_chat_model", fake_resolve_model)
+        monkeypatch.setattr(rag_tutor, "_iter_ollama_tutor_deltas", fake_iter_deltas)
+
+        stream_resp = await client.post(
+            "/api/v1/tutor/chat/stream",
+            headers=headers,
+            json={
+                "node_slug": "embeddings-pgvector-rag",
+                "unit_type": "worked_example",
+                "focus_term": "<=> (Cosine Distance)",
+                "question": "Por que ordenamos <=> com ASC e não DESC?",
+                "history": [],
+            },
+        )
+        assert stream_resp.status_code == 200
+        assert "text/event-stream" in stream_resp.headers["content-type"]
+
+        events = [
+            _json.loads(block.removeprefix("data:").strip())
+            for block in stream_resp.text.split("\n\n")
+            if block.strip().startswith("data:")
+        ]
+        event_types = [e["type"] for e in events]
+        assert event_types[0] == "meta"
+        assert event_types[-1] == "done"
+        assert event_types.count("delta") == 3
+        assert events[0]["provider"] == "ollama_local"
+        assert any(c["slug"] == "pgvector-embeddings-hnsw-rag-security" for c in events[0]["citations"])
+        assert events[-1]["answer"] == "O operador `<=>` mede distância de cosseno."
+
+        # Verify doubt was persisted in /api/v1/doubts
+        doubts_resp = await client.get("/api/v1/doubts", headers=headers)
+        assert doubts_resp.status_code == 200
+        assert len(doubts_resp.json()["top_weaknesses"]) >= 1
+
+        # 2. Verify desktop mode surfaces HTTP 503 when Ollama is unreachable
+        async def fake_resolve_none(base_url: str, preferred: str):
+            return None
+
+        monkeypatch.setattr(rag_tutor, "resolve_ollama_chat_model", fake_resolve_none)
+        fail_stream = await client.post(
+            "/api/v1/tutor/chat/stream",
+            headers=headers,
+            json={
+                "node_slug": "web-real-life",
+                "unit_type": "worked_example",
+                "focus_term": None,
+                "question": "Me explica servidor?",
+                "history": [],
+            },
+        )
+        assert fail_stream.status_code == 503
+
+
+

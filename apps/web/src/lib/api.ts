@@ -18,6 +18,7 @@ import type {
   PortableBackupPayload,
   PretestAnchorResponse,
   PretestGenerateResponse,
+  PythonSandboxResponse,
   RetentionDashboardResponse,
   ReviewEvaluateAnswerResponse,
   ReviewEvaluateObjectiveResponse,
@@ -33,6 +34,8 @@ import type {
   SummaryJobStatusResponse,
   TutorChatResponse,
   TutorChatTurn,
+  TutorCitationRead,
+  TutorProvider,
   TutorRuntimeStatusResponse,
   UserOnboardingResponse,
   UserProfile,
@@ -500,6 +503,15 @@ export async function fetchTutorStatus(
   return parseOrThrow<TutorRuntimeStatusResponse>(res);
 }
 
+export interface TutorStreamMeta {
+  provider: TutorProvider;
+  model_used: string;
+  socratic_mode: boolean;
+  mcp_tools_used: string[];
+  citations: TutorCitationRead[];
+  follow_up_suggestions: string[];
+}
+
 export async function askConceptTutor(params: {
   token?: string | null;
   nodeSlug: string;
@@ -520,6 +532,128 @@ export async function askConceptTutor(params: {
     },
   });
   return parseOrThrow<TutorChatResponse>(res);
+}
+
+export async function askConceptTutorStream(params: {
+  token?: string | null;
+  nodeSlug: string;
+  unitType: string;
+  focusTerm?: string | null;
+  question: string;
+  history: TutorChatTurn[];
+  signal?: AbortSignal;
+  onMeta?: (meta: TutorStreamMeta) => void;
+  onDelta?: (delta: string) => void;
+}): Promise<TutorChatResponse> {
+  const res = await apiFetch("/api/v1/tutor/chat/stream", {
+    method: "POST",
+    token: params.token,
+    signal: params.signal,
+    body: {
+      node_slug: params.nodeSlug,
+      unit_type: params.unitType,
+      focus_term: params.focusTerm ?? null,
+      question: params.question,
+      history: params.history,
+    },
+  });
+
+  if (!res.ok) {
+    return parseOrThrow<TutorChatResponse>(res);
+  }
+  if (!res.body) {
+    return askConceptTutor(params);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let accumulated = "";
+  let latestMeta = null as TutorStreamMeta | null;
+  let finalPayload = null as TutorChatResponse | null;
+
+  const processBlock = (block: string) => {
+    const lines = block.split("\n");
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith("data:")) continue;
+      const jsonStr = line.slice(5).trim();
+      if (!jsonStr) continue;
+      const parsed = JSON.parse(jsonStr) as Record<string, unknown>;
+      if (parsed.type === "meta") {
+        latestMeta = {
+          provider: parsed.provider as TutorProvider,
+          model_used: String(parsed.model_used ?? ""),
+          socratic_mode: Boolean(parsed.socratic_mode),
+          mcp_tools_used: (parsed.mcp_tools_used as string[]) ?? [],
+          citations: (parsed.citations as TutorCitationRead[]) ?? [],
+          follow_up_suggestions:
+            (parsed.follow_up_suggestions as string[]) ?? [],
+        };
+        params.onMeta?.(latestMeta);
+      } else if (parsed.type === "delta") {
+        const piece = String(parsed.content ?? "");
+        if (piece) {
+          accumulated += piece;
+          params.onDelta?.(piece);
+        }
+      } else if (parsed.type === "done") {
+        finalPayload = {
+          answer: String(parsed.answer ?? accumulated),
+          provider: (parsed.provider as TutorProvider) ??
+            latestMeta?.provider ??
+            "deterministic_rag",
+          model_used: String(
+            parsed.model_used ?? latestMeta?.model_used ?? ""
+          ),
+          socratic_mode: Boolean(
+            parsed.socratic_mode ?? latestMeta?.socratic_mode
+          ),
+          mcp_tools_used:
+            (parsed.mcp_tools_used as string[]) ??
+            latestMeta?.mcp_tools_used ??
+            [],
+          citations:
+            (parsed.citations as TutorCitationRead[]) ??
+            latestMeta?.citations ??
+            [],
+          follow_up_suggestions:
+            (parsed.follow_up_suggestions as string[]) ??
+            latestMeta?.follow_up_suggestions ??
+            [],
+        };
+      }
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() ?? "";
+    for (const part of parts) {
+      if (part.trim()) processBlock(part);
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) {
+    processBlock(buffer);
+  }
+
+  if (finalPayload) {
+    return finalPayload;
+  }
+
+  return {
+    answer: accumulated.trim(),
+    provider: latestMeta?.provider ?? "deterministic_rag",
+    model_used: latestMeta?.model_used ?? "pgvector-grounded-synthesis",
+    socratic_mode: latestMeta?.socratic_mode ?? false,
+    mcp_tools_used: latestMeta?.mcp_tools_used ?? [],
+    citations: latestMeta?.citations ?? [],
+    follow_up_suggestions: latestMeta?.follow_up_suggestions ?? [],
+  };
 }
 
 export async function fetchRuntimeConfig(
@@ -718,4 +852,14 @@ export async function saveSummaryArtifactToPath(
   );
   const data = await parseOrThrow<{ saved_path: string }>(res);
   return data.saved_path;
+}
+
+export async function runPythonSandbox(
+  code: string
+): Promise<PythonSandboxResponse> {
+  const res = await apiFetch("/api/v1/study/run-python", {
+    method: "POST",
+    body: { code },
+  });
+  return parseOrThrow<PythonSandboxResponse>(res);
 }

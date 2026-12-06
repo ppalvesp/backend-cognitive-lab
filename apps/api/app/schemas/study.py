@@ -149,3 +149,15 @@ class PretestGenerateResponse(BaseModel):
     mcp_tools_used: list[str]
     variant_token: str
     questions: list[PretestQuestionPublic]
+
+
+class RunPythonSandboxRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=4000)
+
+
+class RunPythonSandboxResponse(BaseModel):
+    ok: bool
+    stdout: str
+    error: str | None = None
+    state_preview: list[str] = Field(default_factory=list)
+    duration_ms: float
