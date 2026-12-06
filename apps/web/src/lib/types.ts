@@ -107,6 +107,13 @@ export interface LineAnnotation {
   note: string;
 }
 
+export interface FoundationLesson {
+  concept: string;
+  what_is_it: string;
+  everyday_analogy?: string;
+  why_it_matters?: string;
+}
+
 export interface ConceptGlossaryItem {
   term: string;
   title: string;

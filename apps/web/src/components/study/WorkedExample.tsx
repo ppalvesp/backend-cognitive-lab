@@ -1,7 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, BookOpenCheck, CheckCircle2, Code2 } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpenCheck,
+  CheckCircle2,
+  Code2,
+  GraduationCap,
+  Lightbulb,
+} from "lucide-react";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
 import {
   computePrimaryTokenMatches,
@@ -15,6 +22,7 @@ import {
 } from "@/lib/inline-markdown";
 import type {
   ConceptGlossaryItem,
+  FoundationLesson,
   LearningUnitRead,
   LineAnnotation,
 } from "@/lib/types";
@@ -43,6 +51,8 @@ export function WorkedExample({
 
   const title = String(unit.content_json.title ?? "Worked Example");
   const theory = String(unit.content_json.concise_theory ?? "");
+  const foundations =
+    (unit.content_json.foundations as FoundationLesson[] | undefined) ?? [];
   const problem = String(unit.content_json.problem_statement ?? "");
   const code = String(unit.content_json.code ?? "");
   const codeLines = useMemo(() => code.split("\n"), [code]);
@@ -92,6 +102,53 @@ export function WorkedExample({
         </div>
 
         <ScienceTipCard scienceRef={unit.science_ref} />
+
+        {foundations.length > 0 && (
+          <section
+            data-testid="worked-foundations-section"
+            className="space-y-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4 sm:p-5"
+          >
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                <GraduationCap className="h-4 w-4" />
+                Fundamentos do Zero · O que você precisa entender primeiro
+              </p>
+              <p className="text-xs text-slate-400">
+                Leia com calma antes de olhar o código abaixo — tudo que será
+                praticado depois nasce destes conceitos.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {foundations.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2 rounded-xl border border-line bg-canvas/75 p-4 text-sm"
+                >
+                  <h3 className="font-semibold text-slate-50">
+                    {idx + 1}. {renderInlineFormatting(item.concept)}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-slate-300 sm:text-[13px]">
+                    {renderInlineFormatting(item.what_is_it)}
+                  </p>
+                  {item.everyday_analogy && (
+                    <p className="flex items-start gap-1.5 rounded-lg border border-emerald-400/15 bg-emerald-400/[0.06] px-2.5 py-2 text-xs leading-relaxed text-emerald-200/95">
+                      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                      <span>{renderInlineFormatting(item.everyday_analogy)}</span>
+                    </p>
+                  )}
+                  {item.why_it_matters && (
+                    <p className="text-[11px] leading-relaxed text-indigo-200/90">
+                      <strong className="font-semibold text-indigo-200">
+                        No Backend:{" "}
+                      </strong>
+                      {renderInlineFormatting(item.why_it_matters)}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="rounded-xl border border-accent/25 bg-accent/[0.07] p-4 text-sm leading-relaxed text-indigo-100">
           <span className="font-semibold text-indigo-200">

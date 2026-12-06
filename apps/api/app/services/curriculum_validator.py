@@ -243,7 +243,47 @@ def _audit_python_ast(
     return errors
 
 
-def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
+def _collect_teaching_corpus(
+    units_by_slug: dict[str, list[dict[str, Any]]],
+    allowed_slugs: set[str],
+) -> str:
+    """Aggregate all explanatory text taught in allowed subphases' Worked Examples."""
+    parts: list[str] = []
+    for s in allowed_slugs:
+        u_list = units_by_slug.get(s) or []
+        for u in u_list:
+            if u.get("unit_type") != "worked_example":
+                continue
+            c = u.get("content_json") or {}
+            parts.append(str(c.get("title") or ""))
+            parts.append(str(c.get("concise_theory") or ""))
+            parts.append(str(c.get("problem_statement") or ""))
+            parts.append(str(c.get("code") or ""))
+            for f_item in c.get("foundations") or []:
+                if isinstance(f_item, dict):
+                    parts.append(str(f_item.get("concept") or ""))
+                    parts.append(str(f_item.get("what_is_it") or ""))
+                    parts.append(str(f_item.get("everyday_analogy") or ""))
+                    parts.append(str(f_item.get("why_it_matters") or ""))
+            for ann in c.get("line_annotations") or []:
+                if isinstance(ann, dict):
+                    parts.append(str(ann.get("note") or ""))
+            for inv in c.get("key_invariants") or []:
+                parts.append(str(inv))
+            for g in c.get("concept_glossary") or []:
+                if isinstance(g, dict):
+                    parts.append(str(g.get("term") or ""))
+                    parts.append(str(g.get("title") or ""))
+                    parts.append(str(g.get("explanation") or ""))
+                    parts.append(str(g.get("analogy") or ""))
+    return " ".join(parts).lower()
+
+
+def validate_roadmap_curriculum(
+    roadmap_payload: dict[str, Any],
+    *,
+    require_foundations: bool = True,
+) -> list[str]:
     """
     Audit the full roadmap_seed.json structure and return a list of pedagogical or
     structural violations (empty list means 100% compliant).
@@ -292,8 +332,25 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                 str(c.get("term", "")).lower() for c in [*worked_cards, *stage_cards]
             )
 
-            # 1. Check Worked Example code & glossary budgets
+            # 1. Check Worked Example foundations, code & glossary budgets
             if utype == "worked_example":
+                foundations = content.get("foundations")
+                if foundations is not None:
+                    if not isinstance(foundations, list) or len(foundations) < 2:
+                        violations.append(
+                            f"[{slug}/worked_example] 'foundations' deve conter ao menos 2 blocos conceituais."
+                        )
+                    else:
+                        for f_idx, f_item in enumerate(foundations):
+                            if not isinstance(f_item, dict) or not str(f_item.get("concept") or "").strip() or not str(f_item.get("what_is_it") or "").strip():
+                                violations.append(
+                                    f"[{slug}/worked_example] bloco foundations[{f_idx}] precisa de 'concept' e 'what_is_it'."
+                                )
+                elif require_foundations:
+                    violations.append(
+                        f"[{slug}/worked_example] 'foundations' obrigatório ausente (ensinar 'o que é' antes do código)."
+                    )
+
                 code = str(content.get("code") or "")
                 max_lines = MAX_WORKED_CODE_LINES_BY_PHASE.get(phase, 18)
                 actual_lines = len(_non_empty_code_lines(code))
@@ -412,7 +469,7 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                                 f"[{slug}/pretest/{q.get('id')}] vazamento conceitual: {reason}."
                             )
 
-            # 4. Check Blind Summary text concept gates
+            # 4. Check Blind Summary text concept gates & 100% teaching coverage
             elif utype == "blind_summary":
                 prompt_text = str(content.get("elaborative_prompt") or "")
                 ref_text = str(content.get("reference_summary") or "")
@@ -422,6 +479,20 @@ def validate_roadmap_curriculum(roadmap_payload: dict[str, Any]) -> list[str]:
                         violations.append(
                             f"[{slug}/blind_summary] vazamento conceitual: {reason}."
                         )
+
+                worked_content = (
+                    (units[1].get("content_json") or {}) if len(units) > 1 else {}
+                )
+                if worked_content.get("foundations") is not None:
+                    corpus = _collect_teaching_corpus(units_by_slug, allowed_slugs)
+                    req_concepts = (unit.get("rubric_json") or {}).get("required_concepts") or []
+                    for rc in req_concepts:
+                        kws = [str(k).strip().lower() for k in (rc.get("keywords") or []) if str(k).strip()]
+                        if kws and not any(kw in corpus for kw in kws):
+                            violations.append(
+                                f"[{slug}/blind_summary] conceito cobrado '{rc.get('concept_id')}' "
+                                f"não aparece ensinado em foundations/WorkedExample até esta subfase."
+                            )
 
             # 5. Check Debug Challenge options, glossary & gates
             elif utype == "debug_challenge":

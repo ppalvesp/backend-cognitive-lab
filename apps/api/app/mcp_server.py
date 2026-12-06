@@ -112,6 +112,12 @@ async def tool_get_active_study_context(
             if needle_lower in line.lower():
                 matching_lines.append(f"Linha {idx}: {line}")
 
+    foundations: list[dict[str, Any]] = []
+    if worked_unit and isinstance(worked_unit.content_json, dict):
+        raw_foundations = worked_unit.content_json.get("foundations")
+        if isinstance(raw_foundations, list):
+            foundations = [f for f in raw_foundations if isinstance(f, dict)]
+
     return {
         "found": True,
         "node_slug": node.slug,
@@ -122,6 +128,7 @@ async def tool_get_active_study_context(
         "code_excerpt": code_text,
         "matching_lines": matching_lines,
         "glossary_card": matched_card,
+        "foundations": foundations,
     }
 
 

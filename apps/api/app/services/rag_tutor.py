@@ -106,6 +106,15 @@ def _build_system_prompt(
         else "Pergunta geral sobre a etapa atual."
     )
     taught_terms = ", ".join(vocab_ctx.get("taught_terms") or []) or "Fundamentos básicos da Fase 0"
+    foundations_list = study_ctx.get("foundations") or []
+    foundations_text = (
+        "\n".join(
+            f"- {f.get('concept')}: {f.get('what_is_it')}"
+            for f in foundations_list
+            if isinstance(f, dict) and f.get("concept")
+        )
+        or "Consulte o código e as fontes abaixo."
+    )
 
     return (
         "Você é o Tutor Técnico Incisivo do Backend Cognitive Lab.\n"
@@ -113,7 +122,7 @@ def _build_system_prompt(
         "0. Se o aluno enviar uma saudação ou mensagem conversacional curta (ex.: 'olá', 'oi', 'tudo bem', 'obrigado'), "
         "responda de forma natural, acolhedora e breve em 1–3 frases, mencionando o módulo atual e perguntando qual dúvida ele tem — "
         "NÃO despeje documentação técnica sem que ele tenha perguntado.\n"
-        "1. Para dúvidas técnicas, baseie TODAS as afirmações exclusivamente nas [FONTES] da documentação oficial abaixo e no código da etapa.\n"
+        "1. Para dúvidas técnicas, baseie TODAS as afirmações exclusivamente nas [FONTES] da documentação oficial abaixo, nos fundamentos da etapa e no código da etapa.\n"
         "2. Se o aluno perguntar algo fora da documentação recuperada ou que você não possa confirmar pelas fontes, diga isso com transparência.\n"
         "3. Responda sempre em Português do Brasil, em até 150–320 palavras, bem formatado em Markdown (use blocos ```python curtos quando útil) e conclua todas as frases e seções iniciadas.\n"
         f"4. Nível do aluno ({experience_level}): {level_instruction}\n"
@@ -123,6 +132,7 @@ def _build_system_prompt(
         f"Módulo: {study_ctx.get('node_title', study_ctx.get('node_slug'))} (Fase {study_ctx.get('phase', 0)})\n"
         f"Etapa: {study_ctx.get('unit_type')}\n"
         f"{card_summary}\n"
+        f"Fundamentos ensinados nesta subfase:\n{foundations_text}\n"
         f"Linhas em foco:\n{matching_lines}\n"
         f"Código visível na tela:\n```python\n{study_ctx.get('code_excerpt', '')}\n```\n\n"
         f"=== DOCUMENTAÇÃO OFICIAL RECUPERADA (RAG) ===\n{docs_block or 'Nenhuma documentação necessária para saudação inicial.'}"

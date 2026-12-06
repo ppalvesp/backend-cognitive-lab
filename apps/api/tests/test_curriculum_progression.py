@@ -22,6 +22,14 @@ def test_all_twenty_nine_subphases_pass_curriculum_scaffolding_linter() -> None:
     violations = validate_roadmap_curriculum(payload)
     assert violations == [], "Curriculum violations found:\n" + "\n".join(violations)
 
+    for slug, units in payload["learning_units"].items():
+        pretest_questions = units[0]["content_json"]["questions"]
+        for q in pretest_questions:
+            assert len(q.get("anchor_analogy", "")) >= 30, f"Missing anchor_analogy in {slug}/{q['id']}"
+            assert len(q.get("anchor_guiding_question", "")) >= 15, f"Missing anchor_guiding_question in {slug}/{q['id']}"
+        foundations = units[1]["content_json"].get("foundations") or []
+        assert len(foundations) >= 4, f"Expected >= 4 foundations in {slug}, got {len(foundations)}"
+
 
 async def test_mcp_vocabulary_and_rag_respect_subphase_prerequisites(
     seeded_db: None,
