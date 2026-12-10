@@ -6,16 +6,21 @@ import {
   ArrowRight,
   CheckCircle2,
   Code2,
+  Database,
   Eye,
   EyeOff,
   HelpCircle,
   Play,
   Sparkles,
-  Terminal,
 } from "lucide-react";
 import { ConfidenceMeter } from "@/components/review/ConfidenceMeter";
+import { InteractiveSandboxOutput } from "@/components/study/InteractiveSandboxOutput";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
-import { runPythonSandbox, submitStudyAttempt } from "@/lib/api";
+import {
+  runPythonSandbox,
+  runSqlSandbox,
+  submitStudyAttempt,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatArtifactMeta,
@@ -27,6 +32,7 @@ import type {
   FadedBlank,
   LearningUnitRead,
   PythonSandboxResponse,
+  SqlSandboxResponse,
 } from "@/lib/types";
 
 const MonacoEditor = dynamic(
@@ -119,7 +125,10 @@ export function FadedEditor({
   const [runningSandbox, setRunningSandbox] = useState(false);
   const [sandboxResult, setSandboxResult] =
     useState<PythonSandboxResponse | null>(null);
+  const [sqlSandboxResult, setSqlSandboxResult] =
+    useState<SqlSandboxResponse | null>(null);
   const isPythonUnit = artifactMeta.monacoLang === "python";
+  const isSqlUnit = artifactMeta.monacoLang === "sql";
 
   const codeLines = useMemo(() => starterCode.split("\n"), [starterCode]);
 
@@ -154,8 +163,9 @@ export function FadedEditor({
     setRunningSandbox(true);
     setError(null);
     try {
-      const res = await runPythonSandbox(synthesizedCode);
+      const res = await runPythonSandbox(synthesizedCode, unit.id);
       setSandboxResult(res);
+      setSqlSandboxResult(null);
     } catch (err) {
       setSandboxResult({
         ok: false,
@@ -165,6 +175,32 @@ export function FadedEditor({
             ? err.message
             : "Não foi possível executar o sandbox Python agora.",
         state_preview: [],
+        duration_ms: 0,
+      });
+    } finally {
+      setRunningSandbox(false);
+    }
+  };
+
+  const handleRunSql = async () => {
+    setRunningSandbox(true);
+    setError(null);
+    try {
+      const res = await runSqlSandbox(synthesizedCode);
+      setSqlSandboxResult(res);
+      setSandboxResult(null);
+    } catch (err) {
+      setSqlSandboxResult({
+        ok: false,
+        columns: [],
+        rows: [],
+        rows_affected: 0,
+        statements_executed: 0,
+        summary: "",
+        error:
+          err instanceof Error
+            ? err.message
+            : "Não foi possível executar o sandbox SQL agora.",
         duration_ms: 0,
       });
     } finally {
@@ -225,6 +261,18 @@ export function FadedEditor({
               >
                 <Play className="h-3 w-3 fill-current" />
                 {runningSandbox ? "Executando..." : "Executar Python"}
+              </button>
+            )}
+            {isSqlUnit && (
+              <button
+                type="button"
+                disabled={runningSandbox}
+                data-testid="run-faded-sql-btn"
+                onClick={() => void handleRunSql()}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-2.5 text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20 disabled:opacity-50"
+              >
+                <Database className="h-3 w-3" />
+                {runningSandbox ? "Executando..." : "Executar SQL"}
               </button>
             )}
             <button
@@ -433,63 +481,20 @@ export function FadedEditor({
           </div>
         )}
 
-        {/* Saída do Sandbox Educativo Python */}
-        {isPythonUnit && sandboxResult && (
-          <div
-            data-testid="python-sandbox-output"
-            className={`rounded-xl border p-4 font-mono text-xs space-y-2.5 ${
-              sandboxResult.ok
-                ? "border-emerald-400/35 bg-emerald-950/20 text-slate-200"
-                : "border-amber-400/35 bg-amber-950/20 text-amber-100"
-            }`}
+        {/* Saída do Sandbox Educativo (Python ou SQL) */}
+        <InteractiveSandboxOutput
+          pythonResult={sandboxResult}
+          sqlResult={sqlSandboxResult}
+        />
+
+        {Boolean(result?.feedback?.equivalence_verified) && (
+          <p
+            data-testid="faded-equivalence-verified-msg"
+            className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-200"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-              <span className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold">
-                <Terminal className="h-3.5 w-3.5 text-emerald-300" />
-                {sandboxResult.ok
-                  ? "Execução Real no Sandbox Python (Sucesso)"
-                  : "Aviso ao Executar no Sandbox Python"}
-              </span>
-              {sandboxResult.duration_ms > 0 && (
-                <span className="num text-[11px] text-slate-400">
-                  {sandboxResult.duration_ms} ms
-                </span>
-              )}
-            </div>
-
-            {sandboxResult.error && (
-              <p
-                data-testid="python-sandbox-error"
-                className="whitespace-pre-wrap leading-relaxed text-amber-200"
-              >
-                {sandboxResult.error}
-              </p>
-            )}
-
-            {sandboxResult.stdout && (
-              <div className="space-y-1">
-                <p className="font-sans text-[11px] uppercase tracking-wider text-slate-400">
-                  Saída impressa (stdout):
-                </p>
-                <pre className="overflow-x-auto rounded-lg bg-canvas p-2.5 text-emerald-200">
-                  {sandboxResult.stdout}
-                </pre>
-              </div>
-            )}
-
-            {sandboxResult.state_preview.length > 0 && (
-              <div className="space-y-1">
-                <p className="font-sans text-[11px] uppercase tracking-wider text-slate-400">
-                  Estado calculado pelo seu código:
-                </p>
-                <ul className="space-y-1 rounded-lg bg-canvas p-2.5 text-indigo-100">
-                  {sandboxResult.state_preview.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+            Equivalência funcional validada no Sandbox Python — sua solução produz exatamente o resultado esperado!
+          </p>
         )}
 
         <ConfidenceMeter value={confidence} onChange={setConfidence} />

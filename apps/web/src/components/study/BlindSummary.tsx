@@ -18,24 +18,12 @@ import { ConfidenceMeter } from "@/components/review/ConfidenceMeter";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
 import { evaluateBlindSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { renderInlineMarkdown } from "@/lib/inline-markdown";
 import type {
   ConfidenceLevel,
   EvaluateSummaryResponse,
   LearningUnitRead,
 } from "@/lib/types";
-
-function renderInlineBold(text: string): React.ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((segment, idx) => {
-    if (segment.startsWith("**") && segment.endsWith("**")) {
-      return (
-        <strong key={idx} className="font-semibold text-slate-50">
-          {segment.slice(2, -2)}
-        </strong>
-      );
-    }
-    return segment;
-  });
-}
 
 export function BlindSummary({
   unit,
@@ -105,7 +93,7 @@ export function BlindSummary({
         </div>
 
         <p className="rounded-xl border border-accent/20 bg-accent/[0.07] p-4 text-sm leading-relaxed text-indigo-100">
-          {renderInlineBold(prompt)}
+          {renderInlineMarkdown(prompt)}
         </p>
 
         <div
@@ -224,10 +212,10 @@ export function BlindSummary({
                       className="rounded-xl border border-emerald-400/15 bg-emerald-400/[0.05] p-3.5"
                     >
                       <p className="text-sm font-medium text-slate-100">
-                        {item.label}
+                        {renderInlineMarkdown(item.label)}
                       </p>
                       <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
-                        {item.evidence_or_gap}
+                        {renderInlineMarkdown(item.evidence_or_gap)}
                       </p>
                     </li>
                   ))}
@@ -248,10 +236,10 @@ export function BlindSummary({
                       className="rounded-xl border border-amber-400/15 bg-amber-400/[0.05] p-3.5"
                     >
                       <p className="text-sm font-medium text-slate-100">
-                        {item.label}
+                        {renderInlineMarkdown(item.label)}
                       </p>
                       <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
-                        {item.evidence_or_gap}
+                        {renderInlineMarkdown(item.evidence_or_gap)}
                       </p>
                     </li>
                   ))}
@@ -260,7 +248,7 @@ export function BlindSummary({
                       key={`extra-gap-${idx}`}
                       className="rounded-xl border border-amber-400/15 bg-amber-400/[0.05] p-3.5 text-[13px] leading-relaxed text-amber-100"
                     >
-                      {gap}
+                      {renderInlineMarkdown(gap)}
                     </li>
                   ))}
                 </ul>
@@ -279,7 +267,7 @@ export function BlindSummary({
                       key={idx}
                       className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-[13px] leading-relaxed text-rose-100"
                     >
-                      {misc}
+                      {renderInlineMarkdown(misc)}
                     </li>
                   ))}
                 </ul>
@@ -292,7 +280,7 @@ export function BlindSummary({
                 Pergunta para pensar
               </h3>
               <p className="rounded-xl border border-accent/20 bg-accent/[0.07] p-4 text-sm leading-relaxed text-indigo-100">
-                {evaluation.elaborative_follow_up}
+                {renderInlineMarkdown(evaluation.elaborative_follow_up)}
               </p>
             </section>
 

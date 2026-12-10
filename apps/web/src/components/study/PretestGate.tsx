@@ -5,6 +5,8 @@ import {
   Anchor,
   ArrowRight,
   CheckCircle2,
+  GraduationCap,
+  Lightbulb,
   LockOpen,
   RefreshCw,
   Sparkles,
@@ -23,6 +25,7 @@ import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import type {
   AttemptSubmissionResponse,
   ConfidenceLevel,
+  FoundationLesson,
   LearningUnitRead,
   PretestAnchorResponse,
   PretestGenerateResponse,
@@ -45,11 +48,13 @@ function shuffleOptionsOrder(questions: PretestQuestion[]): PretestQuestion[] {
 export function PretestGate({
   unit,
   alreadyUnlocked,
+  upcomingFoundations = [],
   onUnlocked,
   onAdvance,
 }: {
   unit: LearningUnitRead;
   alreadyUnlocked: boolean;
+  upcomingFoundations?: FoundationLesson[];
   onUnlocked: () => void;
   onAdvance: () => void;
 }) {
@@ -395,6 +400,88 @@ export function PretestGate({
           <p className="rounded-lg bg-rose-950/40 p-3 text-xs text-rose-200">
             {error}
           </p>
+        )}
+
+        {result && (
+          <section
+            data-testid="pretest-intuition-synthesis"
+            className="space-y-3.5 rounded-2xl border border-indigo-400/25 bg-indigo-500/[0.06] p-4 sm:p-5"
+          >
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-200">
+                <Lightbulb className="h-4 w-4 text-amber-300" />
+                Síntese Diagnóstica · O que você já intuía vs. o que vai destravar agora
+              </p>
+              <p className="text-xs text-slate-400">
+                O papel do pré-teste não é cobrar o que você ainda não viu, mas abrir os ganchos certos para os Fundamentos do Zero na próxima etapa.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="space-y-2 rounded-xl border border-emerald-400/20 bg-emerald-950/25 p-3.5 text-xs">
+                <p className="flex items-center gap-1.5 font-semibold text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  O que você já intuía ({feedbackQuestions.filter((f) => f.is_correct).length}/{questions.length})
+                </p>
+                {feedbackQuestions.some((f) => f.is_correct) ? (
+                  <ul className="space-y-1.5 text-slate-200">
+                    {questions
+                      .filter((q) =>
+                        feedbackQuestions.some(
+                          (f) => f.question_id === q.id && f.is_correct
+                        )
+                      )
+                      .map((q) => (
+                        <li key={q.id} className="leading-relaxed">
+                          • {renderInlineMarkdown(q.prompt)}
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p className="leading-relaxed text-slate-300">
+                    Nenhuma hipótese prévia exigida! Errar antes da teoria é o cenário ideal do{" "}
+                    <strong className="text-emerald-200">Productive Failure</strong>: sua atenção agora está calibrada para absorver cada fundamento.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-accent/25 bg-canvas/80 p-3.5 text-xs">
+                <p className="flex items-center gap-1.5 font-semibold text-indigo-200">
+                  <GraduationCap className="h-4 w-4 shrink-0 text-accent" />
+                  O que vai destravar agora nos Fundamentos
+                </p>
+                {feedbackQuestions.some((f) => !f.is_correct) && (
+                  <ul className="space-y-1 text-amber-100/90">
+                    {questions
+                      .filter((q) =>
+                        feedbackQuestions.some(
+                          (f) => f.question_id === q.id && !f.is_correct
+                        )
+                      )
+                      .map((q) => (
+                        <li key={q.id} className="leading-relaxed">
+                          • Lacuna ativa: {renderInlineMarkdown(q.prompt)}
+                        </li>
+                      ))}
+                  </ul>
+                )}
+                {upcomingFoundations.length > 0 && (
+                  <div className="space-y-1 border-t border-line pt-2 text-slate-300">
+                    <p className="text-[11px] font-medium text-emerald-300">
+                      Próxima tela — {upcomingFoundations.length} blocos explicados do zero:
+                    </p>
+                    <ul className="space-y-0.5 text-[11px] text-slate-300">
+                      {upcomingFoundations.slice(0, 4).map((f, fIdx) => (
+                        <li key={fIdx}>
+                          → {renderInlineMarkdown(f.concept)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">

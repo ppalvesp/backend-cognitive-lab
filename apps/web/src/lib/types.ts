@@ -616,10 +616,28 @@ export interface SummaryJobStatusResponse {
   html_ready: boolean;
 }
 
+export interface SandboxAssertionItem {
+  label: string;
+  passed: boolean;
+}
+
 export interface PythonSandboxResponse {
   ok: boolean;
   stdout: string;
   error: string | null;
   state_preview: string[];
+  assertions?: SandboxAssertionItem[];
+  equivalence_passed?: boolean;
+  duration_ms: number;
+}
+
+export interface SqlSandboxResponse {
+  ok: boolean;
+  columns: string[];
+  rows: unknown[][];
+  rows_affected: number;
+  statements_executed: number;
+  summary: string;
+  error: string | null;
   duration_ms: number;
 }

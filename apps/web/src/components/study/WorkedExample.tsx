@@ -1,20 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   BookOpenCheck,
+  Bot,
   CheckCircle2,
   Code2,
   GraduationCap,
   Lightbulb,
+  PencilLine,
+  Play,
+  RotateCcw,
 } from "lucide-react";
+import { InteractiveSandboxOutput } from "@/components/study/InteractiveSandboxOutput";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
 import {
   computePrimaryTokenMatches,
   renderCodeLineWithGlossaryTokens,
 } from "@/components/study/glossary-utils";
-import { submitStudyAttempt } from "@/lib/api";
+import {
+  runPythonSandbox,
+  runSqlSandbox,
+  submitStudyAttempt,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatArtifactMeta,
@@ -25,6 +34,8 @@ import type {
   FoundationLesson,
   LearningUnitRead,
   LineAnnotation,
+  PythonSandboxResponse,
+  SqlSandboxResponse,
 } from "@/lib/types";
 
 const renderInlineFormatting = renderInlineMarkdown;
@@ -36,6 +47,7 @@ export function WorkedExample({
   highlightMatch,
   onSelectTerm,
   onHoverTerm,
+  onAskFoundation,
   onAdvance,
 }: {
   unit: LearningUnitRead;
@@ -44,6 +56,7 @@ export function WorkedExample({
   highlightMatch?: string | null;
   onSelectTerm?: (item: ConceptGlossaryItem) => void;
   onHoverTerm?: (term: string | null) => void;
+  onAskFoundation?: (item: FoundationLesson) => void;
   onAdvance: () => void;
 }) {
   const { token, quickStartSession } = useAuth();
@@ -67,6 +80,66 @@ export function WorkedExample({
     unit.content_json,
     "worked_solution.py"
   );
+  const isPythonUnit = artifactMeta.monacoLang === "python";
+  const isSqlUnit = artifactMeta.monacoLang === "sql";
+  const canRunSandbox = isPythonUnit || isSqlUnit;
+
+  const [experimentMode, setExperimentMode] = useState(false);
+  const [experimentCode, setExperimentCode] = useState(code);
+  const [runningSandbox, setRunningSandbox] = useState(false);
+  const [pythonResult, setPythonResult] =
+    useState<PythonSandboxResponse | null>(null);
+  const [sqlResult, setSqlResult] = useState<SqlSandboxResponse | null>(null);
+
+  useEffect(() => {
+    setExperimentMode(false);
+    setExperimentCode(code);
+    setPythonResult(null);
+    setSqlResult(null);
+  }, [unit.id, code]);
+
+  const handleRunWorkedSandbox = async () => {
+    const activeCode = experimentMode ? experimentCode : code;
+    setRunningSandbox(true);
+    try {
+      if (isPythonUnit) {
+        const res = await runPythonSandbox(activeCode);
+        setPythonResult(res);
+        setSqlResult(null);
+      } else if (isSqlUnit) {
+        const res = await runSqlSandbox(activeCode);
+        setSqlResult(res);
+        setPythonResult(null);
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Não foi possível executar o exemplo no sandbox agora.";
+      if (isPythonUnit) {
+        setPythonResult({
+          ok: false,
+          stdout: "",
+          error: msg,
+          state_preview: [],
+          duration_ms: 0,
+        });
+      } else {
+        setSqlResult({
+          ok: false,
+          columns: [],
+          rows: [],
+          rows_affected: 0,
+          statements_executed: 0,
+          summary: "",
+          error: msg,
+          duration_ms: 0,
+        });
+      }
+    } finally {
+      setRunningSandbox(false);
+    }
+  };
 
   const handleComplete = async () => {
     setBusy(true);
@@ -144,6 +217,19 @@ export function WorkedExample({
                       {renderInlineFormatting(item.why_it_matters)}
                     </p>
                   )}
+                  {onAskFoundation && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        data-testid={`ask-foundation-tutor-${idx}`}
+                        onClick={() => onAskFoundation(item)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-indigo-200 transition-colors hover:border-accent/60 hover:bg-accent/20 hover:text-white"
+                      >
+                        <Bot className="h-3 w-3 text-accent" />
+                        Perguntar ao Tutor sobre este fundamento
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -158,54 +244,117 @@ export function WorkedExample({
         </div>
 
         {/* Full-width code block: no horizontal clipping on desktop */}
-        <div className="rounded-xl border border-line-strong bg-canvas p-5">
-          <div className="mb-3 flex items-center justify-between border-b border-line pb-2.5 text-xs font-mono text-slate-400">
+        <div className="space-y-3 rounded-xl border border-line-strong bg-canvas p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5 text-xs font-mono text-slate-400">
             <span className="inline-flex items-center gap-2">
               <Code2 className="h-4 w-4 text-accent" />
               <span>{artifactMeta.filename}</span>
+              <span className="text-[11px] text-slate-500">
+                · {artifactMeta.languageLabel}
+              </span>
             </span>
-            <span className="text-[11px] text-slate-500">
-              {artifactMeta.languageLabel}
-            </span>
-          </div>
-          <pre
-            data-testid="worked-code-block"
-            className="code-comfort font-mono leading-8 text-slate-100"
-          >
-            {codeLines.map((line, i) => {
-              const lineMatches = tokenMatchesByLine.get(i) ?? [];
-              const isHighlighted = Boolean(
-                (focusedTerm &&
-                  lineMatches.some((m) => m.item.term === focusedTerm)) ||
-                  (highlightMatch &&
-                    line.toLowerCase().includes(highlightMatch.toLowerCase()))
-              );
-              return (
-                <div
-                  key={i}
-                  className={`flex items-start rounded px-1.5 transition-colors ${
-                    isHighlighted
-                      ? "border-l-2 border-accent bg-accent/15 text-white"
-                      : "border-l-2 border-transparent"
-                  }`}
+
+            {canRunSandbox && (
+              <div className="flex flex-wrap items-center gap-2 font-sans">
+                {experimentMode && experimentCode !== code && (
+                  <button
+                    type="button"
+                    data-testid="reset-worked-experiment-btn"
+                    onClick={() => setExperimentCode(code)}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-line-strong hover:text-white"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Restaurar original
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="toggle-worked-experiment-btn"
+                  onClick={() => setExperimentMode((v) => !v)}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-line-strong hover:text-white"
                 >
-                  <span className="w-7 shrink-0 select-none pr-3 text-right text-slate-600">
-                    {i + 1}
-                  </span>
-                  <code className="min-w-0 flex-1 whitespace-pre-wrap break-words">
-                    {renderCodeLineWithGlossaryTokens({
-                      line,
-                      matches: lineMatches,
-                      focusedTerm,
-                      onSelectTerm,
-                      onHoverTerm,
-                    })}
-                  </code>
-                </div>
-              );
-            })}
-          </pre>
+                  <PencilLine className="h-3 w-3 text-accent" />
+                  {experimentMode ? "Ver Código Anotado" : "Experimentar"}
+                </button>
+                <button
+                  type="button"
+                  disabled={runningSandbox}
+                  data-testid="run-worked-sandbox-btn"
+                  onClick={() => void handleRunWorkedSandbox()}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-2.5 text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20 disabled:opacity-50"
+                >
+                  <Play className="h-3 w-3 fill-current" />
+                  {runningSandbox
+                    ? "Executando..."
+                    : isSqlUnit
+                      ? "Executar SQL"
+                      : "Executar Exemplo"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {experimentMode ? (
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-indigo-200/90">
+                Modo rascunho livre: altere valores, condições ou cláusulas abaixo e clique em{" "}
+                <strong>{isSqlUnit ? "Executar SQL" : "Executar Exemplo"}</strong> para observar o efeito real!
+              </p>
+              <textarea
+                data-testid="worked-experiment-textarea"
+                value={experimentCode}
+                onChange={(e) => setExperimentCode(e.target.value)}
+                spellCheck={false}
+                rows={Math.max(5, Math.min(18, experimentCode.split("\n").length + 1))}
+                className="w-full rounded-lg border border-accent/40 bg-surface/80 p-3 font-mono text-xs leading-6 text-slate-100 focus:border-accent focus:outline-none"
+              />
+            </div>
+          ) : (
+            <pre
+              data-testid="worked-code-block"
+              className="code-comfort font-mono leading-8 text-slate-100"
+            >
+              {codeLines.map((line, i) => {
+                const lineMatches = tokenMatchesByLine.get(i) ?? [];
+                const isHighlighted = Boolean(
+                  (focusedTerm &&
+                    lineMatches.some((m) => m.item.term === focusedTerm)) ||
+                    (highlightMatch &&
+                      line.toLowerCase().includes(highlightMatch.toLowerCase()))
+                );
+                return (
+                  <div
+                    key={i}
+                    className={`flex items-start rounded px-1.5 transition-colors ${
+                      isHighlighted
+                        ? "border-l-2 border-accent bg-accent/15 text-white"
+                        : "border-l-2 border-transparent"
+                    }`}
+                  >
+                    <span className="w-7 shrink-0 select-none pr-3 text-right text-slate-600">
+                      {i + 1}
+                    </span>
+                    <code className="min-w-0 flex-1 whitespace-pre-wrap break-words">
+                      {renderCodeLineWithGlossaryTokens({
+                        line,
+                        matches: lineMatches,
+                        focusedTerm,
+                        onSelectTerm,
+                        onHoverTerm,
+                      })}
+                    </code>
+                  </div>
+                );
+              })}
+            </pre>
+          )}
         </div>
+
+        <InteractiveSandboxOutput
+          pythonResult={pythonResult}
+          sqlResult={sqlResult}
+          testId="worked-sandbox-output"
+        />
 
         {/* Line-by-line annotations in a spacious 2-column grid underneath */}
         <div className="space-y-3">

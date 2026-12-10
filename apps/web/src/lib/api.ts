@@ -28,6 +28,7 @@ import type {
   RuntimeConfigRead,
   RuntimeConfigUpdateRequest,
   ScienceRef,
+  SqlSandboxResponse,
   StudyCalendarResponse,
   StudyTimeLogRead,
   StudyTimeSource,
@@ -855,11 +856,46 @@ export async function saveSummaryArtifactToPath(
 }
 
 export async function runPythonSandbox(
-  code: string
+  code: string,
+  unitId?: string | null
 ): Promise<PythonSandboxResponse> {
   const res = await apiFetch("/api/v1/study/run-python", {
     method: "POST",
-    body: { code },
+    body: { code, unit_id: unitId ?? null },
   });
   return parseOrThrow<PythonSandboxResponse>(res);
+}
+
+export async function runSqlSandbox(
+  sql: string
+): Promise<SqlSandboxResponse> {
+  const res = await apiFetch("/api/v1/study/run-sql", {
+    method: "POST",
+    body: { sql },
+  });
+  return parseOrThrow<SqlSandboxResponse>(res);
+}
+
+export async function exportStudyNotebook(
+  format: "markdown" | "pdf",
+  token?: string | null
+): Promise<{ blob: Blob; filename: string }> {
+  const res = await apiFetch(
+    `/api/v1/study/notebook/export?format=${encodeURIComponent(format)}`,
+    {
+      token,
+      cache: "no-store",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const disp = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disp);
+  const ext = format === "pdf" ? "pdf" : "md";
+  const fallbackName = `caderno-estudos-bcl-${new Date().toISOString().slice(0, 10)}.${ext}`;
+  return {
+    blob: await res.blob(),
+    filename: match?.[1] ?? fallbackName,
+  };
 }

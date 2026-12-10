@@ -151,8 +151,14 @@ class PretestGenerateResponse(BaseModel):
     questions: list[PretestQuestionPublic]
 
 
+class SandboxAssertionItem(BaseModel):
+    label: str
+    passed: bool
+
+
 class RunPythonSandboxRequest(BaseModel):
     code: str = Field(min_length=1, max_length=4000)
+    unit_id: uuid.UUID | None = None
 
 
 class RunPythonSandboxResponse(BaseModel):
@@ -160,4 +166,21 @@ class RunPythonSandboxResponse(BaseModel):
     stdout: str
     error: str | None = None
     state_preview: list[str] = Field(default_factory=list)
+    assertions: list[SandboxAssertionItem] = Field(default_factory=list)
+    equivalence_passed: bool = False
+    duration_ms: float
+
+
+class RunSqlSandboxRequest(BaseModel):
+    sql: str = Field(min_length=1, max_length=4000)
+
+
+class RunSqlSandboxResponse(BaseModel):
+    ok: bool
+    columns: list[str] = Field(default_factory=list)
+    rows: list[list[Any]] = Field(default_factory=list)
+    rows_affected: int = 0
+    statements_executed: int = 0
+    summary: str = ""
+    error: str | None = None
     duration_ms: float

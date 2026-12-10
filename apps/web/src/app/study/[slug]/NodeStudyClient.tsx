@@ -28,6 +28,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useReadingComfort } from "@/lib/reading-comfort";
 import type {
   ConceptGlossaryItem,
+  FoundationLesson,
   NodeStudyCycleResponse,
   RoadmapNodeSummary,
   UnitType,
@@ -446,6 +447,11 @@ export default function NodeStudyPage() {
               <PretestGate
                 unit={activeUnit}
                 alreadyUnlocked={pretestUnlocked}
+                upcomingFoundations={
+                  (workedUnit?.content_json.foundations as
+                    | FoundationLesson[]
+                    | undefined) ?? []
+                }
                 onUnlocked={() => {
                   setPretestUnlocked(true);
                   markDone(0);
@@ -490,6 +496,14 @@ export default function NodeStudyPage() {
                         )
                       }
                       onHoverTerm={setHoveredTerm}
+                      onAskFoundation={(item) => {
+                        const cleanConcept = item.concept
+                          .replace(/^\d+\.\s*/, "")
+                          .trim();
+                        openTutorWithDraft(
+                          `Estou estudando o fundamento "${cleanConcept}" e queria mais um exemplo simples do dia a dia para fixar bem.`
+                        );
+                      }}
                       onAdvance={() => {
                         setSelectedGlossary(null);
                         setHoveredTerm(null);

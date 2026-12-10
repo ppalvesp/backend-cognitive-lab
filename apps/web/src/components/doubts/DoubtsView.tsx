@@ -33,6 +33,7 @@ import {
 import {
   createManualDoubt,
   deleteLearnerDoubt,
+  exportStudyNotebook,
   fetchLearnerDoubts,
   fetchRoadmapGraph,
   updateLearnerDoubt,
@@ -456,6 +457,33 @@ export function DoubtsView() {
     URL.revokeObjectURL(url);
   };
 
+  const [exportingNotebookFormat, setExportingNotebookFormat] = useState<
+    "markdown" | "pdf" | null
+  >(null);
+
+  const handleExportStudyNotebook = async (format: "markdown" | "pdf") => {
+    setExportingNotebookFormat(format);
+    setError(null);
+    try {
+      const activeToken = token ?? (await quickStartSession());
+      const { blob, filename } = await exportStudyNotebook(format, activeToken);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível exportar o Caderno de Estudos agora."
+      );
+    } finally {
+      setExportingNotebookFormat(null);
+    }
+  };
+
   return (
     <div className="space-y-7" data-testid="doubts-view">
       {/* ── Top Action Toolbar ────────────────────────────────────────── */}
@@ -501,6 +529,38 @@ export function DoubtsView() {
           >
             <Download className="h-4 w-4 text-slate-400" />
             <span className="hidden sm:inline">Baixar .md</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="export-notebook-pdf-btn"
+            disabled={exportingNotebookFormat !== null}
+            onClick={() => void handleExportStudyNotebook("pdf")}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-400/10 px-3.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20 disabled:opacity-50"
+            title="Exportar Caderno de Estudos completo (Fundamentos + Resumos Cegos + Dúvidas) em PDF"
+          >
+            <BookOpenCheck className="h-4 w-4 text-emerald-300" />
+            <span>
+              {exportingNotebookFormat === "pdf"
+                ? "Gerando PDF..."
+                : "Exportar Caderno (PDF)"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="export-notebook-md-btn"
+            disabled={exportingNotebookFormat !== null}
+            onClick={() => void handleExportStudyNotebook("markdown")}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-line-strong hover:text-white disabled:opacity-50"
+            title="Exportar Caderno de Estudos completo em Markdown (.md)"
+          >
+            <Download className="h-4 w-4 text-accent" />
+            <span>
+              {exportingNotebookFormat === "markdown"
+                ? "Exportando..."
+                : "Caderno (.md)"}
+            </span>
           </button>
         </div>
 

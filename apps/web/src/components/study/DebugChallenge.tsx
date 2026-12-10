@@ -6,19 +6,29 @@ import {
   AlertOctagon,
   Bug,
   CheckCircle2,
+  Code2,
+  Play,
   Repeat,
   Terminal,
   XCircle,
 } from "lucide-react";
 import { ConfidenceMeter } from "@/components/review/ConfidenceMeter";
+import { InteractiveSandboxOutput } from "@/components/study/InteractiveSandboxOutput";
 import { ScienceTipCard } from "@/components/study/ScienceTipCard";
 import {
   computePrimaryTokenMatches,
   renderCodeLineWithGlossaryTokens,
 } from "@/components/study/glossary-utils";
-import { submitStudyAttempt } from "@/lib/api";
+import {
+  runPythonSandbox,
+  runSqlSandbox,
+  submitStudyAttempt,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { renderInlineMarkdown } from "@/lib/inline-markdown";
+import {
+  formatArtifactMeta,
+  renderInlineMarkdown,
+} from "@/lib/inline-markdown";
 import { shouldIgnoreKeyboardShortcut } from "@/lib/keyboard-utils";
 import type {
   AttemptSubmissionResponse,
@@ -26,6 +36,8 @@ import type {
   ConfidenceLevel,
   DebugOption,
   LearningUnitRead,
+  PythonSandboxResponse,
+  SqlSandboxResponse,
 } from "@/lib/types";
 
 export function DebugChallenge({
@@ -67,6 +79,76 @@ export function DebugChallenge({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<AttemptSubmissionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const artifactMeta = formatArtifactMeta(unit.content_json, "incidente.py");
+  const isPythonUnit = artifactMeta.monacoLang === "python";
+  const isSqlUnit = artifactMeta.monacoLang === "sql";
+  const canRunSandbox = isPythonUnit || isSqlUnit;
+
+  const [runningBuggy, setRunningBuggy] = useState(false);
+  const [buggyPyResult, setBuggyPyResult] =
+    useState<PythonSandboxResponse | null>(null);
+  const [buggySqlResult, setBuggySqlResult] =
+    useState<SqlSandboxResponse | null>(null);
+
+  const [runningFixed, setRunningFixed] = useState(false);
+  const [fixedPyResult, setFixedPyResult] =
+    useState<PythonSandboxResponse | null>(null);
+  const [fixedSqlResult, setFixedSqlResult] =
+    useState<SqlSandboxResponse | null>(null);
+
+  useEffect(() => {
+    setBuggyPyResult(null);
+    setBuggySqlResult(null);
+    setFixedPyResult(null);
+    setFixedSqlResult(null);
+  }, [unit.id]);
+
+  const executeDebugSnippet = async (
+    snippet: string,
+    kind: "buggy" | "fixed"
+  ) => {
+    const setRunning = kind === "buggy" ? setRunningBuggy : setRunningFixed;
+    const setPy = kind === "buggy" ? setBuggyPyResult : setFixedPyResult;
+    const setSql = kind === "buggy" ? setBuggySqlResult : setFixedSqlResult;
+    setRunning(true);
+    try {
+      if (isPythonUnit) {
+        setPy(await runPythonSandbox(snippet));
+        setSql(null);
+      } else if (isSqlUnit) {
+        setSql(await runSqlSandbox(snippet));
+        setPy(null);
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Não foi possível reproduzir no sandbox agora.";
+      if (isPythonUnit) {
+        setPy({
+          ok: false,
+          stdout: "",
+          error: msg,
+          state_preview: [],
+          duration_ms: 0,
+        });
+      } else {
+        setSql({
+          ok: false,
+          columns: [],
+          rows: [],
+          rows_affected: 0,
+          statements_executed: 0,
+          summary: "",
+          error: msg,
+          duration_ms: 0,
+        });
+      }
+    } finally {
+      setRunning(false);
+    }
+  };
 
   // Keyboard shortcuts: A/B/C/D selects diagnosis option
   useEffect(() => {
@@ -136,7 +218,30 @@ export function DebugChallenge({
           <span className="break-all">{logs}</span>
         </div>
 
-        <div className="rounded-xl border border-line-strong bg-canvas p-4">
+        <div className="space-y-3 rounded-xl border border-line-strong bg-canvas p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs font-mono text-slate-400">
+            <span className="inline-flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-rose-400" />
+              <span>{artifactMeta.filename}</span>
+              <span className="text-[11px] text-slate-500">
+                · {artifactMeta.languageLabel}
+              </span>
+            </span>
+            {canRunSandbox && (
+              <button
+                type="button"
+                disabled={runningBuggy}
+                data-testid="run-debug-buggy-sandbox-btn"
+                onClick={() => void executeDebugSnippet(buggyCode, "buggy")}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-rose-400/35 bg-rose-400/10 px-2.5 font-sans text-[11px] font-semibold text-rose-200 transition-colors hover:bg-rose-400/20 disabled:opacity-50"
+              >
+                <Play className="h-3 w-3 fill-current" />
+                {runningBuggy
+                  ? "Reproduzindo..."
+                  : "Reproduzir Bug no Sandbox"}
+              </button>
+            )}
+          </div>
           <pre className="code-comfort whitespace-pre-wrap break-words font-mono leading-8 text-slate-200">
             {buggyLines.map((line, i) => (
               <div key={i} className="flex items-start">
@@ -156,6 +261,12 @@ export function DebugChallenge({
             ))}
           </pre>
         </div>
+
+        <InteractiveSandboxOutput
+          pythonResult={buggyPyResult}
+          sqlResult={buggySqlResult}
+          testId="debug-buggy-sandbox-output"
+        />
 
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -227,34 +338,27 @@ export function DebugChallenge({
             )}
 
             <p className="text-xs leading-relaxed text-slate-300">
-              {fixExplanation
-                .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
-                .map((segment, idx) => {
-                  if (segment.startsWith("**") && segment.endsWith("**")) {
-                    return (
-                      <strong key={idx} className="font-semibold text-slate-50">
-                        {segment.slice(2, -2)}
-                      </strong>
-                    );
-                  }
-                  if (segment.startsWith("`") && segment.endsWith("`")) {
-                    return (
-                      <code
-                        key={idx}
-                        className="rounded bg-white/[0.08] px-1 py-0.5 font-mono text-[0.9em] text-indigo-200"
-                      >
-                        {segment.slice(1, -1)}
-                      </code>
-                    );
-                  }
-                  return segment;
-                })}
+              {renderInlineMarkdown(fixExplanation)}
             </p>
 
-            <div className="rounded-xl border border-emerald-500/30 bg-slate-900 p-3.5">
-              <p className="mb-1.5 text-[11px] font-mono text-emerald-400">
-                Correção recomendada em produção:
-              </p>
+            <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-slate-900 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-mono text-emerald-400">
+                  Correção recomendada em produção:
+                </p>
+                {canRunSandbox && fixedCode && (
+                  <button
+                    type="button"
+                    disabled={runningFixed}
+                    data-testid="run-debug-fixed-sandbox-btn"
+                    onClick={() => void executeDebugSnippet(fixedCode, "fixed")}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-2.5 font-sans text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20 disabled:opacity-50"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    {runningFixed ? "Executando..." : "Testar Código Corrigido"}
+                  </button>
+                )}
+              </div>
               <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-7 text-slate-100">
                 {fixedLines.map((line, i) => (
                   <div key={i} className="flex items-start">
@@ -274,6 +378,12 @@ export function DebugChallenge({
                 ))}
               </pre>
             </div>
+
+            <InteractiveSandboxOutput
+              pythonResult={fixedPyResult}
+              sqlResult={fixedSqlResult}
+              testId="debug-fixed-sandbox-output"
+            />
 
             <ScienceTipCard scienceRef={unit.science_ref} />
 

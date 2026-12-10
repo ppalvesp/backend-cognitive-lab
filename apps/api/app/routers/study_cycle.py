@@ -1,8 +1,8 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -32,6 +32,8 @@ from app.schemas.study import (
     PretestGenerateResponse,
     RunPythonSandboxRequest,
     RunPythonSandboxResponse,
+    RunSqlSandboxRequest,
+    RunSqlSandboxResponse,
 )
 from app.services.ai_grader import (
     OllamaUnavailableError,
@@ -55,8 +57,47 @@ from app.services.pretest_generator import (
     verify_pretest_variant_token,
 )
 from app.services.python_sandbox import run_python_in_sandbox
+from app.services.sql_sandbox import run_sql_in_sandbox
+from app.services.study_notebook import export_learner_study_notebook
 
 router = APIRouter(prefix="/study", tags=["study"])
+
+
+def _resolve_faded_expected_code(content: dict[str, Any]) -> str | None:
+    solution = str(content.get("solution_code") or "").strip()
+    if solution:
+        return solution
+    starter = str(content.get("starter_code") or "")
+    blanks: list[dict[str, Any]] = content.get("blanks", [])
+    if not starter or not blanks:
+        return None
+    output = starter
+    for blank in blanks:
+        placeholder = str(blank.get("placeholder") or "")
+        accepted = blank.get("expected_answers") or []
+        if not placeholder or not accepted:
+            return None
+        output = output.replace(placeholder, str(accepted[0]).strip(), 1)
+    return output
+
+
+def _synthesize_faded_learner_code(
+    content: dict[str, Any],
+    submitted_blanks: dict[str, Any],
+) -> str | None:
+    starter = str(content.get("starter_code") or "")
+    blanks: list[dict[str, Any]] = content.get("blanks", [])
+    if not starter or not blanks:
+        return None
+    output = starter
+    for blank in blanks:
+        bid = str(blank.get("id") or "")
+        placeholder = str(blank.get("placeholder") or "")
+        val = str(submitted_blanks.get(bid, "")).strip()
+        if not placeholder or not val:
+            return None
+        output = output.replace(placeholder, val, 1)
+    return output
 
 
 def _evaluate_unit_attempt(
@@ -263,6 +304,29 @@ async def _upsert_card_state_with_fsrs(
         card_state.last_reviewed_at = schedule.last_reviewed_at
 
     return schedule
+
+
+@router.get(
+    "/notebook/export",
+    summary="Export the learner's personalized Study Notebook (Foundations, Blind Summaries & Doubts) as Markdown or PDF",
+)
+async def export_study_notebook_endpoint(
+    format: Literal["markdown", "pdf"] = Query(default="markdown"),
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    payload_bytes, media_type, filename = await export_learner_study_notebook(
+        session,
+        current_user,
+        export_format=format,
+    )
+    return Response(
+        content=payload_bytes,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
 
 
 @router.get(
@@ -474,6 +538,32 @@ async def submit_unit_attempt(
     is_correct, score, feedback = _evaluate_unit_attempt(
         unit, payload.user_answer, experience_level=current_user.experience_level
     )
+    if (
+        unit.unit_type == "faded_example"
+        and score < 1.0
+        and str(unit.content_json.get("language") or "python").strip().lower()
+        == "python"
+    ):
+        submitted_blanks = payload.user_answer.get("blanks")
+        if isinstance(submitted_blanks, dict):
+            synthesized = _synthesize_faded_learner_code(
+                unit.content_json, submitted_blanks
+            )
+            expected_code = _resolve_faded_expected_code(unit.content_json)
+            if synthesized and expected_code:
+                sbx = await run_python_in_sandbox(
+                    synthesized,
+                    expected_code=expected_code,
+                    timeout_seconds=2.0,
+                )
+                if sbx.get("ok") and sbx.get("equivalence_passed"):
+                    is_correct = True
+                    score = 1.0
+                    for item in feedback.get("blanks", []):
+                        item["is_correct"] = True
+                        item["hint"] = None
+                    feedback["equivalence_verified"] = True
+                    feedback["assertions"] = sbx.get("assertions", [])
     now = datetime.now(UTC)
     schedule = await _upsert_card_state_with_fsrs(
         session=session,
@@ -678,6 +768,33 @@ async def evaluate_blind_summary(
 )
 async def execute_learner_python_code(
     payload: RunPythonSandboxRequest,
+    session: AsyncSession = Depends(get_db_session),
 ) -> RunPythonSandboxResponse:
-    result = await run_python_in_sandbox(payload.code, timeout_seconds=2.0)
+    expected_code: str | None = None
+    if payload.unit_id is not None:
+        unit = (
+            await session.execute(
+                select(LearningUnit).where(LearningUnit.id == payload.unit_id)
+            )
+        ).scalar_one_or_none()
+        if unit is not None and unit.unit_type == "faded_example":
+            expected_code = _resolve_faded_expected_code(unit.content_json)
+
+    result = await run_python_in_sandbox(
+        payload.code,
+        expected_code=expected_code,
+        timeout_seconds=2.0,
+    )
     return RunPythonSandboxResponse(**result)
+
+
+@router.post(
+    "/run-sql",
+    response_model=RunSqlSandboxResponse,
+    summary="Execute learner SQL safely inside an isolated in-memory SQLite relational sandbox",
+)
+async def execute_learner_sql_code(
+    payload: RunSqlSandboxRequest,
+) -> RunSqlSandboxResponse:
+    result = run_sql_in_sandbox(payload.sql, timeout_seconds=1.5)
+    return RunSqlSandboxResponse(**result)

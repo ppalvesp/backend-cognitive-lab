@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpenCheck,
   CheckCircle2,
   Compass,
+  Download,
   GitBranch,
   Rocket,
   RotateCcw,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { DesktopSettingsCard } from "@/components/profile/DesktopSettingsCard";
+import { exportStudyNotebook } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { ExperienceLevel } from "@/lib/types";
 
@@ -46,9 +49,18 @@ const LEVEL_CARDS: {
 ];
 
 export default function ProfilePage() {
-  const { user, configureExperienceLevel, resetProfile, openOnboarding } =
-    useAuth();
+  const {
+    user,
+    token,
+    quickStartSession,
+    configureExperienceLevel,
+    resetProfile,
+    openOnboarding,
+  } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<
+    "markdown" | "pdf" | null
+  >(null);
   const [guidanceMsg, setGuidanceMsg] = useState<string | null>(null);
   const [recommendedSlug, setRecommendedSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +118,29 @@ export default function ProfilePage() {
       );
     } finally {
       setResetting(false);
+    }
+  };
+
+  const handleExportNotebook = async (format: "markdown" | "pdf") => {
+    setExportingFormat(format);
+    setError(null);
+    try {
+      const activeToken = token ?? (await quickStartSession());
+      const { blob, filename } = await exportStudyNotebook(format, activeToken);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Erro ao exportar Caderno de Estudos"
+      );
+    } finally {
+      setExportingFormat(null);
     }
   };
 
@@ -193,6 +228,55 @@ export default function ProfilePage() {
               )}
             </div>
           )}
+        </section>
+
+        <section
+          data-testid="profile-study-notebook-card"
+          className="space-y-4 rounded-2xl border border-line bg-surface p-6"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
+              <BookOpenCheck className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+                Revisão Offline &amp; Portfólio de Aprendizado
+              </p>
+              <h2 className="text-base font-bold text-white">
+                Caderno de Estudos Exportável (PDF / Markdown)
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-400">
+                Consolide em um único documento todos os Fundamentos do Zero das subfases estudadas, seus Resumos Cegos escritos de memória e suas dúvidas anotadas.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={exportingFormat !== null}
+              data-testid="profile-export-notebook-pdf-btn"
+              onClick={() => void handleExportNotebook("pdf")}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" />
+              {exportingFormat === "pdf"
+                ? "Gerando PDF..."
+                : "Exportar Caderno de Estudos (PDF)"}
+            </button>
+            <button
+              type="button"
+              disabled={exportingFormat !== null}
+              data-testid="profile-export-notebook-md-btn"
+              onClick={() => void handleExportNotebook("markdown")}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-canvas px-4 text-xs font-medium text-slate-200 transition-colors hover:border-accent hover:text-white disabled:opacity-50"
+            >
+              <Download className="h-4 w-4 text-accent" />
+              {exportingFormat === "markdown"
+                ? "Exportando..."
+                : "Baixar em Markdown (.md)"}
+            </button>
+          </div>
         </section>
 
         <section className="space-y-3 rounded-2xl border border-line bg-surface p-6">

@@ -48,10 +48,13 @@ jobs:
             package-lock.json
             apps/web/package-lock.json
 
-      - name: Run Frontend TypeScript Gate
+      - name: Run Frontend Lint, TypeScript & Playwright E2E Gate
         run: |
           npm --prefix apps/web ci
+          npm --prefix apps/web run lint
           npm --prefix apps/web run typecheck
+          npx --prefix apps/web playwright install --with-deps chromium
+          npm --prefix apps/web run test:e2e
 
   build-and-publish-windows:
     name: Build Signed NSIS Installer & Publish latest.json
